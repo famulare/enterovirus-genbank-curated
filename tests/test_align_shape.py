@@ -143,13 +143,11 @@ def test_the_report_states_the_delta_for_a_real_artifact(repository_root: Path) 
     assert delta["shipped_rows"] == 1425
     assert delta["rebuilt_rows"] == contract.ARTIFACTS["PV3_unified"].expected_rows
     # +270 / -2 was the 2.4.1-anchored figure, predicted from metadata alone before any alignment
-    # was built. Against the 4.0.0 canonical table it is +263 / -91, and the 91 are almost all
-    # `virus_type_lost`: records 2.4.1 typed PV3 from curated data, which R-TYPE-2 will not type
-    # from an organism name that states no serotype.
-    # 263/91 against the 4.0.0 table; 261/89 for 5.0.0, where two PV3 records the ledger relabels
-    # return to the file they had left and so stop counting as dropped.
+    # was built. Against the 4.0.0 canonical table it was +263 / -91, and 261/89 for 5.0.0. In 5.4.0
+    # R-TYPE-2 1.1.0 recovers all 87 `virus_type_lost` PV3 rows from the poliovirus capsid-AA band,
+    # returning `n_dropped` to 2 (`AH004344` carve-excluded, `OR538735` group-moved).
     assert delta["n_added"] == 261
-    assert delta["n_dropped"] == 89
+    assert delta["n_dropped"] == 2
     assert set(delta["dropped_by_reason"]) <= set(shape.DROP_REASONS)
     assert entry["shape"]["width_nt"] == 7432
     assert sum(entry["shape"]["block_widths"].values()) == 7432

@@ -178,7 +178,12 @@ EXPECTED_TALLY = {
     # The two `is_poliovirus` swaps move nothing here. The withdrawn `FALSE` rows were
     # `applied_filled_unresolved` on `virus_group` and `curation_status`, and their `TRUE`
     # replacements land on the same two fields: four rows leave, four arrive.
-    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6,
+    # -100 on 2026-11-20, release 5.4.0 (R-TYPE-2 1.1.0): 86 active typing decisions (83 `serotype`
+    # and 3 `confirmed_serotype` on `KP247597`, `KP793687`, `KY748286`) move to `applied_unchanged`
+    # because the capsid-AA serotype branch now reaches the same serotype when the ledger is
+    # withheld, and 14 placeholder `confirmed_serotype = unknown` rows on the CAVA patent genomes
+    # (`LY501104`-`110`, `LZ216099`-`105`) move to `not_in_force_retired`.
+    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14,
     # -4 more on 2026-08-15: four `iVDPV` decisions the attestation branch now reaches unaided,
     # because the record's own `/isolation_source` names an immunodeficient host and the rule reads
     # it. `iVDPV` in this tally goes 40 -> 44. They stay active under the 2026-08-14 ruling — the
@@ -191,9 +196,11 @@ EXPECTED_TALLY = {
     # asserting `wild` on a Mahoney, Brunhilde, Lansing or Saukett deposit are now reached by the
     # rule unaided. They stay active under the 2026-08-14 ruling — R-CLASS-2 is the rule still
     # moving, and these four became redundant through a branch added this week.
-    "applied_unchanged": 534 - 11 + 4 + 4 - 2,
+    # +86 on 2026-11-20 from R-TYPE-2's poliovirus capsid-AA serotype branch: 83 `serotype` and 3
+    # `confirmed_serotype` rows whose asserted serotype the capsid-AA band now reaches unaided.
+    "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86,
     "applied_exclusion": 173 + 3,
-    "not_in_force_retired": 183 + 11 + 2,
+    "not_in_force_retired": 183 + 11 + 2 + 14,
     "no_canonical_field": 123,
     "subject_outside_carve": 6 + 6,
     # +3 on 2026-07-31: the vocabulary repairs superseded the three active decisions whose value was

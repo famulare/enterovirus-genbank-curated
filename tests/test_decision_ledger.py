@@ -381,6 +381,29 @@ DEFECTIVE_INTERFERING_NET_ACTIVE = (
     DEFECTIVE_INTERFERING_ADDITIONS - DEFECTIVE_INTERFERING_SUPERSEDES
 )
 
+# Fourteen placeholder `confirmed_serotype = unknown` rows retired on 2026-11-20 (release 5.4.0):
+# the KR/JP patent CAVA cold-adapted vaccine full genomes (`LY501104`-`110`, `LZ216099`-`105`,
+# 873-881 capsid codons, 0.3-4.6% AA distance to nearest Sabin). `polio_recovery_confirmed.csv`
+# had recorded `unknown` where no manual serotype override was entered, which blocked R-TYPE-2's
+# capsid-AA serotype branch from assigning the serotype 2.4.1 already shipped for all 14.
+CAVA_UNKNOWN_SEROTYPE_RETIREMENTS = 14
+CAVA_UNKNOWN_SEROTYPE_EXPECTED = {
+    "LY501104": "PV1",
+    "LY501105": "PV2",
+    "LY501106": "PV1",
+    "LY501107": "PV3",
+    "LY501108": "PV3",
+    "LY501109": "PV1",
+    "LY501110": "PV2",
+    "LZ216099": "PV1",
+    "LZ216100": "PV2",
+    "LZ216101": "PV1",
+    "LZ216102": "PV3",
+    "LZ216103": "PV3",
+    "LZ216104": "PV1",
+    "LZ216105": "PV2",
+}
+
 EXPECTED_STATUS = {
     "active": (
         2895
@@ -391,6 +414,7 @@ EXPECTED_STATUS = {
         + EXPECTED_VDPV_ROWS
         - RULE_REDUNDANT_RETIREMENTS
         - ADJUDICATION_RETIREMENTS
+        - CAVA_UNKNOWN_SEROTYPE_RETIREMENTS
         + ENGINEERED_READJUDICATION_NET_ACTIVE
         + len(CAVA_PARENTAL_ADDITIONS)
         + VOCABULARY_REPAIR_NET_ACTIVE
@@ -405,6 +429,7 @@ EXPECTED_STATUS = {
         + RULE_REDUNDANT_RETIREMENTS
         + ADJUDICATION_RETIREMENTS
         + LOW_SYNONYMOUS_REVIEW_PAT_ORIGIN_RETIREMENTS
+        + CAVA_UNKNOWN_SEROTYPE_RETIREMENTS
     ),
     "superseded": (
         10
@@ -683,15 +708,42 @@ def test_retired_rows_agree_with_the_decision_that_governs_them(
             f"({row['new_value']!r} vs {governing[key]!r}) — that is a conflict, not redundancy"
         )
 
-    # All three populations pinned, so a row cannot drift from one meaning to another unnoticed.
-    # `JC013131`/`DI499174`'s withdrawn `origin_class = human` rows join the second meaning: no
-    # counterpart, because R-ORIGIN-2's PAT branch is what governs those cells now.
+    # All four populations pinned, so a row cannot drift from one meaning to another unnoticed.
+    # `JC013131`/`DI499174`'s withdrawn `origin_class = human` rows and the 14 CAVA placeholder
+    # `confirmed_serotype = unknown` rows join the second meaning: no counterpart, because
+    # R-ORIGIN-2's PAT branch and R-TYPE-2's capsid-AA serotype branch govern those cells now.
     assert superseded_by_a_rule == (
         RULE_REDUNDANT_RETIREMENTS
         + ADJUDICATION_RETIREMENTS
         + LOW_SYNONYMOUS_REVIEW_PAT_ORIGIN_RETIREMENTS
+        + CAVA_UNKNOWN_SEROTYPE_RETIREMENTS
     )
     assert superseded_by_a_decision == 17
+
+
+def test_retired_cava_unknown_serotype_rows_resolve_in_the_shipped_column(
+    repository_root: Path, ledger: list[dict[str, str]]
+) -> None:
+    """Retiring the 14 CAVA `confirmed_serotype = unknown` rows lets R-TYPE-2 1.1.0 project the
+    capsid-AA serotype that 2.4.1 already shipped for each record."""
+    cava_retired = [
+        r
+        for r in ledger
+        if r["subject_key"] in CAVA_UNKNOWN_SEROTYPE_EXPECTED
+        and r["field_name"] == "confirmed_serotype"
+    ]
+    assert len(cava_retired) == CAVA_UNKNOWN_SEROTYPE_RETIREMENTS
+    assert {r["status"] for r in cava_retired} == {"retired"}
+    with gzip.open(
+        repository_root / CANONICAL_METADATA, "rt", encoding="utf-8", newline=""
+    ) as handle:
+        shipped = {
+            r["accession"]: r["virus_type"]
+            for r in csv.DictReader(handle, delimiter="\t", quoting=csv.QUOTE_MINIMAL)
+        }
+    assert {
+        acc: shipped.get(acc) for acc in CAVA_UNKNOWN_SEROTYPE_EXPECTED
+    } == CAVA_UNKNOWN_SEROTYPE_EXPECTED
 
 
 def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str, str]]) -> None:

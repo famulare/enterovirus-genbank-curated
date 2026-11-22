@@ -1,12 +1,12 @@
 {
   "absence_reasons": {
-    "3ncr:below_pop_min": 2,
-    "3ncr:empty_fragment": 1220,
-    "3ncr:inferred_no_ncr": 54,
+    "3ncr:below_pop_min": 4,
+    "3ncr:empty_fragment": 1272,
+    "3ncr:inferred_no_ncr": 76,
     "3ncr:no_coding_or_ncr_homology": 34,
     "5ncr:below_pop_min": 6,
-    "5ncr:empty_fragment": 1083,
-    "5ncr:inferred_no_ncr": 53,
+    "5ncr:empty_fragment": 1135,
+    "5ncr:inferred_no_ncr": 75,
     "5ncr:no_coding_or_ncr_homology": 34,
     "cds:no_cds_untranslatable": 6,
     "cds:no_coding_homology": 86,
@@ -26,8 +26,8 @@
     "frameshift_recovered": 1,
     "frameshift_recovery_failed": 9,
     "methods": {
-      "codon": 1409,
-      "codon_ref_inferred": 80,
+      "codon": 1474,
+      "codon_ref_inferred": 102,
       "nt_better": 3,
       "nt_cds_fallback": 9,
       "nt_fallback": 95,
@@ -37,14 +37,14 @@
     "rows_with_misphased_cds_gap": 0,
     "rows_with_non_multiple_of_three_cds_gap": 2,
     "strands": {
-      "forward": 1589,
+      "forward": 1676,
       "reverse_complement": 8
     }
   },
   "artifact_sha256": {
-    "coverage": "486443786d3104e82e68b04e82df76dd870882999e848ab414bb311af23789e9",
-    "fasta": "d64f4da49ab7d8481a939d9824dbbdfd2ff0a11f16cbaf5cde344c0074cbdc30",
-    "stockholm": "0f62202927e3d5b1ac5456ece4a045d90ff571db4c11cd88c04bb4835bd4b811"
+    "coverage": "c1d626fcac94116804281cb804990ec1636ddd3a4882f4ade2a8c6d2098b7c55",
+    "fasta": "e5fcb5d6efd54f2ef9e8845b7dc4ef2da79b5b6ce88402048ee91f989c390886",
+    "stockholm": "9da5a8e137f70efb3aa4ecacc13b0c1cba9c4952a50bc373e730e4e02368134b"
   },
   "block_widths": {
     "3ncr": 69,
@@ -52,9 +52,9 @@
     "cds": 6621
   },
   "blocks_present": {
-    "3ncr": 287,
-    "5ncr": 421,
-    "cds": 1503
+    "3ncr": 298,
+    "5ncr": 434,
+    "cds": 1590
   },
   "covariance_models": {
     "3p": {
@@ -71,9 +71,9 @@
     }
   },
   "description": "Poliovirus serotype 3 whole-genome multiple sequence alignment, Sabin-anchored",
-  "expected_rows": 1597,
+  "expected_rows": 1684,
   "families": {
-    "PV": 1597
+    "PV": 1684
   },
   "n_reference_columns": 7432,
   "name": "PV3_unified",
@@ -89,8 +89,8 @@
     "pass1_gap_open": "4.5 for every unified artifact. Upstream used 3.0 for polio, which its own source documents as producing a deterministic CDS width blowup with no benefit; 4.5 was applied once as a command-line override and never propagated into the script.",
     "pass2_local_gap_open": "-24.0. Upstream's shipped builds ran at MAFFT's default of -2.00 through every build, which shreds short addon fragments. This is the larger scientific change of the two."
   },
-  "population_sha256": "9461cb866765cc4fa1df030402f04bb8825a4ad540f436e740d93f719faa64e3",
-  "rows": 1597,
+  "population_sha256": "ebe2da03955a79fc04989f993a5357ae518861aeb9a488c4b0d3b4eb40a87406",
+  "rows": 1684,
   "schema": 1,
   "segmentation": {
     "homology_pool": {
@@ -103,8 +103,8 @@
     "inferred_utr_head_cut": 1,
     "inferred_utr_head_nt": 504,
     "methods": {
-      "annotated": 1409,
-      "inferred": 54,
+      "annotated": 1474,
+      "inferred": 76,
       "noncoding": 100,
       "none": 34
     },
@@ -112,7 +112,7 @@
     "rows_with_unsequenced_run_dropped": 0,
     "strands": {
       "": 34,
-      "+": 1559,
+      "+": 1646,
       "-": 4
     },
     "unsequenced_nt_dropped": 0
@@ -121,7 +121,7 @@
   "threads": 8,
   "tiers": {
     "addon": 246,
-    "backbone": 1351
+    "backbone": 1438
   },
   "tool_identity": {
     "cmalign": "infernal 1.1.5 pl5321hd34ca47_4",
@@ -129,7 +129,7 @@
     "mafft-linsi": "mafft 7.526 h99b78c6_0"
   },
   "types": {
-    "PV3": 1597
+    "PV3": 1684
   },
   "width_nt": 7432
 }

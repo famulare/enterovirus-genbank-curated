@@ -76,6 +76,13 @@ class RecordView:
     `non_polio_enterovirus`, or absent if neither band was reached. Only
     `derive.partition.virus_group` reads it, and only when the organism name itself could not decide
     membership.
+
+    `serotype_evidence` holds `derive.evidence.measure_poliovirus_serotype_evidence`'s result for a
+    record whose organism name states no poliovirus serotype — both `UNINFORMATIVE_ORGANISMS`
+    records banded `poliovirus` and poliovirus-named records lacking a serotype digit
+    (`unidentified poliovirus`, `Human poliovirus 30/ROU/2008`) — when capsid amino-acid distance
+    clears `R-MEMBERSHIP-AA-1`'s poliovirus band. Consumed by `derive.typing.virus_type` after the
+    ledger, organism name and definition line.
     """
 
     version: str
@@ -87,6 +94,7 @@ class RecordView:
     evidence: Mapping[str, str] = NO_EVIDENCE
     reference_titles: str = ""
     membership_evidence: Mapping[str, str] = NO_EVIDENCE
+    serotype_evidence: Mapping[str, str] = NO_EVIDENCE
     features: tuple[Mapping[str, str], ...] = ()
 
     def qualifier(self, name: str) -> str:

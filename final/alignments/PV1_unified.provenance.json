@@ -1,12 +1,12 @@
 {
   "absence_reasons": {
     "3ncr:below_pop_min": 11,
-    "3ncr:empty_fragment": 3803,
-    "3ncr:inferred_no_ncr": 101,
+    "3ncr:empty_fragment": 3861,
+    "3ncr:inferred_no_ncr": 134,
     "3ncr:no_coding_or_ncr_homology": 32,
     "5ncr:below_pop_min": 1,
-    "5ncr:empty_fragment": 3526,
-    "5ncr:inferred_no_ncr": 101,
+    "5ncr:empty_fragment": 3582,
+    "5ncr:inferred_no_ncr": 134,
     "5ncr:no_coding_or_ncr_homology": 32,
     "cds:no_cds_untranslatable": 3,
     "cds:no_coding_homology": 239,
@@ -24,27 +24,27 @@
   },
   "anchored_audit": {
     "frameshift_recovered": 6,
-    "frameshift_recovery_failed": 8,
+    "frameshift_recovery_failed": 9,
     "methods": {
-      "codon": 3986,
-      "codon_ref_inferred": 88,
+      "codon": 4045,
+      "codon_ref_inferred": 120,
       "nt_better": 1,
-      "nt_cds_fallback": 8,
+      "nt_cds_fallback": 9,
       "nt_fallback": 244,
       "recovered": 6
     },
-    "rows_with_internal_stop": 14,
+    "rows_with_internal_stop": 15,
     "rows_with_misphased_cds_gap": 0,
     "rows_with_non_multiple_of_three_cds_gap": 0,
     "strands": {
-      "forward": 4330,
+      "forward": 4422,
       "reverse_complement": 3
     }
   },
   "artifact_sha256": {
-    "coverage": "3cf89ab8c87dbb2fa0825211d255fd007253c7355387ce827a37dd4b846acf2d",
-    "fasta": "539bfe0866d07dac5d9cf809ce4f46276a563aefaeb4be01e1b8e39649ba50ef",
-    "stockholm": "99c436dceaa87ca01eba17ea1dc1935852de1a285df0766f213642a8aa16fc69"
+    "coverage": "dbbc02dc41946c5654c05f148eaf243c714e56600b7d5ed54c7553ec59d8d825",
+    "fasta": "bbb80a60612e0ccd762093285d267f6f12d13d4e8cd6bc2f208e2434549e6ad7",
+    "stockholm": "4898053f1f270bc9ba7ea4a87d206f66d405e2db3339f806492a2356863d36ac"
   },
   "block_widths": {
     "3ncr": 69,
@@ -52,9 +52,9 @@
     "cds": 6630
   },
   "blocks_present": {
-    "3ncr": 386,
-    "5ncr": 673,
-    "cds": 4089
+    "3ncr": 387,
+    "5ncr": 676,
+    "cds": 4181
   },
   "covariance_models": {
     "3p": {
@@ -71,9 +71,9 @@
     }
   },
   "description": "Poliovirus serotype 1 whole-genome multiple sequence alignment, Sabin-anchored",
-  "expected_rows": 4333,
+  "expected_rows": 4425,
   "families": {
-    "PV": 4333
+    "PV": 4425
   },
   "n_reference_columns": 7441,
   "name": "PV1_unified",
@@ -89,8 +89,8 @@
     "pass1_gap_open": "4.5 for every unified artifact. Upstream used 3.0 for polio, which its own source documents as producing a deterministic CDS width blowup with no benefit; 4.5 was applied once as a command-line override and never propagated into the script.",
     "pass2_local_gap_open": "-24.0. Upstream's shipped builds ran at MAFFT's default of -2.00 through every build, which shreds short addon fragments. This is the larger scientific change of the two."
   },
-  "population_sha256": "db040d201ee1b383635e6d9eefc23df007dd07ace13ba68550a97bfa24ca3bbb",
-  "rows": 4333,
+  "population_sha256": "c1ab4cecb423938b4fe4a2aead5dcd61ed71bb5471b7594346425cccf930c0db",
+  "rows": 4425,
   "schema": 1,
   "segmentation": {
     "homology_pool": {
@@ -103,8 +103,8 @@
     "inferred_utr_head_cut": 0,
     "inferred_utr_head_nt": 0,
     "methods": {
-      "annotated": 3958,
-      "inferred": 101,
+      "annotated": 4017,
+      "inferred": 134,
       "noncoding": 242,
       "none": 32
     },
@@ -112,7 +112,7 @@
     "rows_with_unsequenced_run_dropped": 0,
     "strands": {
       "": 32,
-      "+": 4298,
+      "+": 4390,
       "-": 3
     },
     "unsequenced_nt_dropped": 0
@@ -120,8 +120,8 @@
   "stack": "anchored",
   "threads": 8,
   "tiers": {
-    "addon": 717,
-    "backbone": 3616
+    "addon": 719,
+    "backbone": 3706
   },
   "tool_identity": {
     "cmalign": "infernal 1.1.5 pl5321hd34ca47_4",
@@ -129,7 +129,7 @@
     "mafft-linsi": "mafft 7.526 h99b78c6_0"
   },
   "types": {
-    "PV1": 4333
+    "PV1": 4425
   },
   "width_nt": 7441
 }

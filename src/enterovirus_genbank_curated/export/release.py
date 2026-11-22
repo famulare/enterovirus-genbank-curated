@@ -5,7 +5,21 @@
 build citable: a build manifest naming its inputs and its coverage, and a file manifest hashing
 every artifact, so a consumer can tell one build from another without diffing gigabytes.
 
-## The version is 5.0.0
+## The version is 5.4.0
+
+Release 5.4.0 closes the 3.0.0/4.0.0 poliovirus `virus_type` regression (`R-TYPE-2` 1.0.0 → 1.1.0).
+`R-MEMBERSHIP-AA-1` already identified the poliovirus Sabin serotype by capsid amino-acid distance
+(<8.0% over at least 50 compared capsid codons) and passed it to `R-CLASS-2`, while `R-TYPE-2`
+never consumed it — leaving 335 poliovirus records blank in `virus_type` relative to 2.4.1 (and 332
+dropped from `PV{1,2,3}_unified`, including 146 `cVDPV` records deposited under
+`organism_name = Enterovirus C`). Wiring `R-TYPE-2` to consume `view.serotype_evidence` (and
+retiring 14 placeholder `confirmed_serotype = unknown` rows on full-length CAVA vaccine patent
+genomes `LY501104`–`LY501110` and `LZ216099`–`LZ216105`) recovers 324 `virus_type` cells (`PV1`
++92, `PV2` +145, `PV3` +87; 100% agreement with 2.4.1 on the 322 shared records, zero other
+canonical columns changed) and restores all 322 shared capsid-bearing poliovirus records to
+`PV1_unified` (4,333 → 4,425), `PV2_unified` (3,791 → 3,936), and `PV3_unified` (1,597 → 1,684).
+
+## Release 5.0.0 history
 
 Release 5.0.0 retires the 2.4.1 inheritance. Two things make it major rather than minor, and both
 are visible to a consumer who changes nothing:
@@ -172,7 +186,7 @@ from enterovirus_genbank_curated.derive.metadata import PENDING_COLUMNS, TRANSPO
 from enterovirus_genbank_curated.export.source import deterministic_text_writer, write_tsv
 from enterovirus_genbank_curated.registry.rules import RULES_CATALOG_PATH
 
-RELEASE_VERSION = "5.3.0"
+RELEASE_VERSION = "5.4.0"
 SCHEMA_VERSION = "2.4.1"
 BASELINE_RELEASE = "2.4.1"
 

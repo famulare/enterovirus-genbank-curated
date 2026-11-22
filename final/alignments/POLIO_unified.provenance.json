@@ -14,14 +14,14 @@
     "cds:no_coding_or_ncr_homology": 82
   },
   "artifact_sha256": {
-    "coverage": "c40d40294d66b2ab5e12e3864e2ce54607ea0d24cc13338b02faa3b44819e299",
-    "fasta": "8b3c1bb7df135c2607ac2622a119c3463752216703ab4c4658a10bade4bc5245",
-    "stockholm": "b7f56642f8f9a668e8ee78df0d543216d33798d9aae90a0e412b3e65aa17a3f0"
+    "coverage": "db4f2908d02d30dd0b768a44f95da32dba1dd58cd669f4c1abfcd41014679f82",
+    "fasta": "aebb0229aa0d16f17e6c4a5510b4aeb67cd05490c194102e6b9c70dc8259346c",
+    "stockholm": "de73ce22d5371f2796e323338ac37ba5797cf806680ba37cd72c8137c4705a17"
   },
   "block_widths": {
     "3ncr": 70,
     "5ncr": 746,
-    "cds": 6729
+    "cds": 6714
   },
   "blocks_present": {
     "3ncr": 1902,
@@ -29,10 +29,10 @@
     "cds": 9516
   },
   "blocks_present_cds": 9516,
-  "cds_codons": 2243,
+  "cds_codons": 2238,
   "cds_width_is_whole_codons": true,
   "clade_exemplars": {
-    "codons_dropped_after_removal": 13,
+    "codons_dropped_after_removal": 17,
     "exemplars": [
       "NC_001490.1",
       "NC_001617.1",
@@ -82,17 +82,14 @@
   "description": "All-serotype poliovirus whole-genome multiple sequence alignment (5'NCR structure-aware, CDS codon-aware, 3'NCR structure-aware)",
   "expected_rows": 10089,
   "families": {
-    "PV": 9721,
-    "unknown": 368
+    "PV": 10045,
+    "unknown": 44
   },
   "flung_clusters_gapped": {
-    "codons": 89,
+    "codons": 7,
     "columns_dropped_after_gapping": 0,
     "rows": {
-      "AB162760": 12,
-      "AB162761": 13,
-      "AY960848": 32,
-      "AY960849": 32
+      "KF177120": 7
     }
   },
   "name": "POLIO_unified",
@@ -107,7 +104,7 @@
     "pass1_gap_open": "4.5 for every unified artifact. Upstream used 3.0 for polio, which its own source documents as producing a deterministic CDS width blowup with no benefit; 4.5 was applied once as a command-line override and never propagated into the script.",
     "pass2_local_gap_open": "-24.0. Upstream's shipped builds ran at MAFFT's default of -2.00 through every build, which shreds short addon fragments. This is the larger scientific change of the two."
   },
-  "population_sha256": "3a4054b360083ebfa1262f6b718d2cd09b0254977b95bff351919bcd12647f27",
+  "population_sha256": "3c52f172e6f9ca34ffeee3614bc7dccf6b141aab5990f428b30096cd77007593",
   "rows": 10089,
   "schema": 1,
   "segmentation": {
@@ -147,10 +144,10 @@
     "mafft-linsi": "mafft 7.526 h99b78c6_0"
   },
   "types": {
-    "PV1": 4333,
-    "PV2": 3791,
-    "PV3": 1597,
-    "PV?": 368
+    "PV1": 4425,
+    "PV2": 3936,
+    "PV3": 1684,
+    "PV?": 44
   },
-  "width_nt": 7545
+  "width_nt": 7530
 }

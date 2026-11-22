@@ -53,13 +53,13 @@ from enterovirus_genbank_curated.oracle.release import (
 # output, so their pins move whenever a rebuild is promoted -- see `oracle/release.py`.
 CARRIED_SHA256 = {
     "final/alignments/EV_unified.coverage.tsv.gz":
-        "3f0f2582f8903e811378c02019f816abefba552e3b7c82c069936461c8366126",
+        "cc3b8a37fe17184f9b924ff825fc3335486d37ea125f512605ac14e89decc1b7",
     "final/alignments/EV_unified.provenance.json":
-        "a7b121cf1fca9caffa93b690f74b11c62b3417bac12aff2942a47f426aa69a83",
+        "fd18962b90c12d8795d2e3badedf214b67a4a65088a7d00178e02c01aaa052b6",
     "final/alignments/EV_unified.sto.gz":
-        "93c4cdda63c806e325abb110a4094459b0745bf0586e6eb0503102158054e036",
+        "4d89837143150a20a51198199d4f6840cb115177326976b9369ea2f1e4dcad5e",
     "final/alignments/EV_unified_aln.fasta.gz":
-        "b0299ec6eb64fc121913dfe5b5e4201574f90cdcec5757a34cd0f384f88435ae",
+        "7ac4bf7c6b77a60f7629e13a2a9a69b2de17c39fee5376c1c5be356b2c0bf6b4",
     "final/alignments/NPEV_unified.coverage.tsv.gz":
         "23df2fdb86fec28fb83bfac4ed66d0737df9e55f2a280b25d53af50e96a4201f",
     "final/alignments/NPEV_unified.provenance.json":
@@ -69,37 +69,37 @@ CARRIED_SHA256 = {
     "final/alignments/NPEV_unified_aln.fasta.gz":
         "fec3de05bb5f6604e9ecdf571482d2b70ab43fc3df055e1cb4d05101cc7413aa",
     "final/alignments/POLIO_unified.coverage.tsv.gz":
-        "c40d40294d66b2ab5e12e3864e2ce54607ea0d24cc13338b02faa3b44819e299",
+        "db4f2908d02d30dd0b768a44f95da32dba1dd58cd669f4c1abfcd41014679f82",
     "final/alignments/POLIO_unified.provenance.json":
-        "3879a8bc00d2c2d6d08efeed16e985db012c66fa219403353add105bb71757cd",
+        "4ad57157fd3103ce27b97ea7ac1d64ef4d7f9e494900af5249381390c2799c11",
     "final/alignments/POLIO_unified.sto.gz":
-        "b7f56642f8f9a668e8ee78df0d543216d33798d9aae90a0e412b3e65aa17a3f0",
+        "de73ce22d5371f2796e323338ac37ba5797cf806680ba37cd72c8137c4705a17",
     "final/alignments/POLIO_unified_aln.fasta.gz":
-        "8b3c1bb7df135c2607ac2622a119c3463752216703ab4c4658a10bade4bc5245",
+        "aebb0229aa0d16f17e6c4a5510b4aeb67cd05490c194102e6b9c70dc8259346c",
     "final/alignments/PV1_unified.coverage.tsv.gz":
-        "3cf89ab8c87dbb2fa0825211d255fd007253c7355387ce827a37dd4b846acf2d",
+        "dbbc02dc41946c5654c05f148eaf243c714e56600b7d5ed54c7553ec59d8d825",
     "final/alignments/PV1_unified.provenance.json":
-        "520d2c5aec767967cdc66a4b65e466561f998d8f3cad52fe6d0ba7a285c1ff65",
+        "c1e98f83dcf8198251b57cc91d1366adecc4eea6d31f99e40e9ccc8769689468",
     "final/alignments/PV1_unified.sto.gz":
-        "99c436dceaa87ca01eba17ea1dc1935852de1a285df0766f213642a8aa16fc69",
+        "4898053f1f270bc9ba7ea4a87d206f66d405e2db3339f806492a2356863d36ac",
     "final/alignments/PV1_unified_aln.fasta.gz":
-        "539bfe0866d07dac5d9cf809ce4f46276a563aefaeb4be01e1b8e39649ba50ef",
+        "bbb80a60612e0ccd762093285d267f6f12d13d4e8cd6bc2f208e2434549e6ad7",
     "final/alignments/PV2_unified.coverage.tsv.gz":
-        "7db9b71511c1adfecabde1723fd80ebb32554b0d2cc0ec604de2114c362df05e",
+        "3a37998d8d88854abdbb6a1e54121fc9201f285a4197f9ebb182debae63a3681",
     "final/alignments/PV2_unified.provenance.json":
-        "13d9c27b6b01ac10db634663ccc501b3ad093e25663a79453e003056e5cfb3bf",
+        "17f4628ae548f5e3e43389bf97d12348725b0050f3b050ea13cf6b311db8aa00",
     "final/alignments/PV2_unified.sto.gz":
-        "e8ad0b31f6836c56bf838bd5e05c15b8f6465e274022bb2302e07f0661d5c542",
+        "48696d17617f5d1389e1c699a138496954a976a2c931749e910f5584a94b817b",
     "final/alignments/PV2_unified_aln.fasta.gz":
-        "d447ed57226d9a462100afab33c7bee4aa6d8eb180e4c744ca7a75439db02034",
+        "672e53c37f908b2df2ca1d4b3660ce69dd4ece1240be9c5d34a19e5c82900816",
     "final/alignments/PV3_unified.coverage.tsv.gz":
-        "486443786d3104e82e68b04e82df76dd870882999e848ab414bb311af23789e9",
+        "c1d626fcac94116804281cb804990ec1636ddd3a4882f4ade2a8c6d2098b7c55",
     "final/alignments/PV3_unified.provenance.json":
-        "1e5cefbe39cddf4b603009e83f4cf525017ae56e0451b3a8ea8261cc1968ccdf",
+        "9a1d8a976ef7413e39b96bdbecc90832bb28ba8d5739b8132dc55994d4abd843",
     "final/alignments/PV3_unified.sto.gz":
-        "0f62202927e3d5b1ac5456ece4a045d90ff571db4c11cd88c04bb4835bd4b811",
+        "9da5a8e137f70efb3aa4ecacc13b0c1cba9c4952a50bc373e730e4e02368134b",
     "final/alignments/PV3_unified_aln.fasta.gz":
-        "d64f4da49ab7d8481a939d9824dbbdfd2ff0a11f16cbaf5cde344c0074cbdc30",
+        "e5fcb5d6efd54f2ef9e8845b7dc4ef2da79b5b6ce88402048ee91f989c390886",
     "final/audit/sequence_evidence.tsv.gz":
         "5c5e55a9d38ab9fbb64b5cc204846af941257f7b803c8644f646375c9789c349",
     "final/source/genbank_source.duckdb":

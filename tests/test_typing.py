@@ -1,4 +1,4 @@
-"""`R-TYPE-2`: the organism name, the definition line, and the traps in both.
+"""`R-TYPE-2`: the organism name, the definition line, the poliovirus capsid-AA band, and the traps.
 
 This rule had **no unit test at all** until 2026-08-12, and its docstring names four organism-name
 traps — `Human poliovirus 30/ROU/2008`, `Enterovirus 103`, `Enterovirus J115`, `Human rhinovirus 1A`
@@ -19,9 +19,19 @@ from pathlib import Path
 
 import pytest
 
-from enterovirus_genbank_curated.derive.outcome import RecordView
+from enterovirus_genbank_curated.derive.outcome import (
+    MEMBERSHIP_BAND_CODONS_KEY,
+    MEMBERSHIP_BAND_DISTANCE_KEY,
+    MEMBERSHIP_BAND_KEY,
+    MEMBERSHIP_BAND_REFERENCE_KEY,
+    MEMBERSHIP_BAND_SEROTYPE_KEY,
+    NO_EVIDENCE,
+    RecordView,
+)
+from enterovirus_genbank_curated.derive.partition import POLIOVIRUS
 from enterovirus_genbank_curated.derive.typing import (
     BASIS_LEDGER,
+    BASIS_SEROTYPE_CAPSID_AA,
     BASIS_SEROTYPE_NAME,
     BASIS_TYPE_DEFINITION,
     BASIS_TYPE_NAME,
@@ -34,11 +44,16 @@ from enterovirus_genbank_curated.derive.typing import (
 from enterovirus_genbank_curated.export.metadata import read_projection_provenance
 
 RECOVERED_FROM_DEFINITION = 427
-DECLINED_ROWS = 1789
+RECOVERED_FROM_CAPSID_AA = 324
+DECLINED_ROWS = 1465
 
 
 def view(
-    organism: str = "", definition: str = "", decisions: dict[str, str] | None = None
+    organism: str = "",
+    definition: str = "",
+    decisions: dict[str, str] | None = None,
+    membership_evidence: dict[str, str] | None = None,
+    serotype_evidence: dict[str, str] | None = None,
 ) -> RecordView:
     return RecordView(
         version="X00001.1",
@@ -46,11 +61,29 @@ def view(
         record={"organism_name": organism, "definition": definition},
         qualifiers={},
         decisions=decisions or {},
+        membership_evidence=membership_evidence or NO_EVIDENCE,
+        serotype_evidence=serotype_evidence or NO_EVIDENCE,
     )
 
 
-def typed(organism: str = "", definition: str = "", **decisions: str):
-    return virus_type({}, view(organism, definition, decisions or None))
+def typed(
+    organism: str = "",
+    definition: str = "",
+    *,
+    membership_evidence: dict[str, str] | None = None,
+    serotype_evidence: dict[str, str] | None = None,
+    **decisions: str,
+):
+    return virus_type(
+        {},
+        view(
+            organism,
+            definition,
+            decisions or None,
+            membership_evidence=membership_evidence,
+            serotype_evidence=serotype_evidence,
+        ),
+    )
 
 
 # --- the organism-name convention ----------------------------------------------------------------
@@ -233,6 +266,76 @@ def test_a_poliovirus_serotype_from_the_name_reports_its_own_basis() -> None:
     assert typed(organism="Poliovirus 1").evidence_basis == BASIS_SEROTYPE_NAME
 
 
+# --- poliovirus capsid-AA serotype evidence (`R-MEMBERSHIP-AA-1` band) --------------------------
+
+
+def _capsid_aa_band(
+    serotype: str = "PV2",
+    reference: str = "AY184220.1",
+    distance: str = "0.667",
+    codons: str = "300",
+) -> dict[str, str]:
+    return {
+        MEMBERSHIP_BAND_KEY: POLIOVIRUS,
+        MEMBERSHIP_BAND_SEROTYPE_KEY: serotype,
+        MEMBERSHIP_BAND_REFERENCE_KEY: reference,
+        MEMBERSHIP_BAND_DISTANCE_KEY: distance,
+        MEMBERSHIP_BAND_CODONS_KEY: codons,
+    }
+
+
+def test_poliovirus_capsid_aa_evidence_types_an_uninformative_organism_record() -> None:
+    band = _capsid_aa_band("PV2", "AY184220.1", "0.667", "300")
+    outcome = typed(
+        organism="Enterovirus C",
+        membership_evidence=band,
+        serotype_evidence=band,
+    )
+    assert outcome.value == "PV2"
+    assert outcome.evidence_basis == BASIS_SEROTYPE_CAPSID_AA
+    assert outcome.source_field == MEMBERSHIP_BAND_DISTANCE_KEY
+    assert outcome.source_value == "0.667% over 300 capsid codons vs PV2 (AY184220.1)"
+    assert outcome.manual_override is False
+
+
+def test_poliovirus_capsid_aa_evidence_types_an_unnumbered_poliovirus_organism() -> None:
+    """`Human poliovirus 30/ROU/2008` has no serotype in its name (`30` is an isolate number), and
+    its capsid-AA measurement resolves it to `PV2`."""
+    band = _capsid_aa_band("PV2", "AY184220.1", "0.667", "300")
+    outcome = typed(
+        organism="Human poliovirus 30/ROU/2008",
+        serotype_evidence=band,
+    )
+    assert outcome.value == "PV2"
+    assert outcome.evidence_basis == BASIS_SEROTYPE_CAPSID_AA
+
+
+def test_capsid_aa_serotype_never_overrides_a_non_polio_partition_decision() -> None:
+    """If a curator rules `is_poliovirus=FALSE`, `R-TYPE-2` must not emit a poliovirus serotype."""
+    band = _capsid_aa_band("PV3", "AY184221.1", "0.333", "300")
+    outcome = typed(
+        organism="Enterovirus C",
+        membership_evidence=band,
+        serotype_evidence=band,
+        is_poliovirus="FALSE",
+    )
+    assert outcome.value == ""
+    assert outcome.unresolved_reason == UNRESOLVED_NO_TYPE_IN_NAME
+
+
+def test_a_curated_unknown_still_outranks_capsid_aa_serotype_evidence() -> None:
+    band = _capsid_aa_band("PV1", "AY184219.1", "0.340", "881")
+    outcome = typed(
+        organism="Enterovirus C",
+        membership_evidence=band,
+        serotype_evidence=band,
+        confirmed_serotype="unknown",
+    )
+    assert outcome.value == ""
+    assert outcome.unresolved_reason == UNRESOLVED_CURATED_UNKNOWN
+    assert outcome.manual_override is True
+
+
 # --- the corpus ---------------------------------------------------------------------------------
 
 
@@ -252,6 +355,7 @@ def test_the_shipped_release_types_the_declared_populations(
         row["evidence_basis"] for row in type_provenance if not row["unresolved_reason"]
     )
     assert bases[BASIS_TYPE_DEFINITION] == RECOVERED_FROM_DEFINITION
+    assert bases[BASIS_SEROTYPE_CAPSID_AA] == RECOVERED_FROM_CAPSID_AA
     assert sum(1 for row in type_provenance if row["unresolved_reason"]) == DECLINED_ROWS
 
 

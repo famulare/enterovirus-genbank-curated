@@ -125,9 +125,14 @@ from enterovirus_genbank_curated.derive.partition import (
 # resolved `poliovirus_classification` creates no new decline elsewhere — no other rule declines
 # *because* the classification was undecided. `EXPECTED_QUEUE_GROUPS` does not move: all ten shared
 # one group with an eleventh record, which still holds it open.
+# 24,727, 2026-11-20 (release 5.4.0, R-TYPE-2 1.1.0): 324 `virus_type` declines resolve via the
+# poliovirus capsid-AA serotype band (310 `organism_name_states_no_type` + 14 retired CAVA
+# `curated_type_is_unknown` rows), pure subtraction. Two `virus_type` queue groups empty out
+# completely and close (`Homo sapiens` with 2 records, `unidentified` with 8), bringing
+# `EXPECTED_QUEUE_GROUPS` from 268 to 266 (virus_type 48 -> 46).
 EXPECTED_QUEUE_WORK_ITEMS = (
     28244 - 3 - 28 - 60 - 708 - 191 - 211 + 31 + 125 - 1334 - 427 - 80 - 17 - 101 - 171 - 1 - 3
-    - 4 - 10
+    - 4 - 10 - 324
 )
 # 28,496 when R-CLASS-2 landed: 3,425 `poliovirus_classification` declines join, 1,832 of them
 # records whose virus group is undecided and so already in the queue under `virus_group`. A record
@@ -199,7 +204,11 @@ EXPECTED_QUEUE_WORK_ITEMS = (
 # 268 the next day, when the division branch closed 4 `origin_class` groups. Composition:
 # specimen_type 124, surveillance_stream 55, virus_type 48, origin_class 29,
 # poliovirus_classification 12.
-EXPECTED_QUEUE_GROUPS = 302 - 3 + 3 - 7 - 21 - 2 - 4
+# 266 on 2026-11-20 (release 5.4.0), when R-TYPE-2's poliovirus capsid-AA serotype branch emptied
+# the `Homo sapiens` (2 records) and `unidentified` (8 records) `virus_type` groups. Composition:
+# specimen_type 124, surveillance_stream 55, virus_type 46, origin_class 29,
+# poliovirus_classification 12.
+EXPECTED_QUEUE_GROUPS = 302 - 3 + 3 - 7 - 21 - 2 - 4 - 2
 
 
 def declined(

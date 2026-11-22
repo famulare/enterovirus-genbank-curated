@@ -49,14 +49,13 @@ holding — plus five serotype relabels (`OR208596→PV1`, `AY830709→PV2`, `HM
 `M30213` and `M30219`, which the curator ruling of 2026-11-17 put in the poliovirus partition. The
 other four counts hold. Neither record carries a serotype, so no `PV{n}` file moves.
 
-The serotype files are the consequential row. **366 poliovirus records now carry a blank
-`virus_type`, against 25 before**, so they are members of `POLIO_unified` and `EV_unified` and of no
-`PV{n}` file. That is the same curator decision recorded below applied to a larger population, not
-a new one: canonical `virus_type` governs the alignment population *including its blanks*, and
-R-TYPE-2 declines rather than guessing a serotype an organism name does not state. 92 of the 366 are
-≥3,000 nt, so this is not only short fragments — a full-length record whose deposit names no
-serotype is a record this pipeline will not type, and the serotype alignments are correspondingly
-smaller and better-evidenced than the shipped ones.
+5.4.0 restores 324 poliovirus records from blank `virus_type` (`PV?` 368 → 44) into the serotype
+alignments (`PV1_unified` 4,333 → 4,425, `PV2_unified` 3,791 → 3,936, `PV3_unified` 1,597 → 1,684)
+when `R-TYPE-2` 1.1.0 consumes `R-MEMBERSHIP-AA-1`'s poliovirus capsid-AA serotype band and the 14
+placeholder `confirmed_serotype = unknown` CAVA patent rows are retired. The remaining 44 blank-
+`virus_type` poliovirus records (23 carries active `confirmed_serotype = unknown` on short or
+intertypic-crossover fragments, plus 21 short non-capsid fragments) stay in `POLIO_unified` and
+`EV_unified` under `PV?` and in no `PV{n}` file.
 
 The tier predicate did **not** re-anchor, and could not: see
 `population.assert_evidence_covers_the_carve`.
@@ -538,7 +537,7 @@ ARTIFACTS: dict[str, AlignmentSpec] = {
         name="PV1_unified",
         stack="anchored",
         population=PopulationSpec(virus_groups=(POLIOVIRUS,), virus_types=("PV1",)),
-        expected_rows=4_333,
+        expected_rows=4_425,
         description=(
             "Poliovirus serotype 1 whole-genome multiple sequence alignment, Sabin-anchored"
         ),
@@ -549,7 +548,7 @@ ARTIFACTS: dict[str, AlignmentSpec] = {
         name="PV2_unified",
         stack="anchored",
         population=PopulationSpec(virus_groups=(POLIOVIRUS,), virus_types=("PV2",)),
-        expected_rows=3_791,
+        expected_rows=3_936,
         description=(
             "Poliovirus serotype 2 whole-genome multiple sequence alignment, Sabin-anchored"
         ),
@@ -560,7 +559,7 @@ ARTIFACTS: dict[str, AlignmentSpec] = {
         name="PV3_unified",
         stack="anchored",
         population=PopulationSpec(virus_groups=(POLIOVIRUS,), virus_types=("PV3",)),
-        expected_rows=1_597,
+        expected_rows=1_684,
         description=(
             "Poliovirus serotype 3 whole-genome multiple sequence alignment, Sabin-anchored"
         ),

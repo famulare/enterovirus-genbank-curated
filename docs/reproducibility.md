@@ -2,7 +2,7 @@
 
 ## Current state
 
-**`final/` is what this pipeline builds.** As of 2026-11-19 it holds release 5.3.0: canonical, audit,
+**`final/` is what this pipeline builds.** As of 2026-11-20 it holds release 5.4.0: canonical, audit,
 curation and dictionary trees written by `evgc build-metadata` from `raw/` and `registry/` alone,
 and alignments written by `evgc alignment-build` from those. It is a build destination, not a parity
 target, and `build.reject_immutable_output` guards only `raw/` — the frozen input of record, where a
@@ -25,10 +25,12 @@ one, and it was unwritten for the wrong reason — its determinant is a record's
 coverage geometry, and read that way it reproduces 2.4.1 on every one of the 24,296 rows both
 tables carry.
 
-Against the baseline, 36,737 cells differ across seven columns, all declared. What is left is not a
+Against the baseline, 36,420 cells differ across ten columns, all declared. What is left is not a
 backlog of unreached values: `specimen_type`'s 5,812 are the `default_stool` assumption this
 pipeline declines to inherit, `sample_origin`'s 11,670 are a `/host` the upstream stage never read,
-and `virus_type`'s 888 and `poliovirus_classification`'s 518 need a sequence stage or a paper.
+and `virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass, 13
+capsid-free poliovirus fragments, and 5 records typed here that 2.4.1 left blank) and
+`poliovirus_classification`'s 519 need a sequence stage or a paper.
 
 **Reproducible today — `final/source/`.** `evgc parity-source` re-authenticates
 `raw/sequence.gb.zip`, reparses all 25,727 records, and compares every one of the twelve
@@ -222,7 +224,7 @@ irreducibly ambiguous and belong in a curation queue rather than in a rule.
 Declining honestly is only half the design. `evgc build-metadata` now also writes
 `curation/curation_queue.tsv`, and it is what stops `unresolved_reason` being a note nobody acts on.
 
-**25,051 declined cells collapse into 268 groups**, because records decline for the *same* reason:
+**24,727 declined cells collapse into 266 groups**, because records decline for the *same* reason:
 every record whose `/isolation_source` is `conjunctival swab` is one decision, not 462. The queue is
 keyed on the input the rule examined and could not decide from, so resolving one group resolves every
 record in it. `queue_id` is derived from that content rather than allocated sequentially, so
@@ -375,12 +377,26 @@ strictly in series because concurrent aligner processes once reached ~50 GB.
 
 | artifact | rows | width | 2.4.1 |
 |---|---:|---:|---:|
-| `EV_unified` | 24,305 | 8,127 | 9,942 |
+| `EV_unified` | 24,305 | 8,214 | 9,942 |
 | `NPEV_unified` | 14,216 | 8,643 | 8,502 |
-| `POLIO_unified` | 10,089 | 7,545 | 8,928 |
-| `PV1`/`PV2`/`PV3` | 4,333 / 3,791 / 1,597 | 7,441 / 7,439 / 7,432 | 7,866 / 8,093 / 8,094 |
+| `POLIO_unified` | 10,089 | 7,530 | 8,928 |
+| `PV1`/`PV2`/`PV3` | 4,425 / 3,936 / 1,684 | 7,441 / 7,439 / 7,432 | 7,866 / 8,093 / 8,094 |
 
 Widths are from the files as shipped; the earlier column carried widths from a previous build.
+
+**5.4.0 rebuilt `PV3_unified`, `PV1_unified`, `PV2_unified`, `POLIO_unified` and `EV_unified`, and
+left `NPEV_unified` alone.** `R-TYPE-2` 1.1.0 consumes `R-MEMBERSHIP-AA-1`'s poliovirus capsid-AA
+serotype band (and 14 placeholder `confirmed_serotype = unknown` rows on the CAVA patent genomes are
+retired), moving 324 poliovirus rows from blank `virus_type` (`PV?` 368 → 44) into `PV1_unified`
+(4,333 → 4,425), `PV2_unified` (3,791 → 3,936) and `PV3_unified` (1,597 → 1,684). All 322 shared
+capsid-bearing poliovirus records that dropped out of `PV{1,2,3}_unified` in 4.0.0 return (`dropped`
+114/169/89 → 24/24/2; `virus_type_lost` 332 → 10). Moving 324 rows from `PV?` to `PV1`/`PV2`/`PV3`
+also re-orders `POLIO_unified` and `EV_unified` (sorted by `(type_sort_key, accession)`) and removes
+the two extra `PV?` seed rows (`DD214215`, `DD214216`) from `POLIO_unified`'s seed selection,
+returning `POLIO_unified` to its 6-row seed and narrowing it from 7,545 nt (72 single-row CDS
+columns) to 7,530 nt (39 single-row CDS columns). Build times, in series on eight threads: PV3 8.2
+min, PV1 14.1, PV2 25.8, POLIO 22.0, EV 201.5. `NPEV_unified` holds zero poliovirus rows, so its
+population, types, tiers and bytes did not move.
 
 **5.3.0 rebuilt `POLIO_unified`, `NPEV_unified` and `EV_unified`, and left `PV1`/`PV2`/`PV3` alone.**
 `M30213` and `M30219` joined the poliovirus partition, so POLIO gained two rows and NPEV lost two

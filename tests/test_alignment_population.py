@@ -32,10 +32,19 @@ EXPECTED_DELTA = {
     "POLIO_unified": (108, 7),
     "NPEV_unified": (168, 2),
     "EV_unified": (272, 5),
-    "PV1_unified": (715, 114),
-    "PV2_unified": (356, 169),
-    "PV3_unified": (261, 89),
+    "PV1_unified": (717, 24),
+    "PV2_unified": (356, 24),
+    "PV3_unified": (261, 2),
 }
+
+# Re-measured 2026-11-20 for release 5.4.0 (`R-TYPE-2` 1.1.0 consuming `R-MEMBERSHIP-AA-1`'s
+# poliovirus capsid-AA serotype band + retiring 14 placeholder `confirmed_serotype = unknown` rows
+# on the CAVA patent full genomes). 324 previously blank-`virus_type` poliovirus records resolve:
+# 322 shared with 2.4.1 return to `PV1_unified` (+90, `dropped` 114 -> 24), `PV2_unified` (+145,
+# `dropped` 169 -> 24) and `PV3_unified` (+87, `dropped` 89 -> 2), plus 2 `synthetic construct`
+# patent deposits absent from 2.4.1 (`A06086`, `A06087`) join `PV1_unified` (`added` 715 -> 717).
+# `virus_type_lost` drops across `PV{1,2,3}_unified` fall 332 -> 10 (total dropped PV rows 372 ->
+# 50), and blank-`virus_type` poliovirus rows (`PV?`) fall 368 -> 44.
 
 # Re-measured 2026-11-18 for the two defective-interfering records the curator ruled poliovirus
 # (`M30213`, `M30219`). 2.4.1 carved both as non-poliovirus, so they were rows of its
@@ -357,7 +366,7 @@ def test_every_dropped_pv_row_has_a_reason_in_the_closed_vocabulary(
                 reasons[row_id] = "virus_type_lost"
             else:
                 reasons[row_id] = "serotype_relabelled"
-    assert len(reasons) == 372
+    assert len(reasons) == 50
     assert set(reasons.values()) <= set(contract.DROP_REASONS)
     tally = {
         reason: sum(1 for v in reasons.values() if v == reason) for reason in set(reasons.values())
@@ -366,11 +375,11 @@ def test_every_dropped_pv_row_has_a_reason_in_the_closed_vocabulary(
     # type counts once, as `group_moved`. The precedence is declared rather than incidental.
     assert tally == {
         "serotype_relabelled": 32,
-        "virus_type_lost": 332,
+        "virus_type_lost": 10,
         "group_moved": 2,
         "carve_excluded": 6,
     }
-    assert sum(tally.values()) == 372
+    assert sum(tally.values()) == 50
     assert reasons[CARVE_EXCLUDED_IN_SHIPPED] == "carve_excluded"
     for accession in RECLASSIFIED_TO_NON_POLIO:
         assert reasons.get(accession) == "group_moved"
@@ -469,10 +478,10 @@ def test_blank_types_take_the_sentinel_for_their_own_group(
     npev_blanks = [r for r in populations["NPEV_unified"].records if not r.virus_type]
     assert {r.type_sort_key for r in polio_blanks} == {"PV?"}
     assert {r.type_sort_key for r in npev_blanks} == {"unknown"}
-    assert len(polio_blanks) == 368
+    assert len(polio_blanks) == 44
     assert len(npev_blanks) == 1421
     ev_labels = populations["EV_unified"].type_counts()
-    assert ev_labels["PV?"] == 368
+    assert ev_labels["PV?"] == 44
     assert ev_labels["unknown"] == 1421
 
 

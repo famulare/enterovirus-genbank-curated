@@ -14,14 +14,14 @@
     "cds:no_coding_or_ncr_homology": 116
   },
   "artifact_sha256": {
-    "coverage": "3f0f2582f8903e811378c02019f816abefba552e3b7c82c069936461c8366126",
-    "fasta": "b0299ec6eb64fc121913dfe5b5e4201574f90cdcec5757a34cd0f384f88435ae",
-    "stockholm": "93c4cdda63c806e325abb110a4094459b0745bf0586e6eb0503102158054e036"
+    "coverage": "cc3b8a37fe17184f9b924ff825fc3335486d37ea125f512605ac14e89decc1b7",
+    "fasta": "7ac4bf7c6b77a60f7629e13a2a9a69b2de17c39fee5376c1c5be356b2c0bf6b4",
+    "stockholm": "4d89837143150a20a51198199d4f6840cb115177326976b9369ea2f1e4dcad5e"
   },
   "block_widths": {
     "3ncr": 87,
     "5ncr": 738,
-    "cds": 7302
+    "cds": 7389
   },
   "blocks_present": {
     "3ncr": 3447,
@@ -29,10 +29,10 @@
     "cds": 22811
   },
   "blocks_present_cds": 22811,
-  "cds_codons": 2434,
+  "cds_codons": 2463,
   "cds_width_is_whole_codons": true,
   "clade_exemplars": {
-    "codons_dropped_after_removal": 3,
+    "codons_dropped_after_removal": 1,
     "exemplars": [
       "NC_001490.1",
       "NC_001617.1",
@@ -89,25 +89,19 @@
     "EV-C": 702,
     "EV-D": 948,
     "Echo": 2629,
-    "PV": 9723,
+    "PV": 10047,
     "RV-A": 344,
     "RV-B": 112,
     "RV-C": 347,
-    "unknown": 1789
+    "unknown": 1465
   },
   "flung_clusters_gapped": {
-    "codons": 219,
+    "codons": 119,
     "columns_dropped_after_gapping": 0,
     "rows": {
-      "AB162760": 12,
-      "AB162761": 13,
-      "AY942641": 13,
-      "AY960848": 32,
-      "AY960849": 32,
-      "DQ370161": 18,
-      "JX417882": 1,
-      "JX417883": 1,
+      "JN393203": 11,
       "JX513592": 8,
+      "KF177120": 7,
       "KM486565": 7,
       "KM486566": 7,
       "KM486567": 7,
@@ -118,8 +112,10 @@
       "KM486572": 6,
       "KM486573": 6,
       "MT661798": 1,
+      "PV006262": 2,
       "PV006283": 2,
       "PV006325": 2,
+      "PV006391": 2,
       "PX124608": 27
     }
   },
@@ -135,7 +131,7 @@
     "pass1_gap_open": "4.5 for every unified artifact. Upstream used 3.0 for polio, which its own source documents as producing a deterministic CDS width blowup with no benefit; 4.5 was applied once as a command-line override and never propagated into the script.",
     "pass2_local_gap_open": "-24.0. Upstream's shipped builds ran at MAFFT's default of -2.00 through every build, which shreds short addon fragments. This is the larger scientific change of the two."
   },
-  "population_sha256": "849a73549771fa520af6a85b86840e1f2fd222467b4e71a71cd09ea57cc74b31",
+  "population_sha256": "4f3381a91c542ef0cd7f680d633966a48f9c811fa7d04fa1408e27a90176a338",
   "rows": 24305,
   "schema": 1,
   "segmentation": {
@@ -282,10 +278,10 @@
     "EV-D68": 942,
     "EV-D70": 2,
     "EV-D94": 2,
-    "PV1": 4334,
-    "PV2": 3792,
-    "PV3": 1597,
-    "PV?": 368,
+    "PV1": 4426,
+    "PV2": 3937,
+    "PV3": 1684,
+    "PV?": 44,
     "RV-A1": 12,
     "RV-A10": 2,
     "RV-A101": 40,
@@ -395,5 +391,5 @@
     "RV-C9": 8,
     "unknown": 1421
   },
-  "width_nt": 8127
+  "width_nt": 8214
 }

@@ -15,7 +15,7 @@ Q-0a843f667043	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-0bef1b3fd950	virus_type	virus_type	R-TYPE-2	curated_type_is_unknown	non-polio enterovirus	14	JX181922.1 KC787116.2 KC787124.2	decision
 Q-0d65e2f8d898	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human rhinovirus 1A	5	MF160570.1 MF160643.1 MF160644.1	decision
 Q-0ecde258c137	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	csf	1	KM433732.1	decision
-Q-0fed5b4675cd	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 30/ROU/2008	2	FR715534.1 FR715548.1	decision
+Q-0fed5b4675cd	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 30/ROU/2008	1	FR715548.1	decision
 Q-1042eee82dc7	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	Acute flaccid paralysis case	43	AB206334.1 AB206335.1 AB206336.1	rule_parameter
 Q-1261672515ff	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	liquor	2	FN298959.1 FN298960.1	rule_parameter
 Q-12e037e1cae3	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	TW	1	MN245993.1	rule_parameter
@@ -31,7 +31,7 @@ Q-1eaf991ce98f	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-1f65bcb62da9	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	immunocompromised patient	17	EU566934.1 EU566935.1 EU566936.1	rule_parameter
 Q-1fdc06d8a6d6	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	case of acute respiratory disease	2	DQ264260.1 DQ264331.1	decision
 Q-20507416274a	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	asymptomtic shedder	2	KP004228.1 KP004229.1	rule_parameter
-Q-256794afc7f6	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 84/ROU/2008	2	FR715543.1 FR715557.1	decision
+Q-256794afc7f6	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 84/ROU/2008	1	FR715557.1	decision
 Q-2627f56df8be	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Simian agent 5	1	AF326751.2	decision
 Q-26e476b9c2da	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	NS	1	MN246006.1	rule_parameter
 Q-27135099370f	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	enterovirus J1	1	AF326766.2	decision
@@ -71,7 +71,7 @@ Q-499181033252	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidenc
 Q-49e04718b018	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample from child 2 on day 142	1	JX179283.1	decision
 Q-4ad1436e398f	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	immunodeficient vaccine-derived paralytic polio case	12	ON207141.1 ON207142.1 ON207143.1	rule_parameter
 Q-4be88471237b	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	clinical sample stool	16	MK660464.1 MK660466.1 MK660469.1	decision
-Q-4d91c7ac68e8	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	unidentified poliovirus	7	A03999.1 A13892.1 A16105.1	decision
+Q-4d91c7ac68e8	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	unidentified poliovirus	4	A16105.1 A34014.1 A34017.1	decision
 Q-4e0d29222584	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	fecal sample	16	KC848180.1 OR538731.1 OR538732.1	decision
 Q-4e60952fa759	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	0.6-year-old male patient with acute flaccid paralysis (AFP)	1	HM107833.1	rule_parameter
 Q-4f3cb8130dbc	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_serotype_in_organism_name_to_choose_a_reference	Human poliovirus 30/ROU/2008	2	FR715534.1 FR715548.1	decision
@@ -90,7 +90,6 @@ Q-5f1ca2ba0650	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enter
 Q-5f63804cc733	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	clinical specimen	3	EU703812.1 EU703813.1 EU703814.1	rule_parameter
 Q-601e52564eb2	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	healthy individual	29	AY278549.1 AY278550.1 AY278552.1	decision
 Q-602686144457	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	paralytic polio case	165	AY278553.1 JN812608.1 JN812609.1	rule_parameter
-Q-6366c17f2be7	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Homo sapiens	2	E01570.1 E01572.1	decision
 Q-68849e58c121	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	acute hemorrhagic conjunctivitis	52	DQ434848.1 DQ434849.1 DQ434850.1	rule_parameter
 Q-6888cd576af0	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	clinical sample	38	MT937026.1 MT937027.1 MT937028.1	rule_parameter
 Q-69c8cc117296	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_serotype_in_organism_name_to_choose_a_reference	Human poliovirus sp.	1	OL692378.1	decision
@@ -110,7 +109,7 @@ Q-72b29ee90590	poliovirus_classification	poliovirus_classification	R-CLASS-2	too
 Q-74758a15c2b4	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	VAPP patient on day 60 from paralysis onset	1	AY649328.1	rule_parameter
 Q-75203860b899	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	VAPP patient on day 3 from paralysis onset	1	AY649327.1	rule_parameter
 Q-7591f1d7490a	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	acute hemorrhagic conjunctivitis patient	43	EF591117.1 EF591118.1 EF591119.1	rule_parameter
-Q-759bf7bc900f	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 79/ROU/2008	2	FR715542.1 FR715556.1	decision
+Q-759bf7bc900f	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 79/ROU/2008	1	FR715556.1	decision
 Q-75c00a396512	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	acute enterocolitis case	5	MG212441.1 MG212442.1 MG212443.1	rule_parameter
 Q-763d21ca61c6	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_serotype_in_organism_name_to_choose_a_reference	Human poliovirus 40/ROU/2008	2	FR715535.1 FR715549.1	decision
 Q-76ae39bcf8cb	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample collected one week after children received one dose of oral poliovirus vaccine (opv)	1	DQ522896.1	decision
@@ -151,7 +150,7 @@ Q-8dbe5cb95dac	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-8fa26a431d3e	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	bronchoalveolar lavage	1	PP756379.1	rule_parameter
 Q-90392915f26c	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool specimen from immunodeficient infant	4	AJ699401.1 AJ699402.1 AJ783776.1	decision
 Q-93a1f111adbf	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy person	2	KU598889.1 KU598890.1	rule_parameter
-Q-93fe9cd0511a	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 60/ROU/2008	2	FR715537.1 FR715551.1	decision
+Q-93fe9cd0511a	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 60/ROU/2008	1	FR715551.1	decision
 Q-944133d90b23	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy people	8	KC880378.1 KC880496.1 KC880502.1	rule_parameter
 Q-94772127f6d4	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human Enterovirus Mumbai4-03	1	AY942640.1	decision
 Q-96c563e5740e	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus 7	9	PQ009026.1 PQ009027.1 PQ009028.1	decision
@@ -166,7 +165,7 @@ Q-9b9110d5ada7	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidenc
 Q-9bf8278b3803	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Simian enterovirus SV4	2	AF326759.2 NC_038309.1	decision
 Q-9cb3d580fd33	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_serotype_in_organism_name_to_choose_a_reference	Enterovirus C	11	AB206718.1 AX664691.1 DQ150696.1	decision
 Q-9cb4edfd9c6f	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus J112	10	JX537976.1 JX537977.1 JX537978.1	decision
-Q-9cee5fa2f776	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 40/ROU/2008	2	FR715535.1 FR715549.1	decision
+Q-9cee5fa2f776	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 40/ROU/2008	1	FR715549.1	decision
 Q-9d9a67e96bdd	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	rahat treatment plant	11	KJ013420.1 KJ013421.1 KJ013425.1	decision
 Q-9e7e807c1118	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	AFP case	212	AB207263.1 AB207264.1 AB207265.1	rule_parameter
 Q-9ee0ef245665	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	horashim tretment plant	2	KJ013459.1 KJ013460.1	decision
@@ -176,7 +175,7 @@ Q-a15ec184a883	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidenc
 Q-a259bc6003a5	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy child living in close contact with a poliomyelitis patient	31	EF628385.1 EF628386.1 EF628387.1	rule_parameter
 Q-a2b2b49afdca	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	ar'ara treatment plant	3	KJ013442.1 KJ013443.1 KJ013467.1	decision
 Q-a32d2c82edc4	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human enterovirus Hangzhou13-02	1	AY876913.1	decision
-Q-a3df642f603e	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 57/ROU/2008	2	FR715536.1 FR715550.1	decision
+Q-a3df642f603e	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 57/ROU/2008	1	FR715550.1	decision
 Q-a44bf29a5878	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stools	7	AM707031.1 AM707032.1 AM707033.1	decision
 Q-a4b5c9b098ae	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	kiryat gat treatment plant	6	KJ013424.1 KJ013440.1 KJ013446.1	decision
 Q-a5efcaf3fc3b	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool 2	1	EU684056.1	decision
@@ -221,21 +220,21 @@ Q-ce0e40979ed0	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surve
 Q-ceb9e7af8d64	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human enterovirus	95	JX538226.1 KF453625.1 KF453626.1	decision
 Q-d072694af117	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	Conjunctival swab	9	MG880744.1 MG880745.2 MG880746.1	rule_parameter
 Q-d0b1c182ced1	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	NP	49	MN245981.1 MN245982.1 MN245983.1	rule_parameter
-Q-d319e338cd84	virus_type	virus_type	R-TYPE-2	curated_type_is_unknown	unknown	23	LY501104.1 LY501105.1 LY501106.1	decision
+Q-d319e338cd84	virus_type	virus_type	R-TYPE-2	curated_type_is_unknown	unknown	9	M14924.1 M14925.1 M14926.1	decision
 Q-d4650f55863e	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	arad treatment plant	1	KJ013450.1	decision
 Q-d5e5d5fc7c11	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy contact	3	MT645949.1 MT645950.1 MT645951.1	rule_parameter
 Q-d6d8f70a5786	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy vaccinee	1	AF541919.1	rule_parameter
 Q-d8a3cbe6538b	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	acute enterocolitis case	5	MG212441.1 MG212442.1 MG212443.1	decision
 Q-d9077d04724f	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	case of viral infection	1	MG212465.1	rule_parameter
 Q-da0a9d5b0fe3	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	clinical sample feces	1	MN384438.1	decision
-Q-db57876e1da0	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus sp.	4	KX941077.1 KX941080.1 KX941094.1	decision
+Q-db57876e1da0	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus sp.	1	KY866421.1	decision
 Q-dcb17e9c6083	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	ayalon treatment plant	3	KJ013451.1 KJ013452.1 KJ013456.1	decision
 Q-dce7ae65a226	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	rahat north trunk line	1	KJ013448.1	decision
 Q-ddecabd0c6da	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	HFMD	15	MT588186.1 MT588187.1 MT588188.1	rule_parameter
 Q-df0a23e9da54	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	clinical	2	PV178345.1 PV178545.1	rule_parameter
 Q-e0970dd03969	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool	887	JN990977.1 JN990978.1 JQ906425.1	decision
 Q-e13b10744ea4	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	eye swab from patient with conjunctivitis NIV231344	1	PP498012.1	rule_parameter
-Q-e32a2f4c50fa	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	synthetic construct	13	A06086.1 A06087.1 A08076.1	decision
+Q-e32a2f4c50fa	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	synthetic construct	11	A08076.1 HW505760.1 HW505761.1	decision
 Q-e3bce894673c	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample from child 1 on day 123	1	JX179291.1	decision
 Q-e4b9e857e727	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	conjunctival swab	453	AB769150.1 AB769151.1 AB769152.1	rule_parameter
 Q-e4d899a88ed4	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	l20b cell	10	FJ859183.1 FJ859184.1 FJ859185.1	decision
@@ -250,10 +249,10 @@ Q-f0a95d30ac80	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-f23fa72b2370	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Bovine enterovirus type 2	1	JX538037.1	decision
 Q-f2a4428d8825	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	opv	23	KP116077.1 KP116078.1 KP116079.1	decision
 Q-f309a17d0733	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	pediatric diarrhea	13	MF153508.1 MF153509.1 MF153513.1	rule_parameter
-Q-f311c60854c7	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 78/ROU/2008	2	FR715541.1 FR715555.1	decision
+Q-f311c60854c7	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 78/ROU/2008	1	FR715555.1	decision
 Q-f376a5ff90f0	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	ocular sample	3	PQ683184.1 PQ683185.1 PQ683186.1	rule_parameter
 Q-f41334bf0a18	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	fecal samples	1	OR493401.1	decision
-Q-f415b295ee15	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus C	1223	AB205395.1 AB206718.1 AB207266.1	decision
+Q-f415b295ee15	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus C	938	AB206718.1 AB207266.1 AB268291.1	decision
 Q-f4a46e0aead5	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	east fork lake	3	JF343824.1 JF343825.1 JF343826.1	decision
 Q-f50dfff765a3	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Coxsackievirus	3	MF993352.1 MF993353.1 MG793424.1	decision
 Q-f54ac326712f	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	rahat south trunk line	1	KJ013447.1	decision
@@ -265,5 +264,4 @@ Q-fa9463382894	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-facd3a0745f4	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus 11	10	PQ009035.1 PQ009036.1 PQ009037.1	decision
 Q-fb1c961767c6	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	contact	4	EF634009.1 EF634010.1 EF634011.1	decision
 Q-fbaebcbe3236	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	whole cell lysate	14	DQ787783.1 DQ787784.1 DQ787785.1	decision
-Q-fd018654273b	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	unidentified	8	E00766.1 E00767.1 E00768.1	decision
 Q-fffd0e625436	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	adolescent with conjuctiva	1	EF105482.1	rule_parameter

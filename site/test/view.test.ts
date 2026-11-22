@@ -399,8 +399,15 @@ test("P1 coverage per selection is pinned, so a population change cannot pass un
   // poliovirus row, so it leaves NPEV and stays in `all`. The rebuild moved 21 other rows by more
   // than 60 nt, some to better placements and some to worse (docs/reproducibility.md lists them),
   // and none of those changes this count.
+  // PV1 3619 -> 3711 (+92), PV2 3435 -> 3580 (+145), PV3 1367 -> 1454 (+87), NPEV 12082 -> 12084
+  // and all 20832 -> 20837 on 2026-11-20 (release 5.4.0). R-TYPE-2 1.1.0 consumes
+  // R-MEMBERSHIP-AA-1's poliovirus capsid-AA serotype band (>=50 capsid codons, <8.0% AA
+  // distance), restoring 324 capsid-bearing poliovirus records from blank `virus_type` into
+  // `PV1_unified` (+92), `PV2_unified` (+145) and `PV3_unified` (+87); every one of the 324 spans
+  // P1 by construction, so P1 coverage in the three serotype selections rises by the exact row-set
+  // delta (+92/+145/+87).
   const expected: Record<string, number> = {
-    PV1: 3619, PV2: 3435, PV3: 1367, NPEV: 12082, all: 20832,
+    PV1: 3711, PV2: 3580, PV3: 1454, NPEV: 12084, all: 20837,
   };
   for (const [selection, n] of Object.entries(expected)) {
     assert.equal(
@@ -412,18 +419,15 @@ test("P1 coverage per selection is pinned, so a population change cannot pass un
 });
 
 test("population counts match the release figures established during investigation", () => {
-  // Re-measured against release 5.0.0's alignments. The serotype populations grew
-  // (PV1 3,732 -> 4,333 rows) while P1 coverage did not, for the reason the test above states;
-  // P2 and P3 move with the row set.
-  //
-  // These moved by small amounts on 2026-08-15 and the cause is the *metadata*, not the alignment:
-  // five `serotype` relabels move records between the three files and three Mahoney-derived patent
-  // conversions left the carve, so PV1 loses four rows and PV2 gains one. The N-column filter that
-  // landed the same day changed no serotype width at all — those artifacts carry no all-N column.
+  // Re-measured against release 5.0.0's alignments, and updated for 5.4.0 (2026-11-20) when 324
+  // capsid-bearing poliovirus records returned from blank `virus_type` to `PV1_unified` (+92),
+  // `PV2_unified` (+145) and `PV3_unified` (+87). All 324 cover P1 (+92/+145/+87), and the
+  // full-genome subsets (CAVA patent genomes, cVDPV/VDPV/wild/Sabin full genomes) add +28/+31/+34
+  // to P2 and +22/+30/+33 to P3.
   const expected: Record<string, Record<string, number>> = {
-    PV1: { P1: 3619, P2: 851, P3: 742 },
-    PV2: { P1: 3435, P2: 1392, P3: 1370 },
-    PV3: { P1: 1367, P2: 490, P3: 410 },
+    PV1: { P1: 3711, P2: 879, P3: 764 },
+    PV2: { P1: 3580, P2: 1423, P3: 1400 },
+    PV3: { P1: 1454, P2: 524, P3: 443 },
   };
   for (const [selection, regions] of Object.entries(expected)) {
     for (const [region, n] of Object.entries(regions)) {

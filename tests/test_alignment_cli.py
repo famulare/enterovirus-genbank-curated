@@ -52,7 +52,7 @@ def test_alignment_population_accepts_a_single_artifact(
     )
     assert exit_code == 0
     out = capsys.readouterr().out
-    assert "PV3_unified  1597 rows" in out
+    assert "PV3_unified  1684 rows" in out
     assert "POLIO_unified" not in out
 
 

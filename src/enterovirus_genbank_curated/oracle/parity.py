@@ -117,13 +117,21 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
     # than the rule: see the entry at the end of this table.
     #
     # 427 cells left `virus_type` the same day, when R-TYPE-2 began reading the depositor's own
-    # definition line for the abbreviated type forms an NCBI organism name never uses. What is left
-    # is the population the deferred EV reference-panel pass is for: 883 cells the release typed
-    # from its sequence, on records whose name and title both state nothing.
+    # definition line for the abbreviated type forms an NCBI organism name never uses.
+    #
+    # 322 more left on 2026-11-20 (release 5.4.0, R-TYPE-2 1.1.0), when R-TYPE-2 began consuming
+    # the poliovirus capsid-AA serotype evidence (`R-MEMBERSHIP-AA-1`'s <8.0% capsid-AA band over
+    # >=50 compared codons) that R-CLASS-2 already used for VP1 divergence, and 14 placeholder
+    # `confirmed_serotype = unknown` rows on the full-length CAVA patent genomes (`LY501104`-`110`,
+    # `LZ216099`-`105`) were retired. `('PV1', '')` goes 90 -> 0 and leaves the table; `('PV2', '')`
+    # goes 149 -> 4 (`FR715548`-`51`, Romanian 2008 3D-region fragments with zero capsid overlap);
+    # `('PV3', '')` goes 96 -> 9 (`FR715555`-`57`, five 36-39 nt JP patent oligos `JA792237`/`38`/
+    # `49`/`50`/`51`, and 195 nt `AX664691`, none overlapping the capsid). What is left is 561 cells
+    # 2.4.1 typed from sequence: those 13 capsid-free poliovirus fragments, plus 548 non-polio
+    # records waiting on the deferred EV reference-panel pass.
     "virus_type": {
-        ('PV2', ''): 149,
-        ('PV3', ''): 96,
-        ('PV1', ''): 90,
+        ('PV3', ''): 9,
+        ('PV2', ''): 4,
         ('EV-C99', ''): 62,
         ('CVA13', ''): 58,
         ('E6', ''): 42,
@@ -616,7 +624,15 @@ UNRESOLVED_ENGINEERED_ROWS = 0
 #
 # Down 427 from 2,216 on 2026-08-12, when the definition-line reading landed. Every one of the 427
 # lands on the type 2.4.1 shipped; none gains a type the release leaves blank.
-UNRESOLVED_TYPE_ROWS = 1789
+#
+# Down a further 324 from 1,789 on 2026-11-20 (release 5.4.0, R-TYPE-2 1.1.0): 310 declines where
+# the organism name and definition line stated no type now resolve via the poliovirus capsid-AA
+# serotype band (298 `UNINFORMATIVE_ORGANISMS` + 10 poliovirus-named deposits lacking a serotype
+# digit + 2 `synthetic construct` patent deposits `A06086`/`A06087` absent from 2.4.1), and 14
+# declines under `curated_type_is_unknown` resolve after retiring the placeholder `unknown` rows on
+# the full-length CAVA patent genomes (`LY501104`-`110`, `LZ216099`-`105`). Remaining declines:
+# 1,442 `organism_name_states_no_type` + 23 `curated_type_is_unknown` = 1,465.
+UNRESOLVED_TYPE_ROWS = 1465
 # `poliovirus_classification` rows R-CLASS-2 declines: 1,596 whose virus group is itself undecided,
 # 1,409 poliovirus records with too little usable sequence by either basis to measure divergence
 # over, 33 with no serotype in the organism name to pick a Sabin reference with, and 3 whose active

@@ -58,13 +58,17 @@ declined cell rather than a bug.
 
 ## What this stage does *not* do, and both are deliberate
 
-**It does not serotype by sequence.** Measured against the release, a best-matching-Sabin call over
-VP1 agrees with the shipped `virus_type` on 98.6% of the records it calls — and the 1.4% is not
-noise. One Sabin per serotype is a poor stand-in for wild poliovirus, whose VP1 sits ~20% from all
-three, so the nearest of the three is partly an accident of which window was deposited. The
-organism name already agrees with the release on 99.95% of the rows it resolves (see
-`derive/typing.py`), so using the sequence here would replace a better answer with a worse one. The
-name picks the reference; the sequence measures the distance to it.
+**It does not serotype by VP1 nucleotide distance across all poliovirus.** Measured against the
+release, a best-matching-Sabin call over VP1 agrees with the shipped `virus_type` on 98.6% of the
+records it calls — and the 1.4% is not noise. One Sabin per serotype is a poor stand-in for wild
+poliovirus, whose VP1 sits ~20% from all three, so the nearest of the three is partly an accident
+of which window was deposited. The organism name already agrees with the release on 99.95% of the
+rows it resolves (see `derive/typing.py`), so using VP1 nucleotide distance to override names would
+replace a better answer with a worse one. Where the name carries *no* serotype at all, however,
+`compare_capsid_aa` inside `R-MEMBERSHIP-AA-1`'s poliovirus band (<8.0% capsid-AA distance over ≥50
+codons) does identify the Sabin serotype unambiguously — zero disagreements with 2.4.1 across all
+409 measured poliovirus records — and `measure_poliovirus_serotype_evidence` feeds that call to
+`R-TYPE-2` without ever overriding a stated name.
 
 **It does not reconstruct `sequence_scope`.** The geometry needed for that — which reference regions
 a record covers — is computable and was computed. It does not reproduce the shipped column: fitted
@@ -140,6 +144,7 @@ from enterovirus_genbank_curated.derive.outcome import (
 )
 from enterovirus_genbank_curated.derive.partition import (
     NON_POLIO_ENTEROVIRUS,
+    POLIO_NAME_FRAGMENTS,
     POLIOVIRUS,
     UNINFORMATIVE_ORGANISMS,
 )
@@ -625,6 +630,20 @@ class MembershipRescue:
     twin_version: str = ""
 
 
+def _best_capsid_aa(
+    frames: Mapping[str, ReferenceFrame], sequence: str
+) -> CapsidComparison | None:
+    """Nearest Sabin reference by capsid amino-acid p-distance, breaking ties by codon count."""
+    calls = [
+        call
+        for call in (compare_capsid_aa(frame, sequence) for frame in frames.values())
+        if call
+    ]
+    if not calls:
+        return None
+    return min(calls, key=lambda call: (call.distance_pct, -call.compared_codons))
+
+
 def measure_membership_rescue(
     tables: Mapping[str, list[dict[str, str]]],
     sequences: Mapping[str, str],
@@ -684,15 +703,8 @@ def measure_membership_rescue(
         sequence = sequences.get(version)
         if sequence is None:
             continue
-        calls = [
-            call
-            for call in (compare_capsid_aa(frame, sequence) for frame in frames.values())
-            if call
-        ]
-        if not calls:
-            continue
-        best = min(calls, key=lambda call: (call.distance_pct, -call.compared_codons))
-        if best.compared_codons < min_codons or best.distance_pct >= rescue_below:
+        best = _best_capsid_aa(frames, sequence)
+        if best is None or best.compared_codons < min_codons or best.distance_pct >= rescue_below:
             continue
         rescued[version] = MembershipRescue(
             version=version,
@@ -743,15 +755,8 @@ def measure_poliovirus_membership_band(
         sequence = sequences.get(row["version"])
         if sequence is None:
             continue
-        calls = [
-            call
-            for call in (compare_capsid_aa(frame, sequence) for frame in frames.values())
-            if call
-        ]
-        if not calls:
-            continue
-        best = min(calls, key=lambda call: (call.distance_pct, -call.compared_codons))
-        if best.compared_codons < min_codons:
+        best = _best_capsid_aa(frames, sequence)
+        if best is None or best.compared_codons < min_codons:
             continue
         if best.distance_pct < rescue_below:
             band = POLIOVIRUS
@@ -767,6 +772,65 @@ def measure_poliovirus_membership_band(
             MEMBERSHIP_BAND_CODONS_KEY: str(best.compared_codons),
         }
     return banded
+
+
+def measure_poliovirus_serotype_evidence(
+    tables: Mapping[str, list[dict[str, str]]],
+    sequences: Mapping[str, str],
+    rows: list[dict[str, str]],
+    parameters: Mapping[str, str],
+    membership_band: Mapping[str, Mapping[str, str]] | None = None,
+) -> dict[str, dict[str, str]]:
+    """Poliovirus capsid-AA serotype evidence for `R-TYPE-2`, over `R-MEMBERSHIP-AA-1`'s poliovirus
+    band (`distance_pct < rescue_below_pct` and `compared_codons >= min_codons_compared`).
+
+    Covers two populations whose organism name carries no serotype digit:
+
+    1. `UNINFORMATIVE_ORGANISMS` (`Enterovirus C`, `Enterovirus sp.`, `unidentified`, `synthetic
+       construct`, `Homo sapiens`) — reused directly from `membership_band` when supplied (only
+       rows banded `poliovirus`), or measured on the spot when called standalone.
+    2. Poliovirus-named deposits lacking a serotype digit (`POLIO_NAME_FRAGMENTS` in
+       `organism_name`, `not serotype_from_name(organism_name)` — e.g. `unidentified poliovirus`,
+       `Human poliovirus 30/ROU/2008`). Measured here for typing only rather than added to
+       `measure_poliovirus_membership_band`, which stays scoped strictly to
+       `UNINFORMATIVE_ORGANISMS` so `poliovirus_classification` and
+       `audit/classification_divergence.tsv.gz` are unaffected.
+    """
+    from enterovirus_genbank_curated.derive.typing import serotype_from_name
+
+    rescue_below = float(parameters["rescue_below_pct"])
+    min_codons = int(parameters["min_codons_compared"])
+
+    frames = build_reference_frames(tables, sequences)
+    serotyped: dict[str, dict[str, str]] = {}
+    for row in rows:
+        version = row["version"]
+        organism = row.get("organism_name", "")
+        if organism in UNINFORMATIVE_ORGANISMS:
+            if membership_band is not None:
+                band = membership_band.get(version)
+                if band and band.get(MEMBERSHIP_BAND_KEY) == POLIOVIRUS:
+                    serotyped[version] = dict(band)
+                continue
+        elif not (
+            any(fragment in organism.lower() for fragment in POLIO_NAME_FRAGMENTS)
+            and not serotype_from_name(organism)
+        ):
+            continue
+        sequence = sequences.get(version)
+        if sequence is None:
+            continue
+        best = _best_capsid_aa(frames, sequence)
+        if best is None or best.compared_codons < min_codons or best.distance_pct >= rescue_below:
+            continue
+        serotyped[version] = {
+            MEMBERSHIP_BAND_KEY: POLIOVIRUS,
+            MEMBERSHIP_BAND_SEROTYPE_KEY: best.serotype,
+            MEMBERSHIP_BAND_REFERENCE_KEY: best.reference_version,
+            MEMBERSHIP_BAND_DISTANCE_KEY: f"{best.distance_pct:.3f}",
+            MEMBERSHIP_BAND_CODONS_KEY: str(best.compared_codons),
+        }
+    return serotyped
 
 
 # The schema of `audit/classification_divergence.tsv.gz`, which

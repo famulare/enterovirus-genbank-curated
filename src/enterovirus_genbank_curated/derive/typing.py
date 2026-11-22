@@ -65,26 +65,34 @@ Three deliberate narrowings, each measured:
    match into the spelled-out organism-name form and hands it to `type_from_name`, so there is no
    second definition of what `CVA13` looks like that could drift from the first.
 
+## The third reading: poliovirus capsid-AA serotype evidence (`R-MEMBERSHIP-AA-1` band)
+
+When the ledger, organism name and definition line all state no type, a poliovirus record whose
+capsid sits inside `R-MEMBERSHIP-AA-1`'s poliovirus amino-acid band (<8.0% capsid-AA p-distance to
+the nearest Sabin reference over at least 50 compared capsid codons) carries an unambiguous
+serotype. `R-CLASS-2` already consumed that identified serotype for VP1 divergence measurement
+while `R-TYPE-2` did not, which left ~335 poliovirus records blank in `virus_type` (and ~322 absent
+from `PV{1,2,3}_unified`) relative to release 2.4.1 — including 146 `cVDPV` records deposited under
+`organism_name = Enterovirus C`.
+
+`view.serotype_evidence` carries that capsid-AA measurement for both `UNINFORMATIVE_ORGANISMS`
+records banded `poliovirus` (`Enterovirus C`, `Enterovirus sp.`, `unidentified`, `synthetic
+construct`, `Homo sapiens`) and poliovirus-named records whose name carries no serotype digit
+(`unidentified poliovirus`, `Human poliovirus 30/ROU/2008`). Consuming it here is gated on
+`resolved_partition(view) == POLIOVIRUS`, so a curator ruling a record `is_poliovirus=FALSE` can
+never be contradicted by a poliovirus serotype call. Over the corpus this recovers 324 previously
+blank poliovirus records (322 of the 335 shared with 2.4.1, 100% agreement, zero VP1/capsid
+serotype conflicts, plus 2 `synthetic construct` patent records absent from 2.4.1).
+
 ## Where it declines, and why that is not the release's blank
 
-A name that states no type, whose record text states none either, is a decline and not a blank. The
-distinction matters because the release's blanks are two different things: `Enterovirus C` on 685
-records really is "the name does not say, and nothing else was consulted", while the release *did*
-type 548 other `Enterovirus C` records from their sequence. Sequence typing is a stage this clone
-does not have, so the honest output is an unresolved cell with the reason attached, and the record
-joins the curation queue grouped by the organism name that failed to decide it. 883 rows stay there
-— 568 `Enterovirus C`, 195 `Enterovirus B`, 82 `Human enterovirus` and 38 others — and they are the
-population the deferred EV reference-panel pass is for.
-
-Three named consequences of declining rather than guessing:
-
-* `Enterovirus coxsackiepol` — 82 records the release types `PV2`. The name is a chimera label with
-  no serotype in it. A rule that read `pol` and emitted `PV2` would be pattern-matching a single
-  string, so this declines.
-* `synthetic construct`, `unidentified`, `unidentified poliovirus` — the release types a handful of
-  these from sequence. The name cannot.
-* `Human poliovirus sp.` — the release ships blank here too, and for the same reason the rule
-  declines: nothing states which serotype.
+A name that states no type, whose definition line states none either, and which carries no
+poliovirus capsid-AA serotype evidence, is a decline and not a blank. The distinction matters
+because the release's blanks are two different things: `Enterovirus C` non-polio records really are
+"the name does not say, and nothing else was consulted", while 2.4.1 typed 548 non-polio records
+from a per-EV-type sequence panel this pipeline does not have, plus 13 capsid-free poliovirus
+fragments (7 Romanian 3D siblings, 5 short patent oligos, 1 195-nt fragment). All of those stay
+declined honestly in the curation queue grouped by organism name.
 
 ## The ledger's typing fields, and their vocabulary
 
@@ -102,7 +110,15 @@ import re
 from collections.abc import Mapping
 from typing import Any
 
-from enterovirus_genbank_curated.derive.outcome import RecordView, RuleOutcome
+from enterovirus_genbank_curated.derive.outcome import (
+    MEMBERSHIP_BAND_CODONS_KEY,
+    MEMBERSHIP_BAND_DISTANCE_KEY,
+    MEMBERSHIP_BAND_REFERENCE_KEY,
+    MEMBERSHIP_BAND_SEROTYPE_KEY,
+    RecordView,
+    RuleOutcome,
+)
+from enterovirus_genbank_curated.derive.partition import POLIOVIRUS, resolved_partition
 from enterovirus_genbank_curated.registry.rules import rule_implementation
 
 ORGANISM_FIELD = "organism_name"
@@ -118,6 +134,7 @@ BASIS_LEDGER = "curated_type"
 BASIS_SEROTYPE_NAME = "poliovirus_serotype_in_organism_name"
 BASIS_TYPE_NAME = "enterovirus_type_in_organism_name"
 BASIS_TYPE_DEFINITION = "enterovirus_type_in_definition_line"
+BASIS_SEROTYPE_CAPSID_AA = "poliovirus_serotype_from_capsid_aa_band"
 
 UNRESOLVED_NO_TYPE_IN_NAME = "organism_name_states_no_type"
 UNRESOLVED_CURATED_UNKNOWN = "curated_type_is_unknown"
@@ -227,10 +244,13 @@ def _curated_type(view: RecordView) -> tuple[str, str, str]:
         BASIS_SEROTYPE_NAME,
         BASIS_TYPE_NAME,
         BASIS_TYPE_DEFINITION,
+        BASIS_SEROTYPE_CAPSID_AA,
     ),
 )
 def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
-    """A curated type, then the organism name, then the definition line, else decline."""
+    """A curated type, then the organism name, then the definition line, then poliovirus capsid-AA
+    serotype evidence, else decline.
+    """
     del parameters
 
     field, raw, curated = _curated_type(view)
@@ -270,6 +290,25 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
             source_field=DEFINITION_FIELD,
             source_value=definition,
         )
+
+    # Poliovirus capsid-AA serotype evidence from R-MEMBERSHIP-AA-1's poliovirus band (<8% AA
+    # p-distance to nearest Sabin over >=50 capsid codons). Gated on `resolved_partition(view) ==
+    # POLIOVIRUS` so a curator ruling `is_poliovirus=FALSE` can never be contradicted by a
+    # poliovirus serotype call.
+    if view.serotype_evidence and resolved_partition(view) == POLIOVIRUS:
+        band_serotype = view.serotype_evidence.get(MEMBERSHIP_BAND_SEROTYPE_KEY, "")
+        if band_serotype:
+            distance = view.serotype_evidence.get(MEMBERSHIP_BAND_DISTANCE_KEY, "")
+            codons = view.serotype_evidence.get(MEMBERSHIP_BAND_CODONS_KEY, "")
+            reference = view.serotype_evidence.get(MEMBERSHIP_BAND_REFERENCE_KEY, "")
+            return RuleOutcome(
+                value=band_serotype,
+                evidence_basis=BASIS_SEROTYPE_CAPSID_AA,
+                source_field=MEMBERSHIP_BAND_DISTANCE_KEY,
+                source_value=(
+                    f"{distance}% over {codons} capsid codons vs {band_serotype} ({reference})"
+                ),
+            )
 
     # The organism name is still what is reported as unresolved, not the definition line: it is the
     # field a curator would fix, and the queue groups by it.

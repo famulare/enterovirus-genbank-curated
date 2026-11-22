@@ -57,7 +57,7 @@ site/                 Source for the browser data explorer linked above, plus th
                       precomputed artifacts it serves and the gate that keeps them
                       in step with final/.
 src/                  Pipeline foundation and executable contract validation.
-final/                Release 5.3.0 — what this pipeline produces, rebuilt from raw/ and
+final/                Release 5.4.0 — what this pipeline produces, rebuilt from raw/ and
                       registry/ alone. A build destination, not a comparison target: a
                       guarded build may write it and may not read a file it did not write.
 releases/2.4.1/       The superseded release, retired rather than rewritten: its parity
@@ -156,14 +156,15 @@ rather than imposed on it.
 
 Three properties matter as much as the coverage. A rule that cannot decide from declared inputs
 **declines** rather than guessing — 12,617 records whose `/isolation_source` carries no specimen
-keyword, 1,789 whose organism name and definition line both state no type, 461 whose classification
-no sequence or ledger row settles, and **zero** whose membership is unsettled — and every declined
-cell becomes one row in a curation queue, grouped by the input the rule could not decide from, so
-that 25,051 declined cells reduce to 268 curator questions. The build cannot read `final/` at all:
-the undeclared-input guard refuses it, so a rule cannot quietly reproduce the answer it is being
-compared against. And a blank cell is never a claim — `audit/projection_provenance.tsv.gz` carries
-`unresolved_reason` per cell, and `audit/build_manifest.json` states per column how many cells are
-filled, how many are blank and how many were declined.
+keyword, 1,465 whose organism name, definition line and poliovirus capsid-AA band all state no type,
+461 whose classification no sequence or ledger row settles, and **zero** whose membership is
+unsettled — and every declined cell becomes one row in a curation queue, grouped by the input the
+rule could not decide from, so that 24,727 declined cells reduce to 266 curator questions. The build
+cannot read `final/` at all: the undeclared-input guard refuses it, so a rule cannot quietly
+reproduce the answer it is being compared against. And a blank cell is never a claim —
+`audit/projection_provenance.tsv.gz` carries `unresolved_reason` per cell, and
+`audit/build_manifest.json` states per column how many cells are filled, how many are blank and how
+many were declined.
 
 Every curation decision also gets a recorded outcome. `audit/decision_applications.tsv.gz` says what
 became of each of the 4,939 ledger rows — applied and changed something, applied and made no
@@ -172,6 +173,38 @@ with *no* row is a build failure. That is the D2 lesson as an artifact: the fail
 assertion sitting in the ledger for two releases while the pipeline quietly recomputed the value. As
 of release 3.0.0 the `field_not_projected` bucket is **empty**: every ledger field mapped to a
 canonical column now reaches a rule that projects it.
+
+### Release 5.4.0
+
+`final/` **is** release 5.4.0 — the dataset this pipeline produces end to end from public inputs.
+
+5.4.0 closes the 3.0.0/4.0.0 poliovirus `virus_type` regression (`R-TYPE-2` 1.0.0 → 1.1.0).
+`R-MEMBERSHIP-AA-1` (`derive/evidence.py`) already identified the poliovirus Sabin serotype by capsid
+amino-acid p-distance (<8.0% over at least 50 compared capsid codons) and passed it to `R-CLASS-2`
+for VP1 divergence measurement, while `R-TYPE-2` (`derive/typing.py`) never consumed it — leaving 335
+poliovirus records blank in `virus_type` relative to 2.4.1 and dropping 332 of them from
+`PV1_unified`, `PV2_unified` and `PV3_unified`, including **146 `cVDPV` records** (45 PV3 + 101 PV2)
+deposited under `organism_name = Enterovirus C`.
+
+Wiring `R-TYPE-2` to consume `view.serotype_evidence` (covering both `UNINFORMATIVE_ORGANISMS`
+deposits banded `poliovirus` and poliovirus-named deposits lacking a serotype digit, such as
+`unidentified poliovirus` and `Human poliovirus XX/ROU/2008`, under `evidence_basis =
+poliovirus_serotype_from_capsid_aa_band`) and retiring 14 placeholder `confirmed_serotype = unknown`
+rows on full-length CAVA vaccine patent genomes (`LY501104`–`LY501110`, `LZ216099`–`LZ216105`,
+873–881 capsid codons) recovers **324 `virus_type` cells** (`PV1` +92, `PV2` +145, `PV3` +87; 100%
+agreement with 2.4.1 on the 322 shared records, zero VP1-vs-capsid serotype disagreements, plus 2
+`synthetic construct` patent deposits `A06086`/`A06087` absent from 2.4.1). Zero cells in any other
+canonical column change. The 13 remaining shared poliovirus records typed in 2.4.1 (`PV2`: 4
+Romanian 3D fragments `FR715548`–`51`; `PV3`: 9 records `FR715555`–`57`, `JA792237`/`38`/`49`/`50`/
+`51`, `AX664691`) do not overlap the capsid at all and were absent from 2.4.1's `PV{1,2,3}_unified`
+alignments as well.
+
+All five poliovirus-containing alignments were rebuilt in series (`PV3_unified` 1,597 → 1,684 rows;
+`PV1_unified` 4,333 → 4,425; `PV2_unified` 3,791 → 3,936; `POLIO_unified` 10,089 rows, 7,545 → 7,530
+nt; `EV_unified` 24,305 rows, 8,214 nt). `virus_type_lost` drops against 2.4.1 across
+`PV{1,2,3}_unified` fall from 332 to the 10 pre-4.0.0 records (`M30214`–`22`, `MK719554`, `A34017`),
+and untyped `PV?` rows in `POLIO_unified` and `EV_unified` fall from 368 to 44. `NPEV_unified` is
+untouched (zero non-polio records changed partition, type, or tier).
 
 ### Release 5.3.0
 
@@ -465,7 +498,7 @@ contract that nothing can contradict is not a contract, so CI runs the full form
 The human-readable curation ledger is `registry/decisions.tsv`. Its contract and review rules are
 documented in [`registry/README.md`](registry/README.md).
 
-Note that three version numbers coexist and are independent: the **data release** is 5.3.0
+Note that three version numbers coexist and are independent: the **data release** is 5.4.0
 (`CITATION.cff`, and `release_version` in `final/audit/build_manifest.json`), the canonical
 **schema** is 2.4.1 (`schema_version` in the same manifest), and the Python package version is
 0.0.0.

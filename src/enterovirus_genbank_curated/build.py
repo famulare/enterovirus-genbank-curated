@@ -48,6 +48,7 @@ from enterovirus_genbank_curated.derive.apply import build_record_views, project
 from enterovirus_genbank_curated.derive.evidence import (
     measure_membership_rescue,
     measure_poliovirus_membership_band,
+    measure_poliovirus_serotype_evidence,
     measure_sequence_evidence,
 )
 from enterovirus_genbank_curated.derive.isolate_linkage import apply_isolate_linked_inference
@@ -267,6 +268,18 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         tables, sequences, transport.rows, membership.parameters
     )
 
+    # Poliovirus capsid-AA serotype evidence for R-TYPE-2: reuses `membership_band` for
+    # `UNINFORMATIVE_ORGANISMS` rows banded `poliovirus` and measures the same capsid-AA band on
+    # poliovirus-named deposits lacking a serotype digit (`unidentified poliovirus`, `Human
+    # poliovirus XX/ROU/2008`) without expanding `membership_band` itself.
+    serotype_evidence = measure_poliovirus_serotype_evidence(
+        tables,
+        sequences,
+        transport.rows,
+        membership.parameters,
+        membership_band=membership_band,
+    )
+
     # Provenance for every canonical field whose rule is implemented, over the carved rows only. The
     # value and its provenance row come from the same `RuleOutcome`, so a canonical value without a
     # provenance row is not expressible — boundary 5 held structurally rather than by convention.
@@ -278,6 +291,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         load_active_decisions(ledger_path),
         evidence,
         membership_band,
+        serotype_evidence,
     )
     bound = bind_rules(catalog)
     provenance = [
