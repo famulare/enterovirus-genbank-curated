@@ -246,8 +246,8 @@ release excludes and this pipeline admits, less two it leaves undecided and thre
    catalog with its provenance row compared to the release on all nine columns. **No column remains
    unwritten.**
 6. Decision application, disposition, and complete provenance. **Delivered:** 6,348 decision
-   applications from a 4,939-row ledger, 340,270 provenance rows, and 25,051 declined cells
-   collapsed into 268 curation-queue groups. `record_disposition.tsv.gz` gained a producer on
+   applications from a 4,939-row ledger, 340,270 provenance rows, and 24,727 declined cells
+   collapsed into 266 curation-queue groups. `record_disposition.tsv.gz` gained a producer on
    2026-08-14 and now carries a reason on every one of its 1,422 exclusions.
 7. Dictionaries, references, and reproducible alignments. **Delivered.**
    The alignment layer is built natively by this repository (`evgc alignment-build`) from

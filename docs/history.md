@@ -85,6 +85,7 @@ The first three months of work happened in a prior private repo. This repo was c
 - **Every applied decision reports its outcome**, and a missing outcome fails the build.
   - This came from a decision that was recorded but never applied.
   - The lesson: "curation has to land where it is applied, not only where it is recorded" (e0653bc).
+  - The same gap reappeared between rules in 5.4.0 (11-21): one rule measured the poliovirus serotype, and the typing rule never read it.
 - **Rules decline rather than guess.** Declined cells become a curation queue, grouped by the input that was missing. 24,727 declined cells reduce to 266 questions.
 - **Deliberate breaks from the inherited release** are allowed when they replace a weak guarantee with an enforced one. Each break is pinned. Examples: date precision, the basis for locality, the host field, and `engineered_or_construct`.
 - **Coarsening is not conservative.** "A coarsened value is a lost judgement" ([`classification-migration-gap.md`](classification-migration-gap.md)). By 4.0.0, every remaining classification difference from 2.4.1 was categorized, and 97.8% agreed.
