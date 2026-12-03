@@ -1,4 +1,4 @@
-NOTICE — Underlying GenBank data
+NOTICE — Underlying GenBank data and cited literature
 
 The nucleotide sequences and associated record metadata normalized and curated in this repository
 originate from GenBank, the NIH genetic sequence database, maintained by the National Center for
@@ -18,10 +18,27 @@ The specific GenBank query that defined this release's candidate record set is r
 end-to-end (archive hash, archived member name, member size, and uncompressed content hash) by
 `raw/raw_manifest.json`.
 
-This repository's own curation work — the classification, exclusion, projection, and provenance
-tables in `final/`, and the reference alignments in `final/alignments/` — is original curatorial and
-computational work by the repository's maintainer(s), dedicated to the public domain under
-`LICENSE-DATA` (CC0-1.0). The NOTICE above concerns only the underlying GenBank records themselves.
+The rest of this repository is the maintainers' own work, released under one of two instruments.
+Neither requires attribution.
 
-Please cite this repository if it is useful to your work — see `CITATION.cff`. Citation is a
-request, not a license condition.
+- Code is under `LICENSE` (MIT-0): `src/`, `scripts/`, `tests/`, `.github/`, `site/` apart from its
+  README, and the top-level build files (`pyproject.toml`, `pixi.toml`, `pixi.lock`).
+- Everything else is dedicated to the public domain under `LICENSE-DATA` (CC0-1.0): the curated
+  tables and alignments in `final/`; the decision ledger, rules, dictionaries, schemas, alignment
+  seeds and legacy registries in `registry/`; the earlier releases in `releases/`; and the
+  documentation. A file not named as code falls here.
+
+Neither instrument covers the underlying GenBank records; the paragraphs above describe those.
+
+Some curated values rest on a published paper rather than on the GenBank record alone — most often a
+poliovirus classification, and also sampling frames, origins, serotypes, construct status and
+collection years. Each such decision in `registry/decisions.tsv` names its source in
+`evidence_reference`, by PMID, DOI or citation. What is taken from a paper is a fact about a sequence
+or the sample it came from, and the maintainers' determination from that fact. This repository does
+not redistribute any paper, figure, table or supplementary file; quoted text from a publication is
+limited to its title. The CC0-1.0 dedication covers the maintainers' own determinations. It makes no
+claim over the cited publications, whose copyright and licenses are unchanged.
+
+Please cite this repository if it is useful to your work — see `CITATION.cff` — and, for a value
+that came from a paper, the paper its decision names. Citation is a request, not a license
+condition.

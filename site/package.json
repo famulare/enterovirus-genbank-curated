@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Static exploration surface for the enterovirus-genbank-curated data release",
-  "license": "MIT",
+  "license": "MIT-0",
   "type": "module",
   "engines": {
     "//": "The test script runs .ts sources directly; unflagged type stripping lands in 23.6.",

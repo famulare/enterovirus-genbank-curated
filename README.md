@@ -505,9 +505,12 @@ Note that three version numbers coexist and are independent: the **data release*
 
 ## Licensing and citation
 
-- **Code** — MIT, see [`LICENSE`](LICENSE).
-- **Curated data** — dedicated to the public domain, see [`LICENSE-DATA`](LICENSE-DATA) (CC0-1.0).
-- **Underlying GenBank records** — see [`NOTICE`](NOTICE) for the upstream data notice and
-  submitter-rights caveat.
+- **Code** — MIT-0 (MIT No Attribution), see [`LICENSE`](LICENSE): `src/`, `scripts/`, `tests/`,
+  `.github/`, `site/` apart from its README, and the top-level build files.
+- **Everything else** — dedicated to the public domain, see [`LICENSE-DATA`](LICENSE-DATA)
+  (CC0-1.0): the curated data in `final/`, all of `registry/` including the decision ledger,
+  `releases/`, and the documentation. A file not named as code is CC0.
+- **Underlying GenBank records and cited literature** — see [`NOTICE`](NOTICE) for the upstream
+  data notice, the submitter-rights caveat, and how values taken from published papers are cited.
 - If this data is useful to your work, a citation is appreciated but not required — see
   [`CITATION.cff`](CITATION.cff).
