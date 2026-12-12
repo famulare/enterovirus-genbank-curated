@@ -11,10 +11,14 @@ glance and to make misclassification noticeable.
 
 The first five are the same instrument, from the same component in `src/ui/chapter.ts`: a
 strip of live region thumbnails above one focus panel, with drag-to-brush zoom,
-per-panel auto-scaling, seven colored categories plus Other with glyph co-encoding,
-hover and full keyboard traversal, and click-to-pin showing every canonical field.
-Pinning a record in one chapter highlights it in all of them. All state lives in the URL
-hash, so any view is a shareable link.
+per-panel auto-scaling, **Hardened Option C** discrete coloring (top seven CVD-validated legend
+slots with glyph co-encoding plus deterministic OKLCH/SplitMix32 hashed hues for overflow
+categories, ranked selection-wide so slots never shift between scatters, 2,500-tip trees, and
+the alignment), stacked-canvas hover/pin cohort highlighting with exact text readouts, hover and
+full keyboard traversal, and click-to-pin showing every canonical field (including
+`vdpv_lineage_group` and `vdpv_lineage_group_status`, where `not_applicable` renders recessive
+and unfilled). Pinning a record in one chapter highlights it — and its discrete cohort — in all
+of them. All state lives in the URL hash, so any view is a shareable link.
 
 - **Set 1, divergence** — synonymous against non-synonymous codon differences from a
   reference, over four coding regions. Square-root or linear axes.
@@ -274,7 +278,7 @@ src/               TypeScript. model/ is DOM-free and unit-tested; ui/ renders.
   ui/alignment.ts    Chapter 06. Its own component; see above for why
   ui/raster.ts       What a pixel of the alignment is allowed to claim
   model/alignment.ts The container format and the two cell vocabularies
-test/              node --test over model/
+test/              node --test over model/ (alignment, palette/Option C, tree, view)
 scripts/           esbuild build, and a dev server
 tokens.css         Vendored from the scientific-page-style kit
 dist/              Built output. Gitignored; what Pages publishes.

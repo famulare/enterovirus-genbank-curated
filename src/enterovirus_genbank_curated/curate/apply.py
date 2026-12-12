@@ -47,6 +47,11 @@ from dataclasses import dataclass, replace
 from enterovirus_genbank_curated.contracts import ContractError
 from enterovirus_genbank_curated.derive.apply import project_field
 from enterovirus_genbank_curated.derive.isolate_linkage import apply_isolate_linked_inference
+from enterovirus_genbank_curated.derive.lineage import (
+    LINEAGE_GROUP_FIELD,
+    LINEAGE_STATUS_FIELD,
+    apply_vdpv_lineage_projection,
+)
 from enterovirus_genbank_curated.derive.outcome import RecordView
 from enterovirus_genbank_curated.registry.rules import BoundRule
 
@@ -96,6 +101,7 @@ REGISTRY_FIELD_TO_CANONICAL: dict[str, tuple[str, ...]] = {
     "confirmed_serotype": ("virus_type",),
     "corrected_type": ("virus_type",),
     "engineered_or_construct": ("engineered_or_construct",),
+    "vdpv_lineage_group": (LINEAGE_GROUP_FIELD, LINEAGE_STATUS_FIELD),
     # These two do not set a canonical value; they remove the record from the carve. R-EXCLUDE-1's
     # own `field_name` is the honest target, and the check below verifies the exclusion actually
     # took
@@ -142,7 +148,8 @@ class DecisionApplication:
 
 
 def project_without_decisions(
-    bound: Sequence[BoundRule], views: Sequence[RecordView]
+    bound: Sequence[BoundRule],
+    views: Sequence[RecordView],
 ) -> dict[tuple[str, str], dict[str, str]]:
     """Every implemented field projected again with the ledger withheld, keyed by (version, field).
 
@@ -157,10 +164,10 @@ def project_without_decisions(
     was recorded as a decision that changed something. `replace` cannot omit a field that exists,
     so a future `RecordView` input inherits the right behaviour instead of the bug.
 
-    The isolate-linkage post-pass runs here too, for the same reason. It is part of how the build
-    reaches a `poliovirus_classification`, so a counterfactual that omitted it would say the rules
-    could not resolve a cell they in fact resolve — the identical mistake, one stage further on, on
-    21 records whose sibling linkage supplies the value.
+    Both whole-corpus post-passes (`apply_isolate_linked_inference` and
+    `apply_vdpv_lineage_projection`, passing an empty catalog with `validate_catalog_usage=False`
+    because no curated lineage assertions exist with the ledger withheld) run here too, so the
+    counterfactual mirrors the build's own projection stages faithfully.
     """
     stripped = [replace(view, decisions={}) for view in views]
     rows = [
@@ -170,6 +177,14 @@ def project_without_decisions(
         for row in project_field(rule, stripped)
     ]
     rows = apply_isolate_linked_inference(stripped, rows)
+    bound_by_id = {rule.spec.rule_id: rule for rule in bound}
+    rows = apply_vdpv_lineage_projection(
+        stripped,
+        rows,
+        {},
+        bound_by_id,
+        validate_catalog_usage=False,
+    )
     return {(row["version"], row["canonical_field"]): row for row in rows}
 
 
@@ -248,6 +263,15 @@ def apply_decisions(
                 before = counterfactual.get((version, canonical_field), {})
                 without = before.get("final_value", "")
                 final = row["final_value"]
+                if (
+                    registry_field == LINEAGE_GROUP_FIELD
+                    and canonical_field == LINEAGE_GROUP_FIELD
+                    and final != asserted
+                ):
+                    raise ContractError(
+                        f"{decision_id}: active {registry_field}={asserted!r} on {accession} "
+                        f"did not take effect (final_value={final!r})"
+                    )
                 if before.get("unresolved_reason"):
                     status = APPLIED_FILLED_UNRESOLVED
                 elif without != final:

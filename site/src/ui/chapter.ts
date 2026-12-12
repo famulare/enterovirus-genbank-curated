@@ -80,8 +80,17 @@ export interface ChapterState {
   scale: categories.Scale;
   inspected: Mark | null;
   held: Mark | null;
+  /** Globally pinned canonical record index, even when that exact record is absent from
+   *  this chapter (e.g., omitted by a 2,500-tip tree cap) so its cohort still lights up. */
+  heldRecord: number | null;
   frame: scatter.Frame | null;
   visibleMarks: Mark[];
+  /** Pre-indexed map from non-empty, non-recessive discrete category -> visible marks. */
+  cohortIndex: Map<string, Mark[]>;
+  /** Pending requestAnimationFrame handle coalescing cohort-overlay redraws on pointermove. */
+  cohortRaf: number | null;
+  /** Last painted cohort-overlay key so hovering within one cohort skips redundant redraws. */
+  lastCohortKey: string;
   brush: scatter.Box | null;
 }
 
@@ -129,8 +138,12 @@ export function buildState(
     scale,
     inspected: null,
     held: null,
+    heldRecord: previousHeld,
     frame: null,
     visibleMarks: [],
+    cohortIndex: new Map(),
+    cohortRaf: null,
+    lastCohortKey: "",
     brush: null,
   };
   if (previousHeld !== null) {
@@ -161,6 +174,7 @@ function buildColorScale(
       if (!byRow.has(mark.record)) byRow.set(mark.record, mark);
     }
   }
+  const selection = pickSelection(summary, view.selection);
   return categories.buildScale(
     summary,
     records,
@@ -173,6 +187,7 @@ function buildColorScale(
           return mark ? coverageOf(mark) : null;
         }
       : undefined,
+    selection.category_counts?.[trait.id],
   );
 }
 
@@ -181,14 +196,27 @@ function buildColorScale(
  *  The color scale has to be rebuilt here. Leaving it to `buildState` alone meant a
  *  color change updated the control and the URL while the marks kept their old
  *  palette — the control looked live and did nothing. */
-export function applyView(state: ChapterState, view: View): void {
+export function applyView(
+  state: ChapterState,
+  view: View,
+  heldRecord?: number | null,
+): void {
   const traitChanged = state.view.trait !== view.trait;
   const selectionChanged = state.view.selection !== view.selection;
+  const previousRegion = state.region;
   state.view = view;
   state.region = resolveRegion(state.regions, view.region);
   if (traitChanged || selectionChanged) {
     state.scale = buildColorScale(state.summary, state.records, view, state.sets);
   }
+  const currentVisible = visible(state, currentSet(state));
+  const nextHeldRecord = heldRecord !== undefined ? heldRecord : state.heldRecord;
+  state.heldRecord = nextHeldRecord;
+  const candidateInspected =
+    selectionChanged || state.region !== previousRegion ? null : state.inspected;
+  const reconciled = categories.reconcileMarks(currentVisible, candidateInspected, nextHeldRecord);
+  state.inspected = reconciled.inspected;
+  state.held = reconciled.held;
 }
 
 /** The shared region if this chapter has it, else its own most-populated fallback —
@@ -278,6 +306,47 @@ function radiusFor(state: ChapterState, count: number, thumbnail = false): numbe
   return (state.spec.radius ?? scatter.radiusFor)(count, thumbnail);
 }
 
+function buildCohortIndex(state: ChapterState, marks: Mark[]): Map<string, Mark[]> {
+  const index = new Map<string, Mark[]>();
+  if (state.scale.kind !== "discrete") return index;
+  const raw = concordanceValue(state.summary, state.records, state.view);
+  for (const mark of marks) {
+    const value = raw ? raw(mark.record) : state.records.text(state.scale.trait.id, mark.record);
+    if (!categories.isCohortHighlightable(state.scale, value)) continue;
+    let bucket = index.get(value);
+    if (!bucket) {
+      bucket = [];
+      index.set(value, bucket);
+    }
+    bucket.push(mark);
+  }
+  return index;
+}
+
+/** Active cohort marks + summary for `inspected ?? held`, falling back to a globally
+ *  pinned `heldRecord` so pinning a record in one chapter still lights up its cohort
+ *  across a 2,500-tip tree even when that exact accession missed the tree cap. */
+export function cohortFor(
+  state: ChapterState,
+): { marks: Mark[]; summary: categories.CohortSummary } | null {
+  if (state.scale.kind !== "discrete" || !state.frame || state.brush) return null;
+  const active = categories.activeMark(state.inspected, state.held);
+  const activeRecord = active ? active.record : state.heldRecord;
+  if (activeRecord === null) return null;
+  const raw = concordanceValue(state.summary, state.records, state.view);
+  const value = raw ? raw(activeRecord) : state.records.text(state.scale.trait.id, activeRecord);
+  if (!categories.isCohortHighlightable(state.scale, value)) return null;
+  const marks = state.cohortIndex.get(value) ?? [];
+  if (marks.length === 0) return null;
+  let shownCount = 0;
+  for (const mark of marks) {
+    if (scatter.within(state.frame, mark.x, mark.y)) shownCount += 1;
+  }
+  const summary = categories.describeCohort(state.scale, value, shownCount);
+  if (!summary) return null;
+  return { marks, summary };
+}
+
 export function render(state: ChapterState): void {
   const style = styleOf(state);
   const scale = effectiveScale(state);
@@ -286,6 +355,7 @@ export function render(state: ChapterState): void {
   const set = currentSet(state);
   const marks = visible(state, set);
   state.visibleMarks = marks;
+  state.cohortIndex = buildCohortIndex(state, marks);
 
   const frame = frameFor(
     state,
@@ -304,6 +374,10 @@ export function render(state: ChapterState): void {
     markFlagged: true,
     links: linksFor(state, set, marks),
   });
+
+  // Size the stacked cohort overlay canvas once per render/frame — never on pointermove.
+  scatter.sizeCanvas(byId<HTMLCanvasElement>(`${state.spec.id}-cohort`), frame.plot);
+  state.lastCohortKey = "__dirty__";
 
   renderHighlight(state);
   renderLegend(state, marks);
@@ -386,6 +460,33 @@ export function renderHighlight(state: ChapterState): void {
   overlay.innerHTML =
     scatter.highlightMarkup(frame, state.inspected, state.held, radius) +
     scatter.brushMarkup(frame, state.brush);
+
+  // Coalesce stacked-canvas cohort highlight redraws via requestAnimationFrame and skip
+  // repainting when moving between marks of the same cohort in an unchanged frame.
+  if (state.cohortRaf !== null) cancelAnimationFrame(state.cohortRaf);
+  const draw = () => {
+    state.cohortRaf = null;
+    if (!state.frame) return;
+    const cohort = cohortFor(state);
+    const key = cohort
+      ? `${state.scale.trait.id}|${cohort.summary.value}|${cohort.summary.shownCount}|` +
+        `${state.frame.x.min},${state.frame.x.max},${state.frame.y.min},${state.frame.y.max}`
+      : "";
+    if (key === state.lastCohortKey) return;
+    state.lastCohortKey = key;
+    scatter.drawCohortHighlight(
+      byId<HTMLCanvasElement>(`${state.spec.id}-cohort`),
+      state.frame,
+      cohort ? cohort.marks : null,
+      styleOf(state),
+      { radius: radiusFor(state, state.visibleMarks.length), markFlagged: true },
+    );
+  };
+  if (typeof requestAnimationFrame === "function") {
+    state.cohortRaf = requestAnimationFrame(draw);
+  } else {
+    draw();
+  }
 }
 
 function glyphSvg(swatch: palette.Swatch): string {
@@ -448,18 +549,31 @@ function renderLegend(state: ChapterState, marks: Mark[]): void {
     return;
   }
 
+  const raw = concordanceValue(state.summary, state.records, state.view);
+  const panelLegend = categories.panelLegendEntries(
+    state.scale,
+    state.records,
+    marks.map((mark) => mark.record),
+    raw,
+  );
+  const overflowFootnote =
+    panelLegend.overflowCategoryCount > 0
+      ? `<p class="legend-missing">Categories beyond the top ${state.summary.thresholds.max_discrete_categories}
+           carry deterministic hashed hues. Hover or pin any mark to highlight its cohort and read
+           its exact label.</p>`
+      : "";
+
   target.innerHTML = `
     <p class="legend-title">${esc(state.scale.trait.label)}</p>
     <ul class="legend-list">
-      ${categories
-        .legendEntries(state.scale)
+      ${panelLegend.entries
         .map(
           (entry) => `<li>${glyphSvg(entry.swatch)}<span class="legend-label">${esc(
             entry.label,
           )}</span><span class="legend-count">${num(entry.count)}</span></li>`,
         )
         .join("")}
-    </ul>${footnote}`;
+    </ul>${overflowFootnote}${footnote}`;
 }
 
 function renderNote(state: ChapterState, set: MarkSet, marks: Mark[]): void {

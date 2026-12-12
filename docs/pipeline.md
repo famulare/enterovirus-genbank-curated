@@ -18,9 +18,11 @@ oracle is release 2.4.1 (see `src/enterovirus_genbank_curated/contracts.py`'s
 are retired, immutable prior baselines, no longer verified against the tree.
 
 The pipeline has since produced releases of its own, and since 2026-08-01 they are written straight
-into `final/` rather than a staging tree; the current one is 5.3.0. 2.4.1's canonical table is kept
+into `final/` rather than a staging tree; the current one is 5.5.0. 2.4.1's canonical table is kept
 as a fixture under `releases/2.4.1/` so `evgc parity-canonical` can hold the delta to a declared
-per-class transition table. It is an output measured against that oracle, not a replacement for it.
+per-class transition table over the 26-column baseline prefix (`BASELINE_CANONICAL_COLUMNS`), while
+5.5.0 appends `vdpv_lineage_group` and `vdpv_lineage_group_status` additively as columns 27–28. It
+is an output measured against that oracle, not a replacement for it.
 
 ## Non-negotiable boundaries
 
@@ -61,11 +63,14 @@ The intended package is `src/enterovirus_genbank_curated/` with these responsibi
 - `validation`: enforce referential closure, parity, and determinism.
 
 All seven exist. `derive/metadata.py` covers the canonical columns whose value is a source value —
-13 of the 26 — and `derive/typing.py`, `derive/classification.py`, `derive/engineered.py`,
-`derive/scope.py` and `derive/evidence.py` cover the 13 that are computed.
-`derive.metadata.PENDING_COLUMNS` is **empty**: a release fills 26 of 26. `sequence_scope` was the
-last, and `derive/scope.py` explains why it stayed unwritten so long — the determinant is a record's
-own annotation, not coverage geometry.
+13 of the 28 — and `derive/typing.py`, `derive/classification.py`, `derive/engineered.py`,
+`derive/scope.py`, `derive/evidence.py`, and `derive/lineage.py` cover the 15 that are computed.
+`derive.metadata.PENDING_COLUMNS` is **empty**: a release fills 28 of 28. `sequence_scope` was the
+last baseline column, and `derive/scope.py` explains why it stayed unwritten so long — the
+determinant is a record's own annotation, not coverage geometry. Release 5.5.0 appends
+`vdpv_lineage_group` and `vdpv_lineage_group_status` via a unified post-pass in `derive/lineage.py`
+after `apply_isolate_linked_inference`, validated against `registry/vdpv_lineage_groups.tsv` and
+`registry/vdpv_lineage_reconciliation.tsv` without reading `final/`.
 
 One package is not in that list because it is not part of the build: `oracle` is the only place
 permitted to read `final/` or `releases/`. Boundary 1 used to be enforced by care alone, with release
@@ -239,15 +244,15 @@ release excludes and this pipeline admits, less two it leaves undecided and thre
 4. Retirement — not replacement — of the two frozen legacy upstream stages. Investigating them
    showed there is nothing to rebuild: see below.
 5. Deterministic derivation and versioned rules. **Delivered:** the canonical metadata transport
-   covers the 13 columns that are source values, the 12 computed columns are
-   derived by `derive/typing.py`, `derive/classification.py`, `derive/engineered.py` and
-   `derive/evidence.py`, and `registry/rules.json` declares all 39 rules with their thresholds as
-   data, regenerating the shipped rule table byte-for-byte. `locality` is projected through the rule
-   catalog with its provenance row compared to the release on all nine columns. **No column remains
-   unwritten.**
-6. Decision application, disposition, and complete provenance. **Delivered:** 6,348 decision
-   applications from a 4,939-row ledger, 340,270 provenance rows, and 24,727 declined cells
-   collapsed into 266 curation-queue groups. `record_disposition.tsv.gz` gained a producer on
+   covers the 13 columns that are source values, the 15 computed columns are
+   derived by `derive/typing.py`, `derive/classification.py`, `derive/engineered.py`,
+   `derive/scope.py`, `derive/evidence.py`, and `derive/lineage.py`, and `registry/rules.json`
+   declares all 41 rules with their thresholds as data, regenerating the shipped rule table.
+   `locality` is projected through the rule catalog with its provenance row compared to the release
+   on all nine columns. **No column remains unwritten.**
+6. Decision application, disposition, and complete provenance. **Delivered:** 10,025 decision
+   applications from a 6,798-row ledger, 388,880 provenance rows, and 25,615 declined cells
+   collapsed into 451 curation-queue groups. `record_disposition.tsv.gz` gained a producer on
    2026-08-14 and now carries a reason on every one of its 1,422 exclusions.
 7. Dictionaries, references, and reproducible alignments. **Delivered.**
    The alignment layer is built natively by this repository (`evgc alignment-build`) from

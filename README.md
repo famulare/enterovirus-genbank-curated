@@ -51,13 +51,15 @@ raw/
                       raw input is exactly what it claims to be without contacting NCBI.
 
 registry/             The human-readable curation ledger (decisions.tsv), the deterministic
-                      rule catalog (rules.json), and the JSON Schemas both are validated
-                      against. rules.json regenerates final/audit/rules.tsv.gz byte-for-byte.
+                      rule catalog (rules.json), VDPV lineage group catalog and phylogenetic
+                      reconciliation tables (vdpv_lineage_groups.tsv,
+                      vdpv_lineage_reconciliation.tsv), and the JSON Schemas all four are
+                      validated against. rules.json regenerates final/audit/rules.tsv.gz.
 site/                 Source for the browser data explorer linked above, plus the
                       precomputed artifacts it serves and the gate that keeps them
                       in step with final/.
 src/                  Pipeline foundation and executable contract validation.
-final/                Release 5.4.0 — what this pipeline produces, rebuilt from raw/ and
+final/                Release 5.5.0 — what this pipeline produces, rebuilt from raw/ and
                       registry/ alone. A build destination, not a comparison target: a
                       guarded build may write it and may not read a file it did not write.
 releases/2.4.1/       The superseded release, retired rather than rewritten: its parity
@@ -119,18 +121,20 @@ evgc check-declines                # every declined cell equals its declared cou
 evgc build-metadata --output final # write the whole dataset, manifests included
 ```
 
-From `raw/` and `registry/` alone this carves the canonical row set and fills **all 26 canonical
-columns**.
+From `raw/` and `registry/` alone this carves the canonical row set and fills **all 28 canonical
+columns** (26 baseline columns plus `vdpv_lineage_group` and `vdpv_lineage_group_status` appended
+additively in release 5.5.0).
 
 *Thirteen transported columns* — identity, sequence hash and length, taxid, organism,
 isolate/strain/host, parsed country/admin1/locality, BioSample — where the canonical value **is** the
 GenBank value. Every cell equals the shipped cell, in the same row order.
 
-*Fourteen projected columns*, each produced with a machine-readable provenance row naming the rule that
+*Sixteen projected columns*, each produced with a machine-readable provenance row naming the rule that
 decided it and which branch of that rule fired: `virus_group`, `curation_status`, `virus_type`,
 `poliovirus_classification`, `sample_origin`, `surveillance_stream`, `specimen_type`,
-`collection_date`, `collection_date_precision`, the `collection_year_*` pair, `sequence_scope` and
-`engineered_or_construct` — plus `locality`, which is both transported and projected. Several
+`collection_date`, `collection_date_precision`, the `collection_year_*` pair, `sequence_scope`,
+`engineered_or_construct`, `vdpv_lineage_group`, and `vdpv_lineage_group_status` — plus `locality`,
+which is both transported and projected. Several
 deliberately **differ** from the release, because the shipped value asserted a determination that was
 never made; each break retires a weak guarantee, states a stronger one enforced against the build's
 own output, and pins the difference as an exact count *and a witness hash over the disagreeing
@@ -157,9 +161,10 @@ rather than imposed on it.
 Three properties matter as much as the coverage. A rule that cannot decide from declared inputs
 **declines** rather than guessing — 12,617 records whose `/isolation_source` carries no specimen
 keyword, 1,465 whose organism name, definition line and poliovirus capsid-AA band all state no type,
-461 whose classification no sequence or ledger row settles, and **zero** whose membership is
+461 whose classification no sequence or ledger row settles, 8 non-VP1/<250-nt VDPV records whose
+lineage group cannot be attributed safely, and **zero** whose membership is
 unsettled — and every declined cell becomes one row in a curation queue, grouped by the input the
-rule could not decide from, so that 24,727 declined cells reduce to 266 curator questions. The build
+rule could not decide from, so that 24,735 declined cells reduce to 272 curator questions. The build
 cannot read `final/` at all: the undeclared-input guard refuses it, so a rule cannot quietly
 reproduce the answer it is being compared against. And a blank cell is never a claim —
 `audit/projection_provenance.tsv.gz` carries `unresolved_reason` per cell, and
@@ -167,12 +172,72 @@ reproduce the answer it is being compared against. And a blank cell is never a c
 many were declined.
 
 Every curation decision also gets a recorded outcome. `audit/decision_applications.tsv.gz` says what
-became of each of the 4,939 ledger rows — applied and changed something, applied and made no
+became of each of the 7,900 ledger rows — applied and changed something, applied and made no
 difference, filled a cell a rule declined, withdrawn, or reaching no canonical column — and a decision
 with *no* row is a build failure. That is the D2 lesson as an artifact: the failure it prevents is an
 assertion sitting in the ledger for two releases while the pipeline quietly recomputed the value. As
 of release 3.0.0 the `field_not_projected` bucket is **empty**: every ledger field mapped to a
 canonical column now reaches a rule that projects it.
+
+### Release 5.5.0
+
+`final/` **is** release 5.5.0 — the dataset this pipeline produces end to end from public inputs.
+
+5.5.0 adds exhaustive curated VDPV emergence and longitudinal patient lineage-group annotations
+across all non-engineered poliovirus VDPV records (`cVDPV`, `cVDPV-n`, `iVDPV`, `VDPV`, and
+`VDPV-n`), appending two canonical columns — `vdpv_lineage_group` (`R-LINEAGE-1` 1.0.0) and
+`vdpv_lineage_group_status` (`R-LINEAGE-STATUS-1` 1.0.0, controlled release-representation status in
+`{grouped, singleton, unresolved, not_applicable}`) — so the canonical table expands additively from
+26 to 28 columns (41 catalog rules total, 388,880 provenance rows). Backed by schema-validated
+`registry/vdpv_lineage_groups.tsv` (**357 active lineage groups**, preserving verbatim GPLN
+emergence codes where published, ISO 3166-1 alpha-3 codes otherwise, and blank event years with
+accession-keyed IDs for 9 genuinely undated detections) and
+`registry/vdpv_lineage_reconciliation.tsv` (**2,752 reconciled VDPV records**, verified offline
+across 12 Sabin-anchored ML trees — primary VP1, gatekeeper-masked VP1, 3rd-codon-position VP1, and
+P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP partial VP1s — via
+`scripts/reconcile_vdpv_lineages.py`), both exported as `final/audit/vdpv_lineage_groups.tsv.gz` and
+`final/audit/vdpv_lineage_reconciliation.tsv.gz`.
+
+- **Exhaustive VDPV lineage coverage (Stage 1 + Stage 2)**: **2,744** of **2,752** clean VDPV
+  records assigned across **357** active groups (`2,524` `grouped`, `220` `singleton`; `2,495`
+  direct `vdpv_lineage_assignment` ledger rows plus `249` exact-same-isolate non-VP1 siblings
+  resolved via `isolate_linked_vdpv_lineage`, and `21,553` out-of-scope `not_applicable` records) —
+  99.71% overall VDPV resolution and 100.00% resolution of all 2,392 VP1-qualified (`>= 250 nt`)
+  VDPV records. Only **8** unlinked non-VP1 / `< 250 nt` fragments stay honestly `unresolved`
+  (**5** `unresolved_non_vp1_3d_recombination_risk`: Nigeria 2012 `KM233675`, `KM235192`, `KM235193`
+  and Greece `EU598488`, `EU715814`; **3** `unresolved_non_vp1_unlinked`: `AF380621`, `AY320423`,
+  `KY079155`), surfaced across 6 buckets in `final/curation/curation_queue.tsv`.
+- **Replicate / clone hygiene (`specimen_replicate_group`)**: 584 records linked across 215
+  deterministic replicate/clone groups (`TECH-*`/`REP-*`, `CLONE-*`, and `ISO-*`), with generic
+  token exclusion, non-conflicting `isolate_name` guard, and complete-linkage `<= 2 nt` VP1 distance
+  guard (`max pairwise VP1 diff across all ISO-* groups = 1 nt`), separating intrahost co-variants
+  (`AF083931`–`32`, `DQ411554`–`69`) into `CLONE-*`.
+- **Date hygiene (`R-DATE-2` / `R-DATE-PRECISION-2` 1.1.0)**: Enforces each record's earliest
+  GenBank `Direct Submission` year as an upper ceiling on identifier-derived years, adds
+  `city_case_year` with fall-through protection, rejects bare `MM/DD` and Japan `[GOS]##-##` lab
+  codes, and restricts `country_year_case` to header fields (excluding `/note` parental-strain
+  prose) — producing **129** declared `collection_date` transitions vs 2.4.1 (96 impossible/false
+  years blanked, 16 Turkish dates corrected, 12 previously blank Turkish 1998 dates recovered, 4 USA
+  2005 Amish community contact `date_override` rows while leaving the 13 longitudinal SCID infant
+  isolates honestly blank/`NA`, and 1 Israel `IUUC-2022` date typo `OR537386` fixed from
+  `2002-08-02` to `2022`).
+- **Classification & construct hygiene**: **461** curated `manual_override` decisions under
+  `vdpv_lineage_curation_2026-12-12` (explicitly superseding 21 conflicting prior ledger rows):
+  41 Stage 1 cross-field hygiene overrides, 140 Stage 2 upstream hygiene exclusions (`81` Gavrilin
+  2000 wild PV1 non-VP1 fragments → `wild`, `29` non-VP1/relabeled `Sabin-like`s, `26` untrimmed
+  CODEHOP/Sanger primer-end `Sabin-like` artifacts under uniform 30-nt end trim, `2` GenBank
+  `UNVERIFIED` `strain Sabin` VP4–VP2 reads `JQ411770`/`71`, `1` Biysk 2010 ungapped-indel artifact
+  `KU598889`, and `1` Japanese patent plasmid construct `E00768` → `engineered_or_construct = TRUE`),
+  and 280 peer-reviewed/phylogenetic promotions (`80` Stage 1 nested attachments + `200` records across
+  7 official cVDPV/iVDPV groups including `PV2-IUUC-2022`, `PV2-YEM-TAI-1`, `PV2-SUD-RED-1`,
+  `PV1-ISR-2024-1`, `PV2-IRN-2017-1`, `PV1-GBR-2019-1`, and `PV3-GBR-2019-1`). Ledger totals
+  **7,900 rows** (`7,648` active, `210` retired, `42` superseded; `11,809` decision applications).
+- **Alignments unchanged & explorer updated**: No new GenBank sequences were pulled and the
+  sequence/serotype partitions did not move, so `final/alignments/` was not rebuilt (`evgc
+  alignment-verify` passes 239/239 checks). The web explorer (`site/`) adds `vdpv_lineage_group` and
+  `vdpv_lineage_group_status` across all six linked views (including nucleotide and protein
+  phylogenies), with Hardened Option C deterministic hashed overflow hues, recessive unfilled
+  `not_applicable` marks, and stacked-canvas hover/pin cohort highlighting.
 
 ### Release 5.4.0
 
@@ -498,10 +563,12 @@ contract that nothing can contradict is not a contract, so CI runs the full form
 The human-readable curation ledger is `registry/decisions.tsv`. Its contract and review rules are
 documented in [`registry/README.md`](registry/README.md).
 
-Note that three version numbers coexist and are independent: the **data release** is 5.4.0
-(`CITATION.cff`, and `release_version` in `final/audit/build_manifest.json`), the canonical
-**schema** is 2.4.1 (`schema_version` in the same manifest), and the Python package version is
-0.0.0.
+Note that three version numbers coexist and are independent: the **data release** is 5.5.0
+(`CITATION.cff`, and `release_version` in `final/audit/build_manifest.json`), the baseline parity
+**schema** remains 2.4.1 (`schema_version` in the same manifest, pinned by `oracle/release.py` to
+the 26-column 2.4.1 parity spec even though Release 5.5.0 appends `vdpv_lineage_group` and
+`vdpv_lineage_group_status` additively as columns 27–28 — consumers should key on `release_version`
+or the column header), and the Python package version is 0.0.0.
 
 ## Licensing and citation
 

@@ -29,7 +29,12 @@ from pathlib import Path
 
 import pytest
 
-from enterovirus_genbank_curated.contracts import DECISIONS_LEDGER_PATH, sha256_file
+from enterovirus_genbank_curated.contracts import (
+    DECISIONS_LEDGER_PATH,
+    LINEAGE_GROUPS_PATH,
+    LINEAGE_RECONCILIATION_PATH,
+    sha256_file,
+)
 from enterovirus_genbank_curated.export.release import (
     BUILD_MANIFEST_RELATIVE,
     RELEASE_VERSION,
@@ -72,6 +77,12 @@ def test_the_committed_release_was_built_from_the_committed_registry(
     assert manifest["inputs"]["rules_sha256"] == sha256_file(
         repository_root / RULES_CATALOG_PATH
     ), f"the rule catalog has changed since final/ ({RELEASE_VERSION}) was built"
+    assert manifest["inputs"]["vdpv_lineage_groups_sha256"] == sha256_file(
+        repository_root / LINEAGE_GROUPS_PATH
+    ), f"the VDPV lineage catalog has changed since final/ ({RELEASE_VERSION}) was built"
+    assert manifest["inputs"]["vdpv_lineage_reconciliation_sha256"] == sha256_file(
+        repository_root / LINEAGE_RECONCILIATION_PATH
+    ), f"the VDPV lineage reconciliation has changed since final/ ({RELEASE_VERSION}) was built"
 
 
 def test_the_release_states_its_own_version(repository_root: Path) -> None:

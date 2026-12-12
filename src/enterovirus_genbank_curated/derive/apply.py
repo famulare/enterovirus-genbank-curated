@@ -11,6 +11,7 @@ increment that applies decisions, which is also where `decision_id` joins on.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 
 from enterovirus_genbank_curated.contracts import ContractError
@@ -26,6 +27,11 @@ SOURCE_FEATURE_KEY = "source"
 # zero times in this corpus and `standard_name` once; they stay for fidelity and cost nothing.
 LABEL_QUALIFIERS = ("gene", "product", "note", "region_name", "standard_name", "function")
 TEXT_QUALIFIERS = ("product", "note", "gene", "region_name")
+
+# Matches GenBank `Direct Submission` lines: `Submitted (DD-MMM-YYYY) ...`.
+# Parsed exclusively from `references.journal_raw`; never falls back to LOCUS `record_date`.
+DIRECT_SUBMISSION_TITLE = "Direct Submission"
+_DIRECT_SUBMISSION_YEAR = re.compile(r"Submitted\s*\(\d{2}-[A-Za-z]{3}-(\d{4})\)")
 
 
 def build_record_views(
@@ -70,12 +76,21 @@ def build_record_views(
     # `references` rows carry, so no separate join table is needed to reach the reference titles for
     # a given version — one per `REFERENCE` block, concatenated, is the cited paper's own title.
     titles: dict[str, list[str]] = {}
+    submission_years: dict[str, int] = {}
     for row in tables["references"]:
-        if row["record_id"] not in wanted:
+        record_id = row["record_id"]
+        if record_id not in wanted:
             continue
         title = row.get("title", "")
         if title:
-            titles.setdefault(row["record_id"], []).append(title)
+            titles.setdefault(record_id, []).append(title)
+        if title.strip() == DIRECT_SUBMISSION_TITLE:
+            match = _DIRECT_SUBMISSION_YEAR.search(row.get("journal_raw", ""))
+            if match is not None:
+                year = int(match.group(1))
+                previous = submission_years.get(record_id)
+                if previous is None or year < previous:
+                    submission_years[record_id] = year
 
     # Every feature, not just `source`, with the label the frozen upstream stage composed and the
     # span summed over its location parts so a joined feature counts once at its full length.
@@ -128,6 +143,7 @@ def build_record_views(
             membership_evidence=membership_measured.get(record["version"], NO_EVIDENCE),
             serotype_evidence=serotype_measured.get(record["version"], NO_EVIDENCE),
             features=tuple(features.get(record["version"], ())),
+            submission_year=submission_years.get(record["version"]),
         )
         for record in tables["records"]
         if record["version"] in wanted

@@ -28,6 +28,7 @@ The first three months of work happened in a prior private repo. This repo was c
 | 11-17 | this repo | Release 5.2.0, two cells. Reading a 2026-07-31 reason closely showed it had ruled out the wrong alternatives and never decided the question; a sequence measurement settled it. The first release to move a value a consumer had already read since 4.1.0. |
 | 11-18 | this repo | Release 5.3.0, the two records 5.2.0 held back. The curator ruled them poliovirus on the deposit's own definition line. That moves them across the partition, so `POLIO_unified`, `NPEV_unified` and `EV_unified` were rebuilt, about five and a half hours serial. The first release since 2.4.1 where the partition differs from the baseline, on two records. |
 | 11-21 | this repo | Release 5.4.0. A membership rule already identified the poliovirus serotype from capsid amino-acid distance, but the typing rule never consumed it. That left 335 poliovirus records blank in `virus_type` and 332 of them out of the per-serotype alignments, 146 of those cVDPV. Wiring it in recovered 324 cells, all 322 shared with 2.4.1 agreeing, and rebuilt the five poliovirus-containing alignments. |
+| 12-12 | this repo | Release 5.5.0 (Issue #9). Appended `vdpv_lineage_group` and `vdpv_lineage_group_status` (columns 27–28, `R-LINEAGE-1` / `R-LINEAGE-STATUS-1`) backed by exhaustive Stage 1 + Stage 2 reconciliation: 357 active lineage groups and 2,752 offline 4-tree-reconciled VDPV records (2,524 `grouped`, 220 `singleton`, 8 honestly `unresolved` non-VP1/<250-nt fragments, 21,553 `not_applicable`; reproducible 30-nt primer masks on 4 untrimmed CODEHOP partial VP1s; 9 genuinely undated groups with blank event years). Landed `R-DATE-2` 1.1.0 (Direct Submission year ceiling + `city_case_year` across 129 date transitions, including 4 Amish `2005` and 1 Israel `OR537386` `2022` overrides), 461 classification/construct hygiene and peer-reviewed promotion overrides (21 prior overrides superseded; 140 Stage 2 hygiene exclusions including `E00768` patent construct and `KU598889` Biysk indel artifact; 280 cVDPV/iVDPV promotions including `PV2-IUUC-2022`), hardened `ISO-*`/`CLONE-*` replicate guards, and Hardened Option C coloring + stacked-canvas cohort highlighting in `site/`. MSAs unchanged. |
 
 ## 1. Data choice
 
@@ -80,13 +81,13 @@ The first three months of work happened in a prior private repo. This repo was c
 - **The ledger.** [`registry/decisions.tsv`](../registry/decisions.tsv) holds every human assertion, and nothing else may.
   - Decision ids are content hashes.
   - Rows are superseded or retired, never deleted.
-  - Today it has 4,939 rows, 4,708 of them active.
-- **The rules.** [`registry/rules.json`](../registry/rules.json) holds 39 deterministic rules, with their thresholds as data.
+  - Today it has 7,900 rows, 7,648 of them active (210 retired, 42 superseded).
+- **The rules.** [`registry/rules.json`](../registry/rules.json) holds 41 deterministic rules, with their thresholds as data.
 - **Every applied decision reports its outcome**, and a missing outcome fails the build.
   - This came from a decision that was recorded but never applied.
   - The lesson: "curation has to land where it is applied, not only where it is recorded" (e0653bc).
   - The same gap reappeared between rules in 5.4.0 (11-21): one rule measured the poliovirus serotype, and the typing rule never read it.
-- **Rules decline rather than guess.** Declined cells become a curation queue, grouped by the input that was missing. 24,727 declined cells reduce to 266 questions.
+- **Rules decline rather than guess.** Declined cells become a curation queue, grouped by the input that was missing. 24,735 declined cells reduce to 272 questions.
 - **Deliberate breaks from the inherited release** are allowed when they replace a weak guarantee with an enforced one. Each break is pinned. Examples: date precision, the basis for locality, the host field, and `engineered_or_construct`.
 - **Coarsening is not conservative.** "A coarsened value is a lost judgement" ([`classification-migration-gap.md`](classification-migration-gap.md)). By 4.0.0, every remaining classification difference from 2.4.1 was categorized, and 97.8% agreed.
 - **Curation, not science.** When a question turned into a scientific claim, Mike kept the existing label: "trending into science not just curation" (08-17).

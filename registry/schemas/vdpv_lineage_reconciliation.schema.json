@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/famulare/enterovirus-genbank-curated/raw/main/registry/schemas/vdpv_lineage_reconciliation.schema.json",
+  "title": "VDPV lineage phylogenetic reconciliation record",
+  "description": "Per-accession phylogenetic, duplicate-cluster, and replicate reconciliation record for curated VDPV lineage groups.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "accession",
+    "version",
+    "serotype",
+    "poliovirus_classification",
+    "vdpv_lineage_group",
+    "vdpv_lineage_group_status",
+    "vp1_unambiguous_nt",
+    "p1_unambiguous_nt",
+    "primary_tree_extra_tips",
+    "primary_tree_support",
+    "masked_tree_extra_tips",
+    "masked_tree_support",
+    "pos3_tree_extra_tips",
+    "pos3_tree_support",
+    "p1_tree_n",
+    "p1_tree_extra_tips",
+    "p1_tree_support",
+    "exact_vp1_cluster_id",
+    "specimen_replicate_group",
+    "reconciliation_action",
+    "notes"
+  ],
+  "properties": {
+    "accession": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unversioned GenBank accession."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Versioned GenBank accession."
+    },
+    "serotype": {
+      "type": "string",
+      "enum": ["PV1", "PV2", "PV3"],
+      "description": "Poliovirus serotype."
+    },
+    "poliovirus_classification": {
+      "type": "string",
+      "enum": ["cVDPV", "cVDPV-n", "iVDPV", "VDPV", "VDPV-n"],
+      "description": "Final canonical poliovirus classification."
+    },
+    "vdpv_lineage_group": {
+      "type": "string",
+      "pattern": "^(|PV[123]-[A-Z0-9]+(-[A-Z0-9]+)+)$",
+      "description": "Assigned lineage_group_id, or blank when unresolved."
+    },
+    "vdpv_lineage_group_status": {
+      "type": "string",
+      "enum": ["grouped", "singleton", "unresolved"],
+      "description": "Release-representation lineage status."
+    },
+    "vp1_unambiguous_nt": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Unambiguous ACGT nucleotides in VP1 measured from the unified serotype alignment."
+    },
+    "p1_unambiguous_nt": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Unambiguous ACGT nucleotides across P1 (VP4-VP1) measured from the unified serotype alignment."
+    },
+    "primary_tree_extra_tips": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Non-member tips inside the group MRCA in the primary VP1 ML tree."
+    },
+    "primary_tree_support": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Group MRCA branch support (SH-aLRT or SH-aLRT/UFBoot, SINGLE_TIP, or NONE) in the primary VP1 ML tree."
+    },
+    "masked_tree_extra_tips": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Non-member tips inside the group MRCA in the gatekeeper-masked VP1 ML tree."
+    },
+    "masked_tree_support": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Group MRCA branch support in the gatekeeper-masked VP1 ML tree."
+    },
+    "pos3_tree_extra_tips": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Non-member tips inside the group MRCA in the 3rd-codon-position VP1 ML tree."
+    },
+    "pos3_tree_support": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Group MRCA branch support in the 3rd-codon-position VP1 ML tree."
+    },
+    "p1_tree_n": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Count of group tips with at least 1500 unambiguous P1 nt included in the P1 capsid ML tree."
+    },
+    "p1_tree_extra_tips": {
+      "type": "string",
+      "pattern": "^[0-9]+$",
+      "description": "Non-member tips inside the group MRCA in the P1 capsid ML tree."
+    },
+    "p1_tree_support": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Group MRCA branch support in the P1 capsid ML tree."
+    },
+    "exact_vp1_cluster_id": {
+      "type": "string",
+      "description": "Deterministic hash cluster ID shared by records with identical unambiguous VP1 sequence (vp1_unambiguous_nt >= 250); blank for unique or short/non-VP1 records."
+    },
+    "specimen_replicate_group": {
+      "type": "string",
+      "description": "Derived replicate/clone cluster identifier grouping multi-fragment records of one isolate, NGS re-sequencing twins, technical replicates (TECH-/REP-), or same-specimen clonal/intrahost variants (CLONE-). Automatic ISO-* suffixes are content-addressed over current release membership and may change if membership changes."
+    },
+    "reconciliation_action": {
+      "type": "string",
+      "enum": [
+        "concordant_monophyletic",
+        "concordant_low_support_or_sensitivity_caveat",
+        "concordant_gpln_split",
+        "concordant_via_p1_recombination",
+        "epidemiology_overrides_vp1_topology",
+        "merged_intrahost_multilineage",
+        "singleton_vp1",
+        "literature_only_non_vp1",
+        "unresolved_non_vp1_3d_recombination_risk",
+        "unresolved_non_vp1_unlinked"
+      ],
+      "description": "Outcome of 4-tree phylogenetic and epidemiological reconciliation."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Record-level provenance or reconciliation explanation."
+    }
+  }
+}

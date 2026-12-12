@@ -16,6 +16,7 @@ import {
   type View,
   type Zoom,
 } from "./model/view.js";
+import { activeMark } from "./model/categories.js";
 import { Records, type RecordTable } from "./model/records.js";
 import type { Mark } from "./model/mark.js";
 import {
@@ -88,6 +89,7 @@ let alignmentHeld: number | null = null;
 /** The chapter costs nothing until the reader reaches it. */
 let alignmentMounted = false;
 let alignmentPending = false;
+let alignmentQueued = false;
 /** Set once a reader on a narrow viewport has accepted the download. */
 let alignmentAccepted = false;
 
@@ -153,7 +155,7 @@ async function rebuild(spec: (typeof SPECS)[number]): Promise<void> {
 function redraw(id: string): void {
   const entry = slot(id);
   if (!entry.state) return;
-  chapter.applyView(entry.state, chapterView(id));
+  chapter.applyView(entry.state, chapterView(id), entry.heldRecord);
   chapter.render(entry.state);
   paintInspection(id);
 }
@@ -163,7 +165,17 @@ function paintInspection(id: string): void {
   if (!entry.state) return;
   const spec = entry.state.spec;
   const set = chapter.currentSet(entry.state);
-  renderReadout(spec, records, set, entry.state.held ?? entry.state.inspected, !!entry.state.held);
+  const active = activeMark(entry.state.inspected, entry.state.held);
+  const cohort = chapter.cohortFor(entry.state)?.summary ?? null;
+  renderReadout(
+    spec,
+    records,
+    set,
+    active,
+    active !== null && active === entry.state.held,
+    cohort,
+    entry.state.heldRecord,
+  );
   paintPinned();
   wireRenderedControls(id);
 }
@@ -261,33 +273,46 @@ function wireRenderedControls(id: string): void {
  *  file holds them all and wrong when a single region is 25 MB.
  */
 async function rebuildAlignment(): Promise<void> {
-  if (!alignmentMounted || alignmentPending) return;
+  if (!alignmentMounted) return;
+  if (alignmentPending) {
+    alignmentQueued = true;
+    return;
+  }
   const regions = alignmentChapter.regionsFor(summary);
+  const selection = view.selection;
   const region = alignmentChapter.resolveRegion(regions, view.region);
-  const key = `${view.selection}/${region}`;
+  const key = `${selection}/${region}`;
   const container = byId(`${alignmentChapter.ID}-strip`).closest(".figure");
 
   alignmentPending = true;
+  alignmentQueued = false;
   container?.setAttribute("aria-busy", "true");
   try {
-    if (alignmentProfiles?.key !== view.selection) {
-      const response = await fetch(`data/alignments/${view.selection}/profile.json`, {
+    if (alignmentProfiles?.key !== selection) {
+      const response = await fetch(`data/alignments/${selection}/profile.json`, {
         cache: "no-cache",
       });
       if (!response.ok) throw new Error(`profile: HTTP ${response.status}`);
-      alignmentProfiles = {
-        key: view.selection,
-        profile: assertProfileSchema((await response.json()) as ProfileFile),
-      };
+      const profile = assertProfileSchema((await response.json()) as ProfileFile);
+      alignmentProfiles = { key: selection, profile };
     }
     if (alignmentCells?.key !== key) {
       // Drop the old region before fetching the new one, so the two are never resident
       // together.
       alignmentCells = null;
-      alignmentCells = {
-        key,
-        block: await loadAlignment(`data/alignments/${view.selection}/${region}.bin.gz`),
-      };
+      const block = await loadAlignment(`data/alignments/${selection}/${region}.bin.gz`);
+      alignmentCells = { key, block };
+    }
+
+    // If the view changed while fetches were in flight, discard this stale build and
+    // let the finally block immediately run one fresh rebuild for the latest view.
+    if (
+      alignmentQueued ||
+      selection !== view.selection ||
+      region !== alignmentChapter.resolveRegion(regions, view.region)
+    ) {
+      alignmentQueued = true;
+      return;
     }
 
     const resolved = resolveRestrict(region);
@@ -308,12 +333,17 @@ async function rebuildAlignment(): Promise<void> {
     );
     alignmentChapter.render(alignmentState);
     wireAlignmentControls();
+    refreshAlignmentReadout();
   } catch (error) {
     byId(`${alignmentChapter.ID}-note`).textContent =
       `Could not load the alignment: ${error instanceof Error ? error.message : String(error)}`;
   } finally {
     alignmentPending = false;
     container?.removeAttribute("aria-busy");
+    if (alignmentQueued) {
+      alignmentQueued = false;
+      void rebuildAlignment();
+    }
   }
 }
 
@@ -443,6 +473,7 @@ function handleEdit(): void {
       entry.zoom = null;
       entry.heldRecord = null;
     }
+    alignmentHeld = null;
   }
   commit({ ...next, zoom: null }, { reload });
 }
@@ -456,13 +487,65 @@ function writeHash(): void {
   writingHash = false;
 }
 
-function handleHashChange(): void {
+function clearAllPins(): void {
+  for (const entry of chapters.values()) {
+    entry.heldRecord = null;
+    if (entry.state) {
+      entry.state.held = null;
+      entry.state.heldRecord = null;
+      chapter.renderHighlight(entry.state);
+      paintInspection(entry.state.spec.id);
+    }
+  }
+  alignmentHeld = null;
+  if (alignmentState) {
+    alignmentState.held = null;
+    alignmentChapter.renderHighlight(alignmentState);
+    refreshAlignmentReadout();
+  }
+  paintPinned();
+}
+
+function restorePinnedFromView(): void {
+  if (!view.pinned) {
+    clearAllPins();
+    return;
+  }
+  for (const spec of SPECS) {
+    const state = slot(spec.id).state;
+    const target = state?.visibleMarks.find(
+      (mark) => records.accession(mark.record) === view.pinned,
+    );
+    if (target) {
+      setHeld(spec.id, target);
+      return;
+    }
+  }
+  // Pinned accession is not visible in any figure under the current view/filters.
+  view.pinned = null;
+  writeHash();
+  clearAllPins();
+}
+
+async function handleHashChange(): Promise<void> {
   if (writingHash) return;
   const decoded = decode(location.hash, summary);
   view = decoded.view;
   rejected = decoded.rejected;
+  for (const entry of chapters.values()) {
+    entry.zoom = null;
+    entry.heldRecord = null;
+  }
+  alignmentHeld = null;
+  if (alignmentState) {
+    alignmentState.held = null;
+    alignmentChapter.renderHighlight(alignmentState);
+  }
   refreshChrome();
-  for (const spec of SPECS) void rebuild(spec);
+  await Promise.all(SPECS.map((spec) => rebuild(spec)));
+  restorePinnedFromView();
+  if (view.restrict) requestAlignment();
+  else void rebuildAlignment();
 }
 
 function setInspected(id: string, mark: Mark | null): void {
@@ -471,7 +554,17 @@ function setInspected(id: string, mark: Mark | null): void {
   entry.state.inspected = mark;
   chapter.renderHighlight(entry.state);
   const set = chapter.currentSet(entry.state);
-  renderReadout(entry.state.spec, records, set, mark ?? entry.state.held, !!entry.state.held);
+  const active = activeMark(mark, entry.state.held);
+  const cohort = chapter.cohortFor(entry.state)?.summary ?? null;
+  renderReadout(
+    entry.state.spec,
+    records,
+    set,
+    active,
+    active !== null && active === entry.state.held,
+    cohort,
+    entry.state.heldRecord,
+  );
 }
 
 function setHeld(id: string, mark: Mark | null): void {
@@ -479,11 +572,13 @@ function setHeld(id: string, mark: Mark | null): void {
   if (!entry.state) return;
   entry.state.held = mark;
   entry.heldRecord = mark ? mark.record : null;
+  entry.state.heldRecord = entry.heldRecord;
   // A pinned record is a cross-chapter idea: pinning here highlights the same record
-  // in the other figure, which is what makes the two views one instrument.
+  // (and its cohort, even when the record missed a 2,500-tip tree cap) in every figure.
   for (const [other, otherEntry] of chapters) {
     if (other === id || !otherEntry.state) continue;
     otherEntry.heldRecord = entry.heldRecord;
+    otherEntry.state.heldRecord = entry.heldRecord;
     otherEntry.state.held =
       entry.heldRecord === null
         ? null
@@ -496,6 +591,7 @@ function setHeld(id: string, mark: Mark | null): void {
     const rasterRow = alignmentHeld === null ? -1 : alignmentState.block.rowForRecord(alignmentHeld);
     alignmentState.held = rasterRow >= 0 && alignmentState.visible.includes(rasterRow) ? rasterRow : null;
     alignmentChapter.renderHighlight(alignmentState);
+    refreshAlignmentReadout();
   }
   view.pinned = mark ? records.accession(mark.record) : null;
   writeHash();
@@ -827,6 +923,7 @@ function setHeldFromAlignment(rasterRow: number): void {
   for (const [id, entry] of chapters) {
     if (!entry.state) continue;
     entry.heldRecord = alignmentHeld;
+    entry.state.heldRecord = alignmentHeld;
     entry.state.held =
       alignmentHeld === null
         ? null
@@ -937,13 +1034,7 @@ async function main(): Promise<void> {
   await Promise.all(SPECS.map((spec) => rebuild(spec)));
 
   // A pinned accession restored from the URL has to wait for the panels to exist.
-  if (view.pinned) {
-    const first = slot(DIVERGENCE.id).state;
-    const target = first?.visibleMarks.find(
-      (mark) => records.accession(mark.record) === view.pinned,
-    );
-    if (target) setHeld(DIVERGENCE.id, target);
-  }
+  restorePinnedFromView();
 
   // A link carrying a handed-over set is asking for chapter 06 by name, so it does not
   // wait to be scrolled to. Resolved after the rebuild above, because the rectangle can
@@ -955,9 +1046,12 @@ async function main(): Promise<void> {
       entry.zoom = null;
       entry.heldRecord = null;
     }
+    alignmentHeld = null;
     commit(defaultView(summary), { reload: true });
   });
-  window.addEventListener("hashchange", handleHashChange);
+  window.addEventListener("hashchange", () => {
+    void handleHashChange();
+  });
 }
 
 main().catch((error: unknown) => {

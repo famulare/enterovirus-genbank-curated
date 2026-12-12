@@ -1,15 +1,17 @@
 {
-  "release_version": "5.4.0",
+  "release_version": "5.5.0",
   "schema_version": "2.4.1",
   "baseline_release": "2.4.1",
   "derivation": "Rebuilt from raw/sequence.gb.zip and registry/ alone, by the rules in registry/rules.json. No curated master, no network, no path outside the clone, and no read of final/, which is the comparison target.",
-  "code_sha256": "a03b177a667bff8ecf3995a1600c084a7cbf6f20e49a132d7759535733b53870",
+  "code_sha256": "75dbb43659af69b80af8cea38f2b3fd46aab9a85ab2496edb15515a9c1cf779a",
   "inputs": {
     "raw_archive_sha256": "96848ce1c275359e25736beb21831acbfccb1b503d3b718cf131eca741abc609",
     "raw_uncompressed_sha256": "d72e8e4dad2b0a1b1953bc827397b917c9ca8a50542f637dc83ce046a5fed2f3",
     "raw_record_count": 25727,
-    "decisions_sha256": "c8b3ccb8e232598151928e30f816c49cc48514c39ffbe36767e6a01bf878e4ab",
-    "rules_sha256": "71b9423ce508b9ac0091ec89cda70cf7ed582de83159cdea0bcd1b227376ee9f"
+    "decisions_sha256": "2acc539c91cc5afe7a954e00d7c92fb748b872c647e044b41667bd385525ad04",
+    "rules_sha256": "ac2541e7eb4a66fa6b0152b18d2a412eee1978b3df187c30cbd867f25c848314",
+    "vdpv_lineage_groups_sha256": "ef7a103a93dd3c7c5fe227fcb78b7fad2f91704c127f5e94ed482fa108bc5cb4",
+    "vdpv_lineage_reconciliation_sha256": "78223c60ab5298ff31e28282a16f7feb5a9913b01a4a6a4347f77e41a820dedd"
   },
   "row_counts": {
     "source_records": 25727,
@@ -17,44 +19,51 @@
     "excluded_by_ledger": 176,
     "excluded_as_non_enterovirus": 1246,
     "included_by_membership_rescue": 23,
-    "provenance_rows": 340270,
-    "dates_not_applicable": 2809,
+    "provenance_rows": 388880,
+    "dates_not_applicable": 2893,
     "localities_without_geography": 2052,
     "coherent_digest_groups": 738,
-    "curation_queue_groups": 266,
-    "decision_applications": 6348,
-    "curation_queue_records": 24727,
+    "curation_queue_groups": 272,
+    "decision_applications": 11809,
+    "curation_queue_records": 24735,
+    "vdpv_lineage_grouped": 2524,
+    "vdpv_lineage_singleton": 220,
+    "vdpv_lineage_unresolved": 8,
+    "vdpv_lineage_not_applicable": 21553,
     "canonical_rows": 24305,
     "vouched_rows": 10089,
-    "rules_published": 39,
+    "rules_published": 41,
     "classification_divergence_rows": 8344,
+    "vdpv_lineage_groups_rows": 357,
+    "vdpv_lineage_reconciliation_rows": 2752,
     "record_disposition_rows": 25727,
     "reference_region_rows": 39,
-    "canonical_dictionary_rows": 26,
+    "canonical_dictionary_rows": 28,
     "source_dictionary_rows": 70,
-    "audit_dictionary_rows": 48,
-    "controlled_vocabulary_rows": 61
+    "audit_dictionary_rows": 87,
+    "controlled_vocabulary_rows": 66
   },
   "decision_applications": {
     "no_canonical_field": 123,
     "applied_exclusion": 176,
-    "applied_unchanged": 615,
-    "applied_changed": 1713,
+    "applied_unchanged": 616,
+    "applied_changed": 4679,
     "not_in_force_retired": 210,
-    "applied_filled_unresolved": 3476,
-    "not_in_force_superseded": 23,
+    "not_in_force_superseded": 44,
+    "applied_filled_unresolved": 5949,
     "subject_outside_carve": 12
   },
   "completeness": {
-    "canonical_columns": 26,
+    "canonical_columns": 28,
     "transported": 13,
-    "projected": 14,
+    "projected": 16,
     "pending": [],
     "columns_with_declined_cells": {
       "poliovirus_classification": 461,
       "sample_origin": 2728,
       "specimen_type": 12617,
       "surveillance_stream": 7456,
+      "vdpv_lineage_group": 8,
       "virus_type": 1465
     },
     "reading_a_blank_cell": "A blank is not a claim that the value is absent in nature. It is either a value a rule chose (a locality that would repeat admin1) or a cell no rule could decide. audit/projection_provenance.tsv.gz carries unresolved_reason per cell and curation/curation_queue.tsv groups the undecided ones into questions."
@@ -188,8 +197,8 @@
     },
     "collection_date": {
       "source": "projected",
-      "filled": 21496,
-      "blank": 2809,
+      "filled": 21412,
+      "blank": 2893,
       "declined": 0,
       "rules": [
         "R-DATE-2"
@@ -257,6 +266,24 @@
       "filled": 88,
       "blank": 24217,
       "declined": 0
+    },
+    "vdpv_lineage_group": {
+      "source": "projected",
+      "filled": 2744,
+      "blank": 21561,
+      "declined": 8,
+      "rules": [
+        "R-LINEAGE-1"
+      ]
+    },
+    "vdpv_lineage_group_status": {
+      "source": "projected",
+      "filled": 24305,
+      "blank": 0,
+      "declined": 0,
+      "rules": [
+        "R-LINEAGE-STATUS-1"
+      ]
     }
   }
 }

@@ -80,11 +80,10 @@ RULE_FIELD_ORDER = (
     "status",
 )
 ACTIVE_RULE_STATUS = "active"
-# Every rule in the catalog: the 28 release 2.4.1 published, plus the 11 the rewrite added. Since
-# 2026-08-12 `export/audit.py` publishes all of them, so this is also the shipped `rules.tsv.gz` row
-# count — the two were deliberately different numbers while the view was pinned to 2.4.1's subset,
-# and that is exactly what left 84.6% of provenance rows citing a rule the release did not carry.
-EXPECTED_RULE_COUNT = 39
+# Every rule in the catalog: the 28 release 2.4.1 published, plus the 13 the rewrite added
+# (including R-LINEAGE-1 and R-LINEAGE-STATUS-1 in release 5.5.0). Since 2026-08-12
+# `export/audit.py` publishes all of them, so this is also the shipped `rules.tsv.gz` row count.
+EXPECTED_RULE_COUNT = 41
 # `BASELINE_VIEW_RULE_COUNT = 28` stood here until 2026-08-12: how many rules carried 2.4.1's own
 # `rule_version` and so appeared in the frozen `final/audit/rules.tsv.gz`. The view is the whole
 # catalog now, so the number counts nothing and is gone rather than kept as prose.

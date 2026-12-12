@@ -333,9 +333,9 @@
   },
   {
     "rule_id": "R-DATE-PRECISION-2",
-    "rule_version": "1.0.0",
+    "rule_version": "1.1.0",
     "field_name": "collection_date_precision",
-    "description": "Precision is the shape of the GenBank /collection_date qualifier: day, month, year, or range. A record that deposited no date, and whose identifier carries no year either, has no precision and projects NA. This supersedes R-DATE-PRECISION-1, which projected the curated collection_date_precision and used 'unknown' for 2,805 dateless records while giving 1,764 others a year. NA frees 'unknown' to mean what it says: a date exists but its precision is unclear. A year is read out of a GPEI poliovirus surveillance identifier only when no date was deposited and no decision names one, and only inside the curated poliovirus partition, since the naming conventions are poliovirus-surveillance-specific. The conventions themselves are structural and live in derive/date_identifiers.py; the three numbers that decide whether an inferred year is emitted at all are declared here. An inferred year must fall between 1930 and 2026 inclusive, and a two-digit YY belongs to the 1900s at or above 50 and to the 2000s below it. Out of window means the convention did not match and the cascade keeps looking, never that a wrong year is shipped: without the ceiling AJ783720 is dated 2028 from the specimen number 05/28, and without the floor AY948201 is dated 1025 from the isolate CHN1025. This recovers the year 2.4.1 shipped on 1,761 of 1,761 records that deposited no date - 1,690 from an identifier and 71 from a four-digit year written into a strain designation - which refutes the premise recorded until 2026-08-12 that those years came from an archival reconstruction outside this repository.",
+    "description": "Precision is the shape of the GenBank /collection_date qualifier: day, month, year, or range. A record that deposited no date, and whose identifier carries no year either, has no precision and projects NA. This supersedes R-DATE-PRECISION-1, which projected the curated collection_date_precision and used 'unknown' for 2,805 dateless records while giving 1,764 others a year. NA frees 'unknown' to mean what it says: a date exists but its precision is unclear. A year is read out of a GPEI poliovirus surveillance identifier only when no date was deposited and no decision names one, and only inside the curated poliovirus partition, since the naming conventions are poliovirus-surveillance-specific. The conventions themselves are structural and live in derive/date_identifiers.py; the parameters that decide whether an inferred year is emitted at all are declared here. An inferred year must fall between 1930 and 2026 inclusive, a two-digit YY belongs to the 1900s at or above 50 and to the 2000s below it, and when enforce_submission_year_ceiling is true every identifier-inferred year must not exceed the record's earliest GenBank Direct Submission year (never falling back to mutable LOCUS record_date). Out of window or post-submission means the convention did not match and the cascade keeps looking, while the six-digit numeric suppressor stays independent of submission_year, explicit four-digit designation years check global uniqueness before the submission ceiling, city_case_year precedes fallthrough-guarded geo_loc_slash_or_dash_year (rejecting bare MM/DD and G/O/S lab codes), and country_year_case excludes /note prose. This closes 128 false-positive and misparsed identifier dates inherited from 2.4.1 while preserving verified identifier recoveries.",
     "implementation": "derive.dates.collection_date_precision",
     "parameters": {
       "precisions": [
@@ -347,15 +347,16 @@
       "not_applicable": "NA",
       "minimum_inferred_year": "1930",
       "maximum_inferred_year": "2026",
-      "two_digit_year_pivot": "50"
+      "two_digit_year_pivot": "50",
+      "enforce_submission_year_ceiling": "true"
     },
     "status": "active"
   },
   {
     "rule_id": "R-DATE-2",
-    "rule_version": "1.0.0",
+    "rule_version": "1.1.0",
     "field_name": "collection_date",
-    "description": "Precision-driven and source-derived: day and month precision emit the ISO normalization of the GenBank /collection_date, year emits the year, and range emits the midpoint (floor of the mean of the endpoint years). A record with no date emits blank, so collection_date is blank if and only if collection_date_precision is NA. Every emitted value matches ^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$. An active collection_year_curated decision wins outright, which is what keeps a rejected submitter date from being reinstated. This supersedes R-DATE-1, whose curated-first branches are not reachable from raw/ alone. A year is read out of a GPEI poliovirus surveillance identifier only when no date was deposited and no decision names one, and only inside the curated poliovirus partition, since the naming conventions are poliovirus-surveillance-specific. The conventions themselves are structural and live in derive/date_identifiers.py; the three numbers that decide whether an inferred year is emitted at all are declared here. An inferred year must fall between 1930 and 2026 inclusive, and a two-digit YY belongs to the 1900s at or above 50 and to the 2000s below it. Out of window means the convention did not match and the cascade keeps looking, never that a wrong year is shipped: without the ceiling AJ783720 is dated 2028 from the specimen number 05/28, and without the floor AY948201 is dated 1025 from the isolate CHN1025. This recovers the year 2.4.1 shipped on 1,761 of 1,761 records that deposited no date - 1,690 from an identifier and 71 from a four-digit year written into a strain designation - which refutes the premise recorded until 2026-08-12 that those years came from an archival reconstruction outside this repository.",
+    "description": "Precision-driven and source-derived: day and month precision emit the ISO normalization of the GenBank /collection_date, year emits the year, and range emits the midpoint (floor of the mean of the endpoint years). A record with no date emits blank, so collection_date is blank if and only if collection_date_precision is NA. Every emitted value matches ^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$. An active collection_year_curated decision wins outright, which is what keeps a rejected submitter date from being reinstated. This supersedes R-DATE-1, whose curated-first branches are not reachable from raw/ alone. A year is read out of a GPEI poliovirus surveillance identifier only when no date was deposited and no decision names one, and only inside the curated poliovirus partition, since the naming conventions are poliovirus-surveillance-specific. The conventions themselves are structural and live in derive/date_identifiers.py; the parameters that decide whether an inferred year is emitted at all are declared here. An inferred year must fall between 1930 and 2026 inclusive, a two-digit YY belongs to the 1900s at or above 50 and to the 2000s below it, and when enforce_submission_year_ceiling is true every identifier-inferred year must not exceed the record's earliest GenBank Direct Submission year (never falling back to mutable LOCUS record_date). Out of window or post-submission means the convention did not match and the cascade keeps looking, while the six-digit numeric suppressor stays independent of submission_year, explicit four-digit designation years check global uniqueness before the submission ceiling, city_case_year precedes fallthrough-guarded geo_loc_slash_or_dash_year (rejecting bare MM/DD and G/O/S lab codes), and country_year_case excludes /note prose. This closes 128 false-positive and misparsed identifier dates inherited from 2.4.1 while preserving verified identifier recoveries.",
     "implementation": "derive.dates.collection_date",
     "parameters": {
       "output_pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
@@ -367,7 +368,8 @@
       ],
       "minimum_inferred_year": "1930",
       "maximum_inferred_year": "2026",
-      "two_digit_year_pivot": "50"
+      "two_digit_year_pivot": "50",
+      "enforce_submission_year_ceiling": "true"
     },
     "status": "active"
   },
@@ -529,6 +531,40 @@
         "unknown": "900"
       },
       "non_poliovirus_scope": "unknown"
+    },
+    "status": "active"
+  },
+  {
+    "rule_id": "R-LINEAGE-1",
+    "rule_version": "1.0.0",
+    "field_name": "vdpv_lineage_group",
+    "description": "Assign an immutable, classification-neutral VDPV emergence or longitudinal patient lineage identifier from registry/vdpv_lineage_groups.tsv to non-engineered poliovirus records whose final poliovirus_classification is one of cVDPV, cVDPV-n, iVDPV, VDPV, or VDPV-n. Finalized in a whole-corpus post-pass after isolate-linked classification inference: active vdpv_lineage_group decisions in registry/decisions.tsv are validated strictly fail-closed against scope, active catalog membership, and final serotype before any scope blanking; remaining in-scope records inherit unanimously from explicitly curated same-isolate VP1 donors covering at least 250 compared VP1 nucleotides (never chained, never across generic strain tokens, and guarded by the same-batch accession window for short keys); unattributed in-scope records decline with an actionable triage key; out-of-scope records emit a determined blank.",
+    "implementation": "derive.lineage.vdpv_lineage_group",
+    "parameters": {
+      "vdpv_classifications": [
+        "cVDPV",
+        "cVDPV-n",
+        "iVDPV",
+        "VDPV",
+        "VDPV-n"
+      ],
+      "min_donor_vp1_nt": "250"
+    },
+    "status": "active"
+  },
+  {
+    "rule_id": "R-LINEAGE-STATUS-1",
+    "rule_version": "1.0.0",
+    "field_name": "vdpv_lineage_group_status",
+    "description": "Project the controlled release-representation status of vdpv_lineage_group from carved-corpus cardinality in the unified lineage post-pass: grouped when an assigned lineage group has at least two carved records across all eligible classifications jointly, singleton when an assigned lineage group has exactly one carved record in this release, unresolved when an in-scope VDPV record has no assigned lineage group, and not_applicable for every record outside VDPV lineage scope.",
+    "implementation": "derive.lineage.vdpv_lineage_group_status",
+    "parameters": {
+      "status_values": [
+        "grouped",
+        "singleton",
+        "unresolved",
+        "not_applicable"
+      ]
     },
     "status": "active"
   }

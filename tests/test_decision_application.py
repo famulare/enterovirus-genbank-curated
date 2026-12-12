@@ -183,46 +183,22 @@ EXPECTED_TALLY = {
     # because the capsid-AA serotype branch now reaches the same serotype when the ledger is
     # withheld, and 14 placeholder `confirmed_serotype = unknown` rows on the CAVA patent genomes
     # (`LY501104`-`110`, `LZ216099`-`105`) move to `not_in_force_retired`.
-    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14,
-    # -4 more on 2026-08-15: four `iVDPV` decisions the attestation branch now reaches unaided,
-    # because the record's own `/isolation_source` names an immunodeficient host and the rule reads
-    # it. `iVDPV` in this tally goes 40 -> 44. They stay active under the 2026-08-14 ruling — the
-    # branch that makes them redundant is a day old.
-    # +1 on 2026-08-16: `DQ205099`'s `engineered_or_construct = TRUE`, the seventh record of the
-    # class R-CONSTRUCT-2's two structural tests cannot reach. It changes the cell, so it lands
-    # here rather than in `applied_unchanged`.
-    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13,
-    # +4 on 2026-08-14 from the named-wild-reference guard: four `classification` decisions
-    # asserting `wild` on a Mahoney, Brunhilde, Lansing or Saukett deposit are now reached by the
-    # rule unaided. They stay active under the 2026-08-14 ruling — R-CLASS-2 is the rule still
-    # moving, and these four became redundant through a branch added this week.
-    # +86 on 2026-11-20 from R-TYPE-2's poliovirus capsid-AA serotype branch: 83 `serotype` and 3
-    # `confirmed_serotype` rows whose asserted serotype the capsid-AA band now reaches unaided.
-    "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86,
+    # Release 5.5.0 (2026-12-12, Issue #9 Stage 1 + Stage 2): +2,961 active rows under
+    # `vdpv_lineage_curation_2026-12-12` (2,495 `vdpv_lineage_group` reaching both
+    # `vdpv_lineage_group` and `vdpv_lineage_group_status`, 461 classification/construct hygiene &
+    # promotion overrides, and 5 `collection_year_curated` date overrides reaching `collection_date`
+    # and `collection_date_precision`) and 21 superseded classification rows
+    # (`not_in_force_superseded` 23 -> 44). On `AJ783781`, superseding `D-c0a6eeff2847` lets
+    # `apply_isolate_linked_inference` reach `Sabin-like` unaided via `AJ783796.1`, so the explicit
+    # `Sabin-like` row lands in `applied_unchanged` (+1 -> 616).
+    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14 + 2473,
+    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2966,
+    "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86 + 1,
     "applied_exclusion": 173 + 3,
     "not_in_force_retired": 183 + 11 + 2 + 14,
     "no_canonical_field": 123,
     "subject_outside_carve": 6 + 6,
-    # +3 on 2026-07-31: the vocabulary repairs superseded the three active decisions whose value was
-    # outside the controlled vocabulary (`CHAT`, a bare `engineered`, `iVPDV`).
-    # +2 on 2026-08-01: `CS406483` and `PU749298`'s `wild` rows, superseded by the `engineered/lab`
-    # the 4.1.0 adjudication asserts.
-    # +2 on 2026-11-17, release 5.2.0: `M29182` and `M29183`'s `Sabin` rows, superseded by the
-    # `defective-interfering particle` the 2026-11-17 ruling asserts. `applied_changed` does not
-    # move, which is the whole shape of this change: the two `Sabin` rows leave it and their two
-    # replacements land in it. The total rises by 2 and nothing else in this table does.
-    #
-    # Both replacements are `applied_changed` rather than `applied_filled_unresolved`, unlike the
-    # ten 5.1.0 rows, and the counterfactual says why: withhold the ledger and `R-CLASS-2` reaches
-    # `Sabin-like` on both. These fragments are 111 and 179 nt of Sabin 1, long enough to measure a
-    # divergence of zero, where the 5.1.0 series is 60 nt and carries no VP1 window at all. That is
-    # this table independently stating the premise of the ruling: the lineage is recoverable from
-    # the sequence, so the column is better spent on the particle type, which is not.
-    # +4 on 2026-11-18: the two `is_poliovirus = FALSE` membership rows on `M30213` and `M30219`.
-    # Each is reported once per canonical field it maps to, `virus_group` and `curation_status`, so
-    # two superseded ledger rows add four here. Their `TRUE` replacements land in
-    # `applied_filled_unresolved`, as above.
-    "not_in_force_superseded": 10 + 3 + 2 + 2 + 2 + 4,
+    "not_in_force_superseded": 10 + 3 + 2 + 2 + 2 + 4 + 21,
 }
 
 
@@ -375,6 +351,27 @@ def test_every_mapped_target_is_a_canonical_column_or_the_inclusion_pseudo_field
             assert target in CANONICAL_COLUMNS or target == CANONICAL_INCLUSION, (
                 f"{registry_field} -> {target} is neither a canonical column nor the carve"
             )
+
+
+def test_an_ignored_vdpv_lineage_decision_is_a_build_failure() -> None:
+    """Active `vdpv_lineage_group` assertions must actually reach `final_value`."""
+    with pytest.raises(ContractError, match="did not take effect"):
+        apply_decisions(
+            [decision(field_name="vdpv_lineage_group", new_value="PV2-NIE-ZAS-1")],
+            [
+                provenance_row("vdpv_lineage_group", ""),
+                provenance_row("vdpv_lineage_group_status", "not_applicable"),
+            ],
+            {
+                ("AF000001.1", "vdpv_lineage_group"): {"final_value": "", "unresolved_reason": ""},
+                ("AF000001.1", "vdpv_lineage_group_status"): {
+                    "final_value": "not_applicable",
+                    "unresolved_reason": "",
+                },
+            },
+            CORPUS,
+            CARVED,
+        )
 
 
 @pytest.mark.slow

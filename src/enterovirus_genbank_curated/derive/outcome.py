@@ -96,6 +96,10 @@ class RecordView:
     membership_evidence: Mapping[str, str] = NO_EVIDENCE
     serotype_evidence: Mapping[str, str] = NO_EVIDENCE
     features: tuple[Mapping[str, str], ...] = ()
+    # Earliest year parsed exclusively from GenBank `Direct Submission` reference blocks
+    # (`Submitted (DD-MMM-YYYY)`). Never falls back to mutable LOCUS `record_date`; `None` when
+    # absent. Consumed by `R-DATE-2` 1.1.0 as an upper bound on identifier-inferred years.
+    submission_year: int | None = None
 
     def qualifier(self, name: str) -> str:
         return self.qualifiers.get(name, "")

@@ -447,3 +447,32 @@ test("the 3'NCR carries a lower coverage threshold than every other region", () 
     if (region.id !== "3NCR") assert.equal(region.min_nt, 50, region.id);
   }
 });
+
+test("VDPV lineage group and status traits are declared, selection-tallied, and URL round-trip cleanly", () => {
+  const groupTrait = summary.traits.find((trait) => trait.id === "vdpv_lineage_group");
+  const statusTrait = summary.traits.find((trait) => trait.id === "vdpv_lineage_group_status");
+  assert.ok(groupTrait, "vdpv_lineage_group trait present");
+  assert.ok(statusTrait, "vdpv_lineage_group_status trait present");
+  assert.equal(groupTrait.n_distinct, 357);
+  assert.equal(groupTrait.n_present, 2744);
+  assert.deepEqual(statusTrait.order, ["grouped", "singleton", "unresolved"]);
+  assert.deepEqual(statusTrait.recessive, ["not_applicable"]);
+
+  const allSel = summary.selections.find((entry) => entry.id === "all");
+  assert.ok(allSel?.category_counts.vdpv_lineage_group, "selection-level lineage counts emitted");
+  assert.equal(Object.keys(allSel.category_counts.vdpv_lineage_group).length, 357);
+  assert.deepEqual(allSel.category_counts.vdpv_lineage_group_status, {
+    grouped: 2524,
+    not_applicable: 21553,
+    singleton: 220,
+    unresolved: 8,
+  });
+
+  for (const color of ["vdpv_lineage_group", "vdpv_lineage_group_status"]) {
+    const decoded = decode(`#sel=PV2&color=${color}`, summary);
+    assert.deepEqual(decoded.rejected, [], `${color} accepted`);
+    assert.equal(decoded.view.selection, "PV2");
+    assert.equal(decoded.view.trait, color);
+    assert.ok(sameView(roundTrip(decoded.view, summary), decoded.view), `${color} round-trips`);
+  }
+});

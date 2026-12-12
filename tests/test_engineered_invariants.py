@@ -202,12 +202,14 @@ LEGITIMATE_SAME_SEQUENCE_SPLITS: dict[tuple[str, ...], str] = {}
 # R-CONSTRUCT-2's structural narrowness and not a widening of it.
 # +1 on 2026-08-16: `DQ205099`, the seventh of the same class and also division VRL, so the two
 # division pins below still do not move.
-EXPECTED_TRUE_TOTAL = 38 + 6 + 1
+# +1 on 2026-12-12 (Release 5.5.0 Stage 2 hygiene): `E00768` (PAT division, 1,146 nt, Patent
+# JP 1986074585-A cyclic double-strand DNA plasmid coding for Sabin 2 VP1 AA92-105).
+EXPECTED_TRUE_TOTAL = 38 + 6 + 1 + 1
 # +1 on 2026-08-16: `DQ205099`, a 7.4 kb complete genome of CDC clone S2R9. It joins the
 # hand-adjudicated long population, and the re-adjudication doc's disposition table names it.
 EXPECTED_TRUE_AT_LEAST_3000NT = 12
 EXPECTED_PAT_IN_CANONICAL = 512 - 3
-EXPECTED_PAT_TRUE = 24
+EXPECTED_PAT_TRUE = 24 + 1
 EXPECTED_SYN_IN_CANONICAL = 7
 EXPECTED_SYN_TRUE = 7
 

@@ -434,6 +434,12 @@ def test_the_pinned_baseline_matches_the_committed_ledger(
     # `membership_confirmation_not_polio` rows that held them outside the partition),
     # `classification`, `origin_class` and `sampling_frame`. Neither generator produces them.
     defective_interfering = 10 + 2 + 8
+    # 2,961 more on 2026-12-12 (release 5.5.0, Issue #9 Stage 1 + Stage 2): 2,495 direct
+    # `vdpv_lineage_assignment` rows (1,814 Stage 1 + 681 Stage 2), 461 hygiene/promotion
+    # `manual_override` rows (41 Stage 1 + 140 Stage 2 hygiene + 280 Stage 2 promotions), and 5
+    # `date_override` rows (4 Amish + 1 Israel `OR537386`) under `vdpv_lineage_curation_2026-12-12`
+    # (21 conflicting prior rows superseded in place). Neither migration generator produces them.
+    vdpv_lineage_curation = 2495 + 461 + 5
     expected = (
         mig.EXPECTED_BASELINE_DECISIONS
         + len(mig.D2_ACCESSIONS)
@@ -449,6 +455,7 @@ def test_the_pinned_baseline_matches_the_committed_ledger(
         + release_5
         + low_synonymous_review
         + defective_interfering
+        + vdpv_lineage_curation
     )
     assert len(rows) == expected, (
         f"registry/decisions.tsv holds {len(rows)} decisions but the two migrations are pinned to "

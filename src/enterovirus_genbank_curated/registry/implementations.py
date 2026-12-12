@@ -20,6 +20,7 @@ IMPLEMENTATION_MODULES = (
     "derive.engineered",
     "derive.epi",
     "derive.geo",
+    "derive.lineage",
     "derive.partition",
     "derive.scope",
     "derive.typing",

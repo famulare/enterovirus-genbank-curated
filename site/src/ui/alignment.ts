@@ -35,7 +35,7 @@ import { divergenceStates, rowCounts } from "../model/alignment.js";
 import { identityLines } from "./detail.js";
 import type { Records } from "../model/records.js";
 import type { Summary } from "../model/types.js";
-import type { RowOrder, View, Zoom } from "../model/view.js";
+import { pickSelection, type RowOrder, type View, type Zoom } from "../model/view.js";
 import { byId, esc, num } from "./dom.js";
 
 export const ID = "alignment";
@@ -117,6 +117,7 @@ function orderRows(state: AlignmentState, rows: number[]): number[] {
   const keyed = rows.map((row) => {
     const record = block.record[row]!;
     let key: number;
+    let groupKey = "";
     switch (view.order) {
       case "coverage":
         key = -coveredCount(block, row);
@@ -129,25 +130,30 @@ function orderRows(state: AlignmentState, rows: number[]): number[] {
         key = state.external?.get(record) ?? Number.POSITIVE_INFINITY;
         break;
       default:
-        key = traitKey(state.scale, records, record);
+        [key, groupKey] = traitKey(state.scale, records, record);
         break;
     }
-    return { row, key, accession: records.accession(record) };
+    return { row, key, groupKey, accession: records.accession(record) };
   });
-  keyed.sort((a, b) => a.key - b.key || a.accession.localeCompare(b.accession));
+  keyed.sort(
+    (a, b) =>
+      a.key - b.key || a.groupKey.localeCompare(b.groupKey) || a.accession.localeCompare(b.accession),
+  );
   return keyed.map((entry) => entry.row);
 }
 
 /** Sort key for the default ordering, so rows stack in the same order the legend
- *  lists. Other and not-recorded sort last, after every named category, rather than
- *  landing in the middle of the stack where they would read as a category of their own. */
-function traitKey(scale: categories.Scale, records: Records, record: number): number {
+ *  lists. Overflow categories group deterministically by label after top-7 slots, while
+ *  recessive (`not_applicable`) and not-recorded rows always sink to the bottom. */
+function traitKey(scale: categories.Scale, records: Records, record: number): [number, string] {
   if (scale.kind === "continuous") {
-    return records.number(scale.trait.id, record) ?? Number.POSITIVE_INFINITY;
+    return [records.number(scale.trait.id, record) ?? Number.POSITIVE_INFINITY, ""];
   }
   const value = records.text(scale.trait.id, record);
-  if (!value) return Number.MAX_SAFE_INTEGER;
-  return scale.slotOf.get(value) ?? Number.MAX_SAFE_INTEGER - 1;
+  if (!value) return [Number.MAX_SAFE_INTEGER, ""];
+  if (scale.recessiveValues.has(value)) return [Number.MAX_SAFE_INTEGER - 1, value];
+  const slot = scale.slotOf.get(value);
+  return slot !== undefined ? [slot, ""] : [Number.MAX_SAFE_INTEGER - 2, value];
 }
 
 function coveredCount(block: AlignmentBlock, row: number): number {
@@ -180,7 +186,16 @@ export function buildState(
   const trait = summary.traits.find((entry) => entry.id === view.trait);
   if (!trait) throw new Error(`unknown trait ${view.trait}`);
   const allRecords = [...block.record];
-  const scale = categories.buildScale(summary, records, trait, allRecords, undefined, undefined);
+  const selection = pickSelection(summary, view.selection);
+  const scale = categories.buildScale(
+    summary,
+    records,
+    trait,
+    allRecords,
+    undefined,
+    undefined,
+    selection.category_counts?.[trait.id],
+  );
 
   const state: AlignmentState = {
     summary,

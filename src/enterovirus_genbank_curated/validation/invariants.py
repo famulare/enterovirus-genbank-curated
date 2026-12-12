@@ -10,15 +10,25 @@ clone with no `final/` present, and so it cannot be satisfied by copying.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 
-from enterovirus_genbank_curated.contracts import ContractError
+from enterovirus_genbank_curated.contracts import ACTIVE_STATUS, ContractError
 from enterovirus_genbank_curated.derive.dates import PRECISION_NOT_APPLICABLE
 from enterovirus_genbank_curated.derive.geo import (
     BASIS_NO_ADMIN1,
     BASIS_NO_GEOGRAPHY,
     BASIS_SUPPRESSED,
 )
+from enterovirus_genbank_curated.derive.lineage import (
+    LINEAGE_GROUP_FIELD,
+    LINEAGE_STATUS_FIELD,
+    STATUS_GROUPED,
+    STATUS_NOT_APPLICABLE,
+    STATUS_SINGLETON,
+    STATUS_UNRESOLVED,
+)
+from enterovirus_genbank_curated.derive.partition import POLIOVIRUS
 from enterovirus_genbank_curated.registry.rules import BoundRule
 
 DATE_FIELD = "collection_date"
@@ -26,6 +36,7 @@ PRECISION_FIELD = "collection_date_precision"
 LOCALITY_FIELD = "locality"
 CLASSIFICATION_FIELD = "poliovirus_classification"
 WILD = "wild"
+VDPV_LINEAGE_CLASSES = frozenset({"cVDPV", "cVDPV-n", "iVDPV", "VDPV", "VDPV-n"})
 # Every tier that asserts descent from an OPV strain. `Sabin` and the `nOPV` pair are here for the
 # same reason `Sabin-like` is: all of them say the material came from a vaccine lineage.
 SABIN_DERIVED_TIERS = frozenset(
@@ -258,3 +269,146 @@ def assert_every_basis_is_declared(
             "indistinguishable from one that is not running"
         )
     return examined
+
+
+def assert_vdpv_lineage_invariant(
+    canonical: Sequence[Mapping[str, str]],
+    catalog: Mapping[str, Mapping[str, str]],
+    reconciliation_rows: Sequence[Mapping[str, str]],
+) -> dict[str, int]:
+    """Enforce cross-column VDPV lineage coherence and reconciliation-table closure.
+
+    Checks both:
+    1. Across every carved canonical row:
+       - Out-of-scope records carry blank `vdpv_lineage_group` and `not_applicable` status.
+       - In-scope records (`virus_group == poliovirus`, `engineered_or_construct == FALSE`,
+         `poliovirus_classification in VDPV_LINEAGE_CLASSES`) carry `unresolved` iff blank, or
+         an active cataloged group matching `virus_type` with status matching carved cardinality
+         (`grouped` for >= 2, `singleton` for == 1).
+       - Every active catalog group is referenced by >= 1 carved record.
+    2. Reconciliation closure (`design_spec_v2.md` §3.3):
+       - Every row in `registry/vdpv_lineage_reconciliation.tsv` matches an in-scope carved
+         record's exact `(accession, version, virus_type, poliovirus_classification,
+         vdpv_lineage_group, vdpv_lineage_group_status)`.
+       - Complete VDPV closure: every carved non-engineered poliovirus record with
+         `poliovirus_classification in VDPV_LINEAGE_CLASSES` (`cVDPV`, `cVDPV-n`, `iVDPV`,
+         `VDPV`, `VDPV-n`) appears in reconciliation.
+    """
+    if not canonical:
+        raise ContractError("the VDPV lineage invariant examined no canonical rows")
+
+    group_counts: Counter[str] = Counter(
+        row[LINEAGE_GROUP_FIELD] for row in canonical if row.get(LINEAGE_GROUP_FIELD)
+    )
+    status_counts: Counter[str] = Counter()
+    breaches: list[str] = []
+    by_accession: dict[str, Mapping[str, str]] = {}
+    in_scope_accessions: set[str] = set()
+
+    for row in canonical:
+        acc = row["accession"]
+        by_accession[acc] = row
+        eng = row["engineered_or_construct"]
+        if (
+            row["virus_group"] == POLIOVIRUS
+            and row[CLASSIFICATION_FIELD] in VDPV_LINEAGE_CLASSES
+            and eng not in {"TRUE", "FALSE"}
+        ):
+            breaches.append(
+                f"{row['version']}: VDPV-classified poliovirus carries undecided "
+                f"engineered_or_construct={eng!r}"
+            )
+            continue
+        in_scope = (
+            row["virus_group"] == POLIOVIRUS
+            and eng == "FALSE"
+            and row[CLASSIFICATION_FIELD] in VDPV_LINEAGE_CLASSES
+        )
+        gid = row[LINEAGE_GROUP_FIELD]
+        status = row[LINEAGE_STATUS_FIELD]
+        status_counts[status] += 1
+
+        if not in_scope:
+            if gid or status != STATUS_NOT_APPLICABLE:
+                breaches.append(
+                    f"{row['version']}: out-of-scope record carries "
+                    f"group={gid!r}, status={status!r}"
+                )
+            continue
+
+        in_scope_accessions.add(acc)
+
+        if not gid:
+            if status != STATUS_UNRESOLVED:
+                breaches.append(
+                    f"{row['version']}: blank group on in-scope VDPV carries status={status!r}"
+                )
+            continue
+
+        entry = catalog.get(gid)
+        if entry is None or entry.get("status") != ACTIVE_STATUS:
+            breaches.append(
+                f"{row['version']}: assigned {gid!r} is missing or non-active in catalog"
+            )
+            continue
+        if entry["serotype"] != row["virus_type"]:
+            breaches.append(
+                f"{row['version']}: serotype {row['virus_type']!r} disagrees with {gid!r} "
+                f"({entry['serotype']!r})"
+            )
+        expected_status = STATUS_GROUPED if group_counts[gid] >= 2 else STATUS_SINGLETON
+        if status != expected_status:
+            breaches.append(
+                f"{row['version']}: {gid} has carved count {group_counts[gid]} "
+                f"(expected {expected_status!r}, got {status!r})"
+            )
+
+    unused_active = sorted(
+        gid
+        for gid, entry in catalog.items()
+        if entry.get("status") == ACTIVE_STATUS and group_counts[gid] == 0
+    )
+    if unused_active:
+        breaches.append(f"unused active catalog groups: {unused_active[:5]}")
+
+    rec_accessions: set[str] = set()
+    for rec_row in reconciliation_rows:
+        acc = rec_row["accession"]
+        rec_accessions.add(acc)
+        canon = by_accession.get(acc)
+        if canon is None:
+            breaches.append(f"reconciliation row {acc!r} is absent from carved canonical table")
+            continue
+        expected_tuple = (
+            canon["version"],
+            canon["virus_type"],
+            canon[CLASSIFICATION_FIELD],
+            canon[LINEAGE_GROUP_FIELD],
+            canon[LINEAGE_STATUS_FIELD],
+        )
+        observed_tuple = (
+            rec_row["version"],
+            rec_row["serotype"],
+            rec_row["poliovirus_classification"],
+            rec_row["vdpv_lineage_group"],
+            rec_row["vdpv_lineage_group_status"],
+        )
+        if observed_tuple != expected_tuple:
+            breaches.append(
+                f"reconciliation mismatch on {acc}: registry={observed_tuple} != "
+                f"canonical={expected_tuple}"
+            )
+
+    missing_in_scope = sorted(in_scope_accessions - rec_accessions)
+    if missing_in_scope:
+        breaches.append(
+            f"{len(missing_in_scope)} in-scope VDPV records absent from reconciliation "
+            f"({missing_in_scope[:5]})"
+        )
+
+    if breaches:
+        shown = "; ".join(breaches[:10])
+        raise ContractError(
+            f"{len(breaches)} VDPV lineage invariant/closure breach(es) — {shown}"
+        )
+    return dict(sorted(status_counts.items()))

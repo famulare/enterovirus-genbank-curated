@@ -2,11 +2,14 @@
 
 ## Current state
 
-**`final/` is what this pipeline builds.** As of 2026-11-20 it holds release 5.4.0: canonical, audit,
-curation and dictionary trees written by `evgc build-metadata` from `raw/` and `registry/` alone,
-and alignments written by `evgc alignment-build` from those. It is a build destination, not a parity
-target, and `build.reject_immutable_output` guards only `raw/` — the frozen input of record, where a
-build that can overwrite its own input has no oracle left at all.
+**`final/` is what this pipeline builds.** As of 2026-12-12 it holds release 5.5.0: canonical, audit,
+curation and dictionary trees written by `evgc build-metadata` from `raw/` and `registry/` alone
+(28 canonical columns, including `vdpv_lineage_group` and `vdpv_lineage_group_status` appended
+additively while `build_manifest.json`'s `schema_version` stays pinned to `2.4.1` for parity-spec
+compatibility), and alignments written by `evgc alignment-build` from those (unchanged from 5.4.0,
+as 5.5.0 pulls no new sequences and changes no alignment populations). It is a build destination,
+not a parity target, and `build.reject_immutable_output` guards only `raw/` — the frozen input of
+record, where a build that can overwrite its own input has no oracle left at all.
 
 The 2.4.1 release it replaced is not gone, and 5.0.0 is the release where that stopped being
 sentiment. `releases/2.4.1/canonical/sequence_metadata.tsv.gz` is preserved as a **fixture** — the
@@ -25,12 +28,15 @@ one, and it was unwritten for the wrong reason — its determinant is a record's
 coverage geometry, and read that way it reproduces 2.4.1 on every one of the 24,296 rows both
 tables carry.
 
-Against the baseline, 36,420 cells differ across ten columns, all declared. What is left is not a
-backlog of unreached values: `specimen_type`'s 5,812 are the `default_stool` assumption this
-pipeline declines to inherit, `sample_origin`'s 11,670 are a `/host` the upstream stage never read,
-and `virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass, 13
-capsid-free poliovirus fragments, and 5 records typed here that 2.4.1 left blank) and
-`poliovirus_classification`'s 519 need a sequence stage or a paper.
+Against the baseline's 26 shared columns, 37,089 cells differ across eleven columns, all declared.
+What is left is not a backlog of unreached values: `specimen_type`'s 6,131 are the `default_stool`
+assumption this pipeline declines to inherit, `sample_origin`'s 14,953 reflect `/host` and origin
+differences, `collection_date`'s 129 reflect `R-DATE-2` 1.1.0's Direct Submission year ceiling,
+`city_case_year` recovery, 4 Amish community `2005` overrides, and `OR537386` (`2002-08-02` →
+`2022`), `virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass,
+13 capsid-free poliovirus fragments, and 5 records typed here that 2.4.1 left blank), and
+`poliovirus_classification`'s 963 include release 5.5.0 Stage 1 + Stage 2 hygiene exclusions and
+peer-reviewed/phylogenetic promotions alongside declines needing a sequence stage or a paper.
 
 **Reproducible today — `final/source/`.** `evgc parity-source` re-authenticates
 `raw/sequence.gb.zip`, reparses all 25,727 records, and compares every one of the twelve
@@ -106,15 +112,15 @@ hashes are pinned in `tests/test_carried_files.py`, in code rather than in a new
 `releases/2.4.1/parity.json` key, because a data key would give them a single declaration computed
 from the very bytes it gates and movable by a data edit.
 
-**The split as of release 5.0.0: 69 files, 19 declared in the manifest, 50 carried.** Of the 50, 49
-are the alignment layer — 24 artifacts plus the source layer — and the fiftieth is
-`final/audit/sequence_evidence.tsv.gz`, which waits on the deferred EV reference-panel pass. Six
-files moved from carried to declared in this release when they stopped being inherited bytes and
-gained producers: the four `final/dictionaries/` files (`export/dictionaries.py`),
-`audit/record_disposition.tsv.gz` (`export/audit.py`) and
-`alignments/reference_region_coordinates.tsv` (`derive/regions.py`). `EXPECTED_FINAL_FILES` did not
-move across that, because no file appeared or disappeared — only which side of the line it sits on,
-which is the distinction this section is about.
+**The split as of release 5.5.0: 71 files, 21 declared in the manifest, 50 carried.** Release 5.5.0
+adds two build-produced audit views (`audit/vdpv_lineage_groups.tsv.gz` and
+`audit/vdpv_lineage_reconciliation.tsv.gz`, bringing manifest-declared files from 19 to 21 and total
+files from 69 to 71). Of the 50 carried files, 49 are the alignment layer — 24 artifacts plus the
+source layer — and the fiftieth is `final/audit/sequence_evidence.tsv.gz`, which waits on the
+deferred EV reference-panel pass. Six files moved from carried to declared in 5.0.0 when they
+stopped being inherited bytes and gained producers: the four `final/dictionaries/` files
+(`export/dictionaries.py`), `audit/record_disposition.tsv.gz` (`export/audit.py`) and
+`alignments/reference_region_coordinates.tsv` (`derive/regions.py`).
 
 None of this makes `final/alignments/` reproducible. It makes it *immutable in a way something
 checks*, which is the weaker property that was missing. See "The alignment layer" below for what
@@ -224,7 +230,9 @@ irreducibly ambiguous and belong in a curation queue rather than in a rule.
 Declining honestly is only half the design. `evgc build-metadata` now also writes
 `curation/curation_queue.tsv`, and it is what stops `unresolved_reason` being a note nobody acts on.
 
-**24,727 declined cells collapse into 266 groups**, because records decline for the *same* reason:
+**24,735 declined cells collapse into 272 groups** (24,727 across 266 groups through 5.4.0, plus
+8 honestly unresolved non-VP1/<250-nt `vdpv_lineage_group` cells across 6
+`serotype|class|country|year` buckets added in 5.5.0), because records decline for the *same* reason:
 every record whose `/isolation_source` is `conjunctival swab` is one decision, not 462. The queue is
 keyed on the input the rule examined and could not decide from, so resolving one group resolves every
 record in it. `queue_id` is derived from that content rather than allocated sequentially, so

@@ -130,9 +130,13 @@ from enterovirus_genbank_curated.derive.partition import (
 # `curated_type_is_unknown` rows), pure subtraction. Two `virus_type` queue groups empty out
 # completely and close (`Homo sapiens` with 2 records, `unidentified` with 8), bringing
 # `EXPECTED_QUEUE_GROUPS` from 268 to 266 (virus_type 48 -> 46).
+# 24,735, 2026-12-12 (release 5.5.0, `R-LINEAGE-1`, exhaustive Stage 1 + Stage 2): +8 honestly
+# unresolved non-VP1 / <250-nt `vdpv_lineage_group` work items (3 Nigeria 2012 3D-only + 5 Stage 2
+# non-VP1/<250-nt fragments), grouped into 6 actionable `serotype|class|country|year` buckets
+# (`EXPECTED_QUEUE_GROUPS` 266 -> 272).
 EXPECTED_QUEUE_WORK_ITEMS = (
     28244 - 3 - 28 - 60 - 708 - 191 - 211 + 31 + 125 - 1334 - 427 - 80 - 17 - 101 - 171 - 1 - 3
-    - 4 - 10 - 324
+    - 4 - 10 - 324 + 8
 )
 # 28,496 when R-CLASS-2 landed: 3,425 `poliovirus_classification` declines join, 1,832 of them
 # records whose virus group is undecided and so already in the queue under `virus_group`. A record
@@ -208,7 +212,9 @@ EXPECTED_QUEUE_WORK_ITEMS = (
 # the `Homo sapiens` (2 records) and `unidentified` (8 records) `virus_type` groups. Composition:
 # specimen_type 124, surveillance_stream 55, virus_type 46, origin_class 29,
 # poliovirus_classification 12.
-EXPECTED_QUEUE_GROUPS = 302 - 3 + 3 - 7 - 21 - 2 - 4 - 2
+# 272 on 2026-12-12 (release 5.5.0, exhaustive Stage 1 + Stage 2): +6 `vdpv_lineage_group` triage
+# groups (`serotype|class|country|year`) covering the 8 honestly unresolved non-VP1/<250-nt rows.
+EXPECTED_QUEUE_GROUPS = 302 - 3 + 3 - 7 - 21 - 2 - 4 - 2 + 6
 
 
 def declined(

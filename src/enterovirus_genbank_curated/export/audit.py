@@ -27,7 +27,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-from enterovirus_genbank_curated.contracts import ContractError
+from enterovirus_genbank_curated.contracts import (
+    LINEAGE_GROUPS_COLUMNS,
+    LINEAGE_RECONCILIATION_COLUMNS,
+    ContractError,
+)
 from enterovirus_genbank_curated.curate.apply import APPLICATION_COLUMNS, DecisionApplication
 from enterovirus_genbank_curated.derive.evidence import (
     EVIDENCE_COLUMNS,
@@ -285,3 +289,71 @@ def write_classification_divergence(
         for version, fields in measured.items()
     ]
     return write_tsv(output_dir / CLASSIFICATION_DIVERGENCE_RELATIVE, EVIDENCE_COLUMNS, rows)
+
+
+VDPV_LINEAGE_GROUPS_RELATIVE = "audit/vdpv_lineage_groups.tsv.gz"
+VDPV_LINEAGE_GROUPS_AUDIT_COLUMNS = (
+    *LINEAGE_GROUPS_COLUMNS,
+    "carved_record_count",
+    "classifications_observed",
+    "represented_first_year",
+    "represented_last_year",
+)
+VDPV_LINEAGE_RECONCILIATION_RELATIVE = "audit/vdpv_lineage_reconciliation.tsv.gz"
+
+
+def write_vdpv_lineage_groups(
+    output_dir: Path,
+    catalog: Mapping[str, Mapping[str, str]],
+    canonical: Sequence[Mapping[str, str]],
+) -> int:
+    """Export the VDPV lineage group catalog enriched with carved-release counts and date spans."""
+    members_by_group: dict[str, list[Mapping[str, str]]] = {}
+    for row in canonical:
+        gid = row.get("vdpv_lineage_group", "")
+        if gid:
+            members_by_group.setdefault(gid, []).append(row)
+
+    rows: list[dict[str, str]] = []
+    for gid in sorted(catalog):
+        entry = catalog[gid]
+        members = members_by_group.get(gid, [])
+        classes = sorted(
+            {m["poliovirus_classification"] for m in members if m.get("poliovirus_classification")}
+        )
+        years = sorted(
+            {
+                m["collection_date"][:4]
+                for m in members
+                if len(m.get("collection_date", "")) >= 4 and m["collection_date"][:4].isdigit()
+            }
+        )
+        rows.append(
+            {
+                **{col: entry[col] for col in LINEAGE_GROUPS_COLUMNS},
+                "carved_record_count": str(len(members)),
+                "classifications_observed": ";".join(classes),
+                "represented_first_year": years[0] if years else "",
+                "represented_last_year": years[-1] if years else "",
+            }
+        )
+    return write_tsv(
+        output_dir / VDPV_LINEAGE_GROUPS_RELATIVE,
+        VDPV_LINEAGE_GROUPS_AUDIT_COLUMNS,
+        rows,
+    )
+
+
+def write_vdpv_lineage_reconciliation(
+    output_dir: Path, reconciliation_rows: Sequence[Mapping[str, str]]
+) -> int:
+    """Export the per-accession VDPV lineage phylogenetic reconciliation table."""
+    rows = [
+        {col: row[col] for col in LINEAGE_RECONCILIATION_COLUMNS}
+        for row in reconciliation_rows
+    ]
+    return write_tsv(
+        output_dir / VDPV_LINEAGE_RECONCILIATION_RELATIVE,
+        LINEAGE_RECONCILIATION_COLUMNS,
+        rows,
+    )

@@ -155,8 +155,13 @@ EXPECTED_CVDPV_AND_STRAIN_IDENTITY_VALUES = {
 # distribution — the rows are still there and still say `Sabin` — but the agreement check below
 # reads them the other way round: a superseded row that still matched the shipped column would mean
 # the supersession never reached the data.
-CVDPV_AND_STRAIN_IDENTITY_SUPERSEDED = {"M29182": "defective-interfering particle",
-                                        "M29183": "defective-interfering particle"}
+CVDPV_AND_STRAIN_IDENTITY_SUPERSEDED = {
+    "M29182": "defective-interfering particle",
+    "M29183": "defective-interfering particle",
+    # Release 5.5.0 (Mike A3 sign-off): non-VP1 5'UTR of Jamaica 2005 EV55-05 whose same-isolate
+    # complete VP1 `EU004574.1` measures 0.332% Sabin-like.
+    "EU004575": "Sabin-like",
+}
 
 # The locked VDPV/wild reconciliation allowlist, migrated 2026-07-30 by
 # `scripts/migrate_vdpv_reconciliation.py`. These are not enumerated as 243 literal tuples; they are
@@ -404,6 +409,26 @@ CAVA_UNKNOWN_SEROTYPE_EXPECTED = {
     "LZ216105": "PV2",
 }
 
+# Release 5.5.0 (2026-12-12, Issue #9): Exhaustive Stage 1 + Stage 2 VDPV lineage curation,
+# classification/construct hygiene, and date overrides under one dedicated `source_artifact`:
+#   2,495  direct active `vdpv_lineage_assignment` rows (1,814 Stage 1 + 681 Stage 2; the
+#          remaining 249 same-isolate non-VP1 siblings resolve via `isolate_linked_vdpv_lineage`)
+#     461  active `manual_override` hygiene/promotion rows (Stage 1: 41 classification overrides,
+#          superseding 21 conflicting prior rows; Stage 2: 140 hygiene exclusions [81 wild,
+#          58 Sabin-like, 1 patent plasmid construct `E00768`] + 280 peer-reviewed/phylogenetic
+#          promotions [217 cVDPV, 63 iVDPV])
+#       5  active `date_override` (`collection_year_curated`) rows (4 Amish community contacts
+#          `EF682343`/`44`/`45`/`55` -> `2005`; 1 Israel IUUC-2022 typo `OR537386` -> `2022`)
+VDPV_LINEAGE_CURATION_SOURCE = "vdpv_lineage_curation_2026-12-12"
+VDPV_LINEAGE_ASSIGNMENT_ROWS = 1814 + 681
+VDPV_LINEAGE_HYGIENE_ROWS = 41 + 140 + 280
+VDPV_LINEAGE_DATE_OVERRIDE_ROWS = 4 + 1
+EXPECTED_VDPV_LINEAGE_CURATION_ROWS = (
+    VDPV_LINEAGE_ASSIGNMENT_ROWS + VDPV_LINEAGE_HYGIENE_ROWS + VDPV_LINEAGE_DATE_OVERRIDE_ROWS
+)
+VDPV_LINEAGE_SUPERSEDES = 21
+VDPV_LINEAGE_NET_ACTIVE = EXPECTED_VDPV_LINEAGE_CURATION_ROWS - VDPV_LINEAGE_SUPERSEDES
+
 EXPECTED_STATUS = {
     "active": (
         2895
@@ -423,6 +448,7 @@ EXPECTED_STATUS = {
         + EXPECTED_RELEASE_5_ROWS
         + LOW_SYNONYMOUS_REVIEW_NET_ACTIVE
         + DEFECTIVE_INTERFERING_NET_ACTIVE
+        + VDPV_LINEAGE_NET_ACTIVE
     ),
     "retired": (
         17
@@ -437,6 +463,7 @@ EXPECTED_STATUS = {
         + POLIO_CLASSIFICATION_SUPERSEDES
         + LOW_SYNONYMOUS_REVIEW_SUPERSEDES
         + DEFECTIVE_INTERFERING_SUPERSEDES
+        + VDPV_LINEAGE_SUPERSEDES
     ),
 }
 
@@ -472,6 +499,7 @@ def test_ledger_satisfies_its_own_contract(
         + EXPECTED_RELEASE_5_ROWS
         + LOW_SYNONYMOUS_REVIEW_ADDITIONS
         + DEFECTIVE_INTERFERING_ADDITIONS
+        + EXPECTED_VDPV_LINEAGE_CURATION_ROWS
     )
     assert summary.active_rows == EXPECTED_STATUS["active"]
 
@@ -797,6 +825,14 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
     membership_withdrawn = [
         r for r in superseded if "superseded 2026-11-17 by is_poliovirus=TRUE" in r["notes"]
     ]
+    # Tenth cause, 2026-12-12 (release 5.5.0, Issue #9 hygiene): 21 conflicting prior
+    # classification/verified_classification overrides superseded under Mike's A1-A3 adjudications
+    # (12 Madagascar 2005 Sabin-like control non-VP1s, 6 DRC RDC-08-1147/RDC-12-0269 non-VP1s,
+    # Jamaica EU004575, South Africa immunocompetent control AJ783781, and South Africa P95
+    # AJ699401 promoted to iVDPV for isolate-level consistency).
+    lineage_hygiene = [
+        r for r in superseded if "superseded 2026-12-12 by classification=" in r["notes"]
+    ]
     remainder = [
         r
         for r in superseded
@@ -805,6 +841,7 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
         and r not in remeasured
         and r not in particle_type
         and r not in membership_withdrawn
+        and r not in lineage_hygiene
     ]
     d2 = [
         r
@@ -823,9 +860,14 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
         repaired_vocabulary
     ) + len(reclassified) + len(remeasured) + len(particle_type) + len(
         membership_withdrawn
-    ) == len(superseded), (
+    ) + len(lineage_hygiene) == len(superseded), (
         "an unexplained supersession class appeared"
     )
+    assert len(lineage_hygiene) == VDPV_LINEAGE_SUPERSEDES
+    assert {r["field_name"] for r in lineage_hygiene} == {
+        "classification",
+        "verified_classification",
+    }
 
     assert {r["subject_key"] for r in particle_type} == {"M29182", "M29183"}
     assert len(particle_type) == DEFECTIVE_INTERFERING_PARTICLE_TYPE_SUPERSEDES
@@ -1142,6 +1184,7 @@ def test_every_row_names_where_it_actually_came_from(ledger: list[dict[str, str]
     assert (
         sources[SHORT_PATENT_MEMBERSHIP_SOURCE] == EXPECTED_SHORT_PATENT_MEMBERSHIP_ROWS
     )
+    assert sources[VDPV_LINEAGE_CURATION_SOURCE] == EXPECTED_VDPV_LINEAGE_CURATION_ROWS
     assert set(sources) == registries | {
         "curator_adjudication_2026-07-29",
         "curator_adjudication_2026-07-31",
@@ -1152,6 +1195,7 @@ def test_every_row_names_where_it_actually_came_from(ledger: list[dict[str, str]
         DEFECTIVE_INTERFERING_SOURCE,
         UPSTREAM_PARTITION_SOURCE,
         SHORT_PATENT_MEMBERSHIP_SOURCE,
+        VDPV_LINEAGE_CURATION_SOURCE,
     }
 
     repair_subjects = {subject for subject, _, _ in VOCABULARY_REPAIR_ADDITIONS}

@@ -1,0 +1,519 @@
+{
+  "CAR2019": {
+    "PV2-CAF-2019-1": [
+      "MT432083",
+      "MT432086",
+      "MT432087",
+      "MT432095",
+      "MT432096",
+      "MT432097",
+      "MT432098",
+      "MT432099",
+      "MT432100",
+      "MT432101",
+      "MT432102",
+      "MT432103",
+      "MT432104",
+      "MT432105",
+      "MT432112",
+      "MT432113",
+      "MT432114",
+      "MT432115",
+      "MT432128",
+      "MT432129",
+      "MT432134",
+      "MT432137",
+      "MT432139",
+      "MT432144",
+      "MT432146",
+      "MT432148",
+      "MT432149",
+      "MT432150",
+      "MT432151",
+      "MT432164",
+      "MT432166"
+    ],
+    "PV2-CAF-2019-10": [
+      "MT432165"
+    ],
+    "PV2-CAF-2019-2": [
+      "MT432119",
+      "MT432120",
+      "MT432121",
+      "MT432122",
+      "MT432123",
+      "MT432124",
+      "MT432125",
+      "MT432126",
+      "MT432127",
+      "MT432138",
+      "MT432155",
+      "MT432156",
+      "MT432157",
+      "MT432158",
+      "MT432159",
+      "MT432160",
+      "MT432161",
+      "MT432162",
+      "MT432163"
+    ],
+    "PV2-CAF-2019-3": [
+      "MT432082",
+      "MT432084",
+      "MT432085",
+      "MT432088",
+      "MT432089",
+      "MT432090",
+      "MT432091",
+      "MT432092",
+      "MT432093",
+      "MT432094",
+      "MT432141",
+      "MT432142",
+      "MT432147",
+      "MT432152",
+      "MT432153",
+      "MT432154"
+    ],
+    "PV2-CAF-2019-4": [
+      "MT432106",
+      "MT432107",
+      "MT432108",
+      "MT432109",
+      "MT432110",
+      "MT432111",
+      "MT432145"
+    ],
+    "PV2-CAF-2019-5": [
+      "MT432116",
+      "MT432117",
+      "MT432118",
+      "MT432131",
+      "MT432132",
+      "MT432133"
+    ],
+    "PV2-CAF-2019-6": [
+      "MT432140",
+      "MT432143"
+    ],
+    "PV2-CAF-2019-7": [
+      "MT432130"
+    ],
+    "PV2-CAF-2019-8": [
+      "MT432135"
+    ],
+    "PV2-CAF-2019-9": [
+      "MT432136"
+    ]
+  },
+  "CAR2021": {
+    "PV2-CAF-BNG-2": [
+      "PX000236",
+      "PX000259",
+      "PX000260",
+      "PX000261",
+      "PX000262",
+      "PX000263",
+      "PX000264",
+      "PX000265",
+      "PX000266",
+      "PX000267",
+      "PX000275",
+      "PX000277",
+      "PX000307",
+      "PX000309",
+      "PX000311"
+    ],
+    "PV2-CAF-BNG-3": [
+      "PX000249",
+      "PX000252",
+      "PX000254",
+      "PX000255",
+      "PX000293",
+      "PX000299",
+      "PX000304",
+      "PX000305",
+      "PX000314"
+    ],
+    "PV2-CAF-KEM-1": [
+      "PX000284",
+      "PX000285"
+    ],
+    "PV2-CAF-MOZ-1": [
+      "PX000237",
+      "PX000238",
+      "PX000240",
+      "PX000253",
+      "PX000286"
+    ],
+    "PV2-NIE-ZAS-1": [
+      "PX000239",
+      "PX000241",
+      "PX000242",
+      "PX000243",
+      "PX000244",
+      "PX000245",
+      "PX000246",
+      "PX000247",
+      "PX000248",
+      "PX000250",
+      "PX000251",
+      "PX000256",
+      "PX000257",
+      "PX000258",
+      "PX000283",
+      "PX000288",
+      "PX000289",
+      "PX000290",
+      "PX000303",
+      "PX000306"
+    ],
+    "PV2-RDC-BUE-1": [
+      "PX000282"
+    ]
+  },
+  "DRC_VP1": {
+    "PV2-COD-2005-KA1": [
+      "JQ691358",
+      "JQ691361",
+      "JQ691362",
+      "JQ691363",
+      "JQ691364",
+      "JQ691365",
+      "JQ691366"
+    ],
+    "PV2-COD-2008-1": [
+      "MK311104"
+    ],
+    "PV2-COD-2008-KA2": [
+      "JQ691371",
+      "JQ691372",
+      "JQ691373",
+      "JQ691374",
+      "JQ691375",
+      "JQ691376",
+      "JQ691377",
+      "JQ691378",
+      "JQ691379",
+      "JQ691381",
+      "JQ691382",
+      "JQ691384",
+      "JQ691387",
+      "JQ691390",
+      "MK310985",
+      "MK310986",
+      "MK310988",
+      "MK310989",
+      "MK310990",
+      "MK310991",
+      "MK310992",
+      "MK310994",
+      "MK310996",
+      "MK311000"
+    ],
+    "PV2-COD-2008-KA3": [
+      "JQ691383",
+      "JQ691385",
+      "JQ691386",
+      "JQ691388",
+      "JQ691389",
+      "MK310993",
+      "MK310995",
+      "MK310997",
+      "MK310998",
+      "MK310999"
+    ],
+    "PV2-COD-2009-KO1": [
+      "JQ691392",
+      "JQ691394",
+      "JQ691396",
+      "JQ691400",
+      "JQ691412",
+      "MK311002",
+      "MK311004"
+    ],
+    "PV2-COD-2010-2": [
+      "MK311011",
+      "MK311012"
+    ],
+    "PV2-COD-2010-3": [
+      "MK311001"
+    ],
+    "PV2-COD-2010-MA1": [
+      "JQ691399",
+      "JQ691402",
+      "JQ691404",
+      "JQ691405",
+      "JQ691406",
+      "JQ691407",
+      "JQ691408",
+      "JQ691409",
+      "JQ691413",
+      "MK311003",
+      "MK311005",
+      "MK311006",
+      "MK311007",
+      "MK311008",
+      "MK311009",
+      "MK311010",
+      "MK311105",
+      "MK311106",
+      "MK311107",
+      "MK311108"
+    ],
+    "PV2-COD-2011-KA4": [
+      "JX424824",
+      "JX424825",
+      "JX424826",
+      "JX424827",
+      "JX424828",
+      "JX424831",
+      "KP143066",
+      "KP143067",
+      "KP143068",
+      "KP143069",
+      "MK311014",
+      "MK311015",
+      "MK311016",
+      "MK311017",
+      "MK311018",
+      "MK311019",
+      "MK311020",
+      "MK311021",
+      "MK311023",
+      "MK311025",
+      "MK311026",
+      "MK311030",
+      "MK311034",
+      "MK311036"
+    ],
+    "PV2-COD-2011-KA5": [
+      "JX424829",
+      "JX424833",
+      "JX424834",
+      "JX424835",
+      "JX424836",
+      "KP143070",
+      "KP143071",
+      "KP143072",
+      "MK311013"
+    ],
+    "PV2-COD-2012-KA6": [
+      "MK311024",
+      "MK311027",
+      "MK311028",
+      "MK311029",
+      "MK311031",
+      "MK311032",
+      "MK311033",
+      "MK311035",
+      "MK311037",
+      "MK311038"
+    ]
+  },
+  "adjudicated_reconciliation_actions": {
+    "PV1-MAD-ANO-2": {
+      "action": "concordant_gpln_split",
+      "rationale": "Monophyletic GPLN sub-emergence split from PV1-MAD-SUE-1 across all three VP1 ML trees.",
+      "require": "vp1_monophyletic_high_support"
+    },
+    "PV1-MAD-SUE-1": {
+      "action": "concordant_gpln_split",
+      "rationale": "Monophyletic GPLN sub-emergence split from PV1-MAD-ANO-2 across all three VP1 ML trees.",
+      "require": "vp1_monophyletic_high_support"
+    },
+    "PV1-TWN-2001-1": {
+      "action": "merged_intrahost_multilineage",
+      "rationale": "Single immunodeficient Taiwan patient shedding divergent intra-host sub-lineages unified under one patient lineage ID.",
+      "require": "vp1_non_monophyletic"
+    },
+    "PV2-IUUC-2022": {
+      "action": "concordant_via_p1_recombination",
+      "reason": "149/149 P1-complete IUUC-2022 genomes form a strictly monophyletic clade despite low early VP1 divergence.",
+      "require": "p1_monophyletic"
+    },
+    "PV2-NGA-2005-8": {
+      "action": "concordant_via_p1_recombination",
+      "rationale": "Monophyletic in P1 capsid ML tree (p1_extra=0, high support) while VP1 alone splits due to recombination/homoplasy.",
+      "require": "p1_monophyletic"
+    }
+  },
+  "clone_day_groups": {
+    "PV3-CHN-2013-1": {
+      "accession_prefix": "OQ466",
+      "day_regex": "^(Day\\d+)-"
+    }
+  },
+  "clone_groups": {
+    "CLONE-PV1-DEU-2000-1-00-87": [
+      "DQ411554",
+      "DQ411555",
+      "DQ411556",
+      "DQ411563",
+      "DQ411564",
+      "DQ411565"
+    ],
+    "CLONE-PV1-DEU-2000-1-04-372": [
+      "DQ411557",
+      "DQ411558",
+      "DQ411559",
+      "DQ411560",
+      "DQ411561",
+      "DQ411562",
+      "DQ411566",
+      "DQ411567",
+      "DQ411568",
+      "DQ411569"
+    ],
+    "CLONE-PV1-USA-1981-1-Day11": [
+      "AF083931",
+      "AF083932"
+    ]
+  },
+  "primer_masks": {
+    "GU903889": {
+      "rationale": "Mask outer 30 nt of untrimmed 354-nt Morocco 2008 partial VP1 amplicon (leaves 294 nt clean interior with 2/294=0.68% divergence).",
+      "trim_ends_nt": 30
+    },
+    "KY861238": {
+      "rationale": "Mask outer 30 nt of untrimmed 375-nt CODEHOP AN89/AN88 partial VP1 amplicon (leaves 315 nt clean interior with 2/315=0.63% divergence).",
+      "trim_ends_nt": 30
+    },
+    "KY861239": {
+      "rationale": "Mask outer 30 nt of untrimmed 375-nt CODEHOP AN89/AN88 partial VP1 amplicon (leaves 315 nt clean interior with 7/315=2.22% divergence).",
+      "trim_ends_nt": 30
+    },
+    "KY861240": {
+      "rationale": "Mask outer 30 nt of untrimmed 375-nt CODEHOP AN89/AN88 partial VP1 amplicon (leaves 315 nt clean interior with 6/315=1.90% divergence).",
+      "trim_ends_nt": 30
+    }
+  },
+  "replicate_exclusions": [
+    "KX162706"
+  ],
+  "technical_replicates": {
+    "REP-PV3-GUF-2024-S1": [
+      "PQ467716",
+      "PQ467718"
+    ],
+    "TECH-PV1-GRC-1997-7b97": [
+      "DQ787783",
+      "EF456706"
+    ],
+    "TECH-PV1-USA-1981-day126": [
+      "AF083935",
+      "AF233124",
+      "AF233153",
+      "AF233167",
+      "AF233196"
+    ],
+    "TECH-PV1-USA-1981-day158": [
+      "AF083936",
+      "AF233125",
+      "AF233154",
+      "AF233168",
+      "AF233197"
+    ],
+    "TECH-PV1-USA-1981-day200": [
+      "AF083937",
+      "AF233126",
+      "AF233155",
+      "AF233169",
+      "AF233198"
+    ],
+    "TECH-PV1-USA-1981-day23": [
+      "AF083933",
+      "AF233122",
+      "AF233151",
+      "AF233165",
+      "AF233194"
+    ],
+    "TECH-PV1-USA-1981-day48": [
+      "AF083934",
+      "AF233123",
+      "AF233152",
+      "AF233166",
+      "AF233195"
+    ],
+    "TECH-PV1-ZAF-2001-Kppt": [
+      "AJ783732",
+      "AJ783810"
+    ],
+    "TECH-PV2-BRA-2014-44624": [
+      "KU198435",
+      "KU372652"
+    ],
+    "TECH-PV2-CHA-NDJ-1-EGY1": [
+      "OR260986",
+      "OR345204"
+    ],
+    "TECH-PV2-COD-2005-13193": [
+      "HM134109",
+      "JQ691360"
+    ],
+    "TECH-PV2-COD-2005-13200": [
+      "HM134108",
+      "JQ691367"
+    ],
+    "TECH-PV2-COD-2007-13201": [
+      "HM134106",
+      "JQ691368"
+    ],
+    "TECH-PV2-COD-2007-13202": [
+      "HM134110",
+      "JQ691369"
+    ],
+    "TECH-PV2-COD-2008-1-13213": [
+      "JQ691380",
+      "MK311104"
+    ],
+    "TECH-PV2-COD-2010-2-13243": [
+      "JQ691410",
+      "MK311011"
+    ],
+    "TECH-PV2-COD-2010-3-13228": [
+      "HM134107",
+      "JQ691395",
+      "MK311001"
+    ],
+    "TECH-PV2-EGY-2021-3-Nr28": [
+      "OR260985",
+      "OR345203"
+    ],
+    "TECH-PV2-ISR-1998-4568": [
+      "AJ288062",
+      "AM040035"
+    ],
+    "TECH-PV2-IUUC-WW22-3857": [
+      "PQ641086",
+      "PQ641088"
+    ],
+    "TECH-PV2-IUUC-WW22-4017": [
+      "PQ641085",
+      "PQ641087",
+      "PQ641089"
+    ],
+    "TECH-PV2-KAZ-2002-19890": [
+      "DQ264293",
+      "DQ264364",
+      "MG212476"
+    ],
+    "TECH-PV2-NGA-2005-8-NIE0611531": [
+      "JX275006",
+      "KX162703",
+      "KX162715"
+    ],
+    "TECH-PV2-NGA-2005-8-NIEKD61169": [
+      "HM134119",
+      "JX275011"
+    ],
+    "TECH-PV2-PER-1983-7834": [
+      "AF249263",
+      "DQ890388"
+    ],
+    "TECH-PV3-BRA-2015-45507": [
+      "KU763188",
+      "PP348558"
+    ]
+  }
+}

@@ -49,6 +49,7 @@ Q-35f97de0d1ee	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidenc
 Q-369f2d137af0	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	case of enterovirus infection	2	DQ264282.1 DQ264353.1	decision
 Q-371802f23992	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample from child 2 on day 149	1	JX179294.1	decision
 Q-37ca40f27a6c	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	isolation source	1	KX910099.1	rule_parameter
+Q-37ff2367430f	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV2|VDPV|Thailand|2016	1	KY079155.1	decision
 Q-390a529dbaac	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus J	8	AF414373.2 NC_010415.1 NC_013695.1	decision
 Q-3c7b849278c0	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	patient with acute hemorrhagic conjunctivitis	4	EF581884.1 EF581885.1 EF581886.1	rule_parameter
 Q-3ccd80082128	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	nasopharyngeal swab	1	JN967696.1	decision
@@ -70,6 +71,7 @@ Q-4909fcf15859	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidenc
 Q-499181033252	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence		2570	AB052561.1 AB052562.1 AB052563.1	decision
 Q-49e04718b018	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample from child 2 on day 142	1	JX179283.1	decision
 Q-4ad1436e398f	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	immunodeficient vaccine-derived paralytic polio case	12	ON207141.1 ON207142.1 ON207143.1	rule_parameter
+Q-4b2a4a445f99	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV1|VDPV|Greece|unknown	1	EU598488.1	decision
 Q-4be88471237b	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	clinical sample stool	16	MK660464.1 MK660466.1 MK660469.1	decision
 Q-4d91c7ac68e8	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	unidentified poliovirus	4	A16105.1 A34014.1 A34017.1	decision
 Q-4e0d29222584	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	fecal sample	16	KC848180.1 OR538731.1 OR538732.1	decision
@@ -85,6 +87,7 @@ Q-58f677b9e1d2	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enter
 Q-597e66293859	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	rahat treatment plant	11	KJ013420.1 KJ013421.1 KJ013425.1	decision
 Q-5a9589c637e3	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	taiba treatment plant	1	KJ013455.1	decision
 Q-5afa05baaf47	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool sample from child 1 on day 222	1	JX179292.1	decision
+Q-5ccca01444e9	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV1|VDPV|unknown|unknown	1	AF380621.1	decision
 Q-5ec4af10cf22	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	NPA	9	MK089787.1 MN245990.1 MN245992.1	rule_parameter
 Q-5f1ca2ba0650	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus J115	17	JX537988.1 JX537989.1 JX537990.1	decision
 Q-5f63804cc733	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	clinical specimen	3	EU703812.1 EU703813.1 EU703814.1	rule_parameter
@@ -150,10 +153,12 @@ Q-8dbe5cb95dac	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-8fa26a431d3e	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	bronchoalveolar lavage	1	PP756379.1	rule_parameter
 Q-90392915f26c	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	stool specimen from immunodeficient infant	4	AJ699401.1 AJ699402.1 AJ783776.1	decision
 Q-93a1f111adbf	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy person	2	KU598889.1 KU598890.1	rule_parameter
+Q-93aeb48b16f1	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV2|VDPV|India|unknown	1	AY320423.1	decision
 Q-93fe9cd0511a	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 60/ROU/2008	1	FR715551.1	decision
 Q-944133d90b23	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	healthy people	8	KC880378.1 KC880496.1 KC880502.1	rule_parameter
 Q-94772127f6d4	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human Enterovirus Mumbai4-03	1	AY942640.1	decision
 Q-96c563e5740e	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus 7	9	PQ009026.1 PQ009027.1 PQ009028.1	decision
+Q-96f7bf7a83f1	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV2|VDPV|Greece|unknown	1	EU715814.1	decision
 Q-9775d9b0a958	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus sp.	11	M30211.1 M30212.1 M30214.1	decision
 Q-97b17205e1ef	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	Conjunctiva	231	KP121936.1 KP121937.1 KP121938.1	rule_parameter
 Q-9877503df7ab	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	ophthalmic sampling of male age 54 with hemorrhagic conjunctivitis	3	PQ867796.1 PQ867799.1 PQ867802.1	rule_parameter
@@ -264,4 +269,5 @@ Q-fa9463382894	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_i
 Q-facd3a0745f4	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus 11	10	PQ009035.1 PQ009036.1 PQ009037.1	decision
 Q-fb1c961767c6	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	contact	4	EF634009.1 EF634010.1 EF634011.1	decision
 Q-fbaebcbe3236	surveillance_stream	surveillance_stream	R-SURVEILLANCE-2	no_surveillance_context_in_record	whole cell lysate	14	DQ787783.1 DQ787784.1 DQ787785.1	decision
+Q-fc6403cea901	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV2|cVDPV|Nigeria|2012	3	KM233675.1 KM235192.1 KM235193.1	decision
 Q-fffd0e625436	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	adolescent with conjuctiva	1	EF105482.1	rule_parameter

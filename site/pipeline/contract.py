@@ -100,6 +100,8 @@ CANONICAL_COLUMNS = (
     "locality",
     "engineered_or_construct",
     "biosample_accession",
+    "vdpv_lineage_group",
+    "vdpv_lineage_group_status",
 )
 # The date-range field arrived (2026-07-29, upstream schema 2.2.0/2.3.0):
 # collection_year_earliest/latest, populated IFF collection_date_precision == 'range'
@@ -281,6 +283,26 @@ TRAITS = (
         "source": "canonical",
         "note": "Empty for every non-polio record.",
     },
+    {
+        "id": "vdpv_lineage_group",
+        "label": "VDPV lineage group",
+        "kind": "discrete",
+        "source": "canonical",
+        "note": (
+            "Poliovirus VDPV emergence or patient lineage; hover or pin any mark "
+            "to highlight its cohort."
+        ),
+    },
+    {
+        "id": "vdpv_lineage_group_status",
+        "label": "VDPV lineage status",
+        "kind": "discrete",
+        "source": "canonical",
+        "note": (
+            "Release representation among non-engineered poliovirus VDPVs; "
+            "not_applicable records recede unfilled."
+        ),
+    },
     {"id": "virus_type", "label": "Virus type", "kind": "discrete", "source": "canonical"},
     {
         "id": "species",
@@ -390,8 +412,20 @@ CATEGORY_ORDER = {
         "wild",
         "unresolved",
     ],
+    "vdpv_lineage_group_status": [
+        "grouped",
+        "singleton",
+        "unresolved",
+    ],
     "type_concordance": [CONCORDANT, DISCORDANT, UNALIGNED],
     "curation_status": ["vouched", "provisional"],
+}
+
+# Discrete trait values that represent "out of scope" rather than a foreground category.
+# Rendered as recessive unfilled gray rings (`MISSING_COLOR`) instead of consuming a loud
+# categorical color slot or triggering whole-panel cohort dimming on hover.
+RECESSIVE_CATEGORIES: dict[str, list[str]] = {
+    "vdpv_lineage_group_status": ["not_applicable"],
 }
 
 # SWITCHOVER: species is derived here because `final/canonical/` ships no species
