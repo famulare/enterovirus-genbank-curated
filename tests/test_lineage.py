@@ -682,7 +682,7 @@ def test_shipped_release_vdpv_lineage_census_and_hygiene(repository_root: Path) 
     ) as handle:
         audit_groups = list(csv.DictReader(handle, delimiter="\t"))
     assert len(audit_groups) == 357
-    assert sum(int(r["carved_record_count"]) for r in audit_groups) == 2744
+    assert sum(int(r["carved_record_count"]) for r in audit_groups) == 2743
     gbr = next(r for r in audit_groups if r["lineage_group_id"] == "PV2-GBR-1995-1")
     assert (gbr["event_first_year"], gbr["event_last_year"]) == ("1995", "2015")
     assert (gbr["represented_first_year"], gbr["represented_last_year"]) == ("1995", "2013")
@@ -743,7 +743,15 @@ def test_shipped_release_vdpv_lineage_census_and_hygiene(repository_root: Path) 
     # single-year/month/day deposits (where interval-bound columns are blank) are all checked.
     documented_cross_year_replicates = {"TECH-PV2-UKR-1999-12209"}
     assert canon_by_acc["KU198435"]["collection_date"] == "2014"
+    assert canon_by_acc["KX162715"]["poliovirus_classification"] == "VDPV"
+    assert canon_by_acc["KX162715"]["vdpv_lineage_group"] == ""
+    assert canon_by_acc["KX162715"]["vdpv_lineage_group_status"] == "unresolved"
+    assert rec_by_acc["KX162715"]["reconciliation_action"] == "unresolved_deposit_anomaly"
     assert rec_by_acc["KX162715"]["specimen_replicate_group"] == ""
+    nga = audit_by_gid["PV2-NGA-2005-8"]
+    assert (nga["event_first_year"], nga["event_last_year"]) == ("2005", "2015")
+    assert (nga["represented_first_year"], nga["represented_last_year"]) == ("2006", "2014")
+    assert "PMID:26086635" in nga["key_evidence_references"]
     assert rec_by_acc["KU763188"]["specimen_replicate_group"] == ""
     assert rec_by_acc["PP348558"]["specimen_replicate_group"] == ""
 

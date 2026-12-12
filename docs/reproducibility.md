@@ -28,7 +28,7 @@ one, and it was unwritten for the wrong reason — its determinant is a record's
 coverage geometry, and read that way it reproduces 2.4.1 on every one of the 24,296 rows both
 tables carry.
 
-Against the baseline's 26 shared columns, 37,093 cells differ across eleven columns, all declared.
+Against the baseline's 26 shared columns, 37,092 cells differ across eleven columns, all declared.
 What is left is not a backlog of unreached values: `specimen_type`'s 6,131 are the `default_stool`
 assumption this pipeline declines to inherit, `sample_origin`'s 14,953 reflect `/host` and origin
 differences, `collection_date`'s 131 reflect `R-DATE-2` 1.1.0's Direct Submission year ceiling,
@@ -36,7 +36,7 @@ differences, `collection_date`'s 131 reflect `R-DATE-2` 1.1.0's Direct Submissio
 `2005` overrides, `OR537386` (`2002-08-02` → `2022`), and `KU198435` (`2015-01` → `2014`),
 `virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass,
 13 capsid-free poliovirus fragments, and 5 records typed here that 2.4.1 left blank), and
-`poliovirus_classification`'s 963 include release 5.5.0 Stage 1 + Stage 2 hygiene exclusions and
+`poliovirus_classification`'s 962 include release 5.5.0 Stage 1 + Stage 2 hygiene exclusions and
 peer-reviewed/phylogenetic promotions alongside declines needing a sequence stage or a paper.
 
 **Reproducible today — `final/source/`.** `evgc parity-source` re-authenticates
@@ -231,9 +231,10 @@ irreducibly ambiguous and belong in a curation queue rather than in a rule.
 Declining honestly is only half the design. `evgc build-metadata` now also writes
 `curation/curation_queue.tsv`, and it is what stops `unresolved_reason` being a note nobody acts on.
 
-**24,735 declined cells collapse into 272 groups** (24,727 across 266 groups through 5.4.0, plus
-8 honestly unresolved non-VP1/<250-nt `vdpv_lineage_group` cells across 6
-`serotype|class|country|year` buckets added in 5.5.0), because records decline for the *same* reason:
+**24,736 declined cells collapse into 273 groups** (24,727 across 266 groups through 5.4.0, plus
+9 honestly unresolved `vdpv_lineage_group` cells — 8 non-VP1/<250-nt fragments plus 1 verified
+GenBank deposit-swap anomaly `KX162715` — across 7 `serotype|class|country|year` buckets added in
+5.5.0), because records decline for the *same* reason:
 every record whose `/isolation_source` is `conjunctival swab` is one decision, not 462. The queue is
 keyed on the input the rule examined and could not decide from, so resolving one group resolves every
 record in it. `queue_id` is derived from that content rather than allocated sequentially, so

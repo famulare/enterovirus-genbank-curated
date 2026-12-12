@@ -183,16 +183,16 @@ EXPECTED_TALLY = {
     # because the capsid-AA serotype branch now reaches the same serotype when the ledger is
     # withheld, and 14 placeholder `confirmed_serotype = unknown` rows on the CAVA patent genomes
     # (`LY501104`-`110`, `LZ216099`-`105`) move to `not_in_force_retired`.
-    # Release 5.5.0 (2026-12-12, Issue #9 Stage 1 + Stage 2): +2,961 active rows under
-    # `vdpv_lineage_curation_2026-12-12` (2,495 `vdpv_lineage_group` reaching both
-    # `vdpv_lineage_group` and `vdpv_lineage_group_status`, 461 classification/construct hygiene &
-    # promotion overrides, and 5 `collection_year_curated` date overrides reaching `collection_date`
+    # Release 5.5.0 (2026-12-12, Issue #9 Stage 1 + Stage 2): +2,960 active rows under
+    # `vdpv_lineage_curation_2026-12-12` (2,494 `vdpv_lineage_group` reaching both
+    # `vdpv_lineage_group` and `vdpv_lineage_group_status`, 460 classification/construct hygiene &
+    # promotion overrides, and 6 `collection_year_curated` date overrides reaching `collection_date`
     # and `collection_date_precision`) and 21 superseded classification rows
     # (`not_in_force_superseded` 23 -> 44). On `AJ783781`, superseding `D-c0a6eeff2847` lets
     # `apply_isolate_linked_inference` reach `Sabin-like` unaided via `AJ783796.1`, so the explicit
     # `Sabin-like` row lands in `applied_unchanged` (+1 -> 616).
-    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14 + 2473,
-    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2968,
+    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14 + 2472,
+    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2966,
     "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86 + 1,
     "applied_exclusion": 173 + 3,
     "not_in_force_retired": 183 + 11 + 2 + 14,

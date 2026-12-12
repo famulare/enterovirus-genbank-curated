@@ -164,7 +164,7 @@ keyword, 1,465 whose organism name, definition line and poliovirus capsid-AA ban
 461 whose classification no sequence or ledger row settles, 8 non-VP1/<250-nt VDPV records whose
 lineage group cannot be attributed safely, and **zero** whose membership is
 unsettled — and every declined cell becomes one row in a curation queue, grouped by the input the
-rule could not decide from, so that 24,735 declined cells reduce to 272 curator questions. The build
+rule could not decide from, so that 24,736 declined cells reduce to 273 curator questions. The build
 cannot read `final/` at all: the undeclared-input guard refuses it, so a rule cannot quietly
 reproduce the answer it is being compared against. And a blank cell is never a claim —
 `audit/projection_provenance.tsv.gz` carries `unresolved_reason` per cell, and
@@ -172,7 +172,7 @@ reproduce the answer it is being compared against. And a blank cell is never a c
 many were declined.
 
 Every curation decision also gets a recorded outcome. `audit/decision_applications.tsv.gz` says what
-became of each of the 7,901 ledger rows — applied and changed something, applied and made no
+became of each of the 7,899 ledger rows — applied and changed something, applied and made no
 difference, filled a cell a rule declined, withdrawn, or reaching no canonical column — and a decision
 with *no* row is a build failure. That is the D2 lesson as an artifact: the failure it prevents is an
 assertion sitting in the ledger for two releases while the pipeline quietly recomputed the value. As
@@ -198,15 +198,18 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
 `scripts/reconcile_vdpv_lineages.py`), both exported as `final/audit/vdpv_lineage_groups.tsv.gz` and
 `final/audit/vdpv_lineage_reconciliation.tsv.gz`.
 
-- **Exhaustive VDPV lineage coverage (Stage 1 + Stage 2)**: **2,744** of **2,752** clean VDPV
-  records assigned across **357** active groups (`2,524` `grouped`, `220` `singleton`; `2,495`
+- **Exhaustive VDPV lineage coverage (Stage 1 + Stage 2)**: **2,743** of **2,752** clean VDPV
+  records assigned across **357** active groups (`2,523` `grouped`, `220` `singleton`; `2,494`
   direct `vdpv_lineage_assignment` ledger rows plus `249` exact-same-isolate non-VP1 siblings
   resolved via `isolate_linked_vdpv_lineage`, and `21,553` out-of-scope `not_applicable` records) —
-  99.71% overall VDPV resolution and 100.00% resolution of all 2,392 VP1-qualified (`>= 250 nt`)
-  VDPV records. Only **8** unlinked non-VP1 / `< 250 nt` fragments stay honestly `unresolved`
-  (**5** `unresolved_non_vp1_3d_recombination_risk`: Nigeria 2012 `KM233675`, `KM235192`, `KM235193`
-  and Greece `EU598488`, `EU715814`; **3** `unresolved_non_vp1_unlinked`: `AF380621`, `AY320423`,
-  `KY079155`), surfaced across 6 buckets in `final/curation/curation_queue.tsv`.
+  99.67% overall VDPV resolution and 99.96% resolution of all 2,392 VP1-qualified (`>= 250 nt`)
+  VDPV records. Only **9** records stay honestly `unresolved`: **8** unlinked non-VP1 / `< 250 nt`
+  fragments (**5** `unresolved_non_vp1_3d_recombination_risk`: Nigeria 2012 `KM233675`, `KM235192`,
+  `KM235193` and Greece `EU598488`, `EU715814`; **3** `unresolved_non_vp1_unlinked`: `AF380621`,
+  `AY320423`, `KY079155`) plus **1** verified GenBank deposit-swap anomaly
+  (`unresolved_deposit_anomaly`: `KX162715`, reported 6,707 bp in Montmayeur 2017 Table 1 but
+  deposited as a 7,422-bp byte-identical copy of `KX162703`), surfaced across 7 buckets in
+  `final/curation/curation_queue.tsv`.
 - **Replicate / clone hygiene (`specimen_replicate_group`)**: 581 records linked across 213
   deterministic replicate/clone groups (`TECH-*`/`REP-*`, `CLONE-*`, and `ISO-*`), with generic
   token exclusion, Pass 1.5 absorption of compatible same-isolate siblings into `TECH-*`/`REP-*`,
@@ -226,17 +229,18 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
   Group audit `represented_first_year`/`represented_last_year` preserve canonical interval bounds
   (`collection_year_earliest`/`collection_year_latest`) and `countries_observed` exposes deposited
   countries alongside epidemiological `countries_spanned`.
-- **Classification & construct hygiene**: **461** curated `manual_override` decisions under
+- **Classification & construct hygiene**: **460** curated `manual_override` decisions under
   `vdpv_lineage_curation_2026-12-12` (explicitly superseding 21 conflicting prior ledger rows):
   41 Stage 1 cross-field hygiene overrides, 140 Stage 2 upstream hygiene exclusions (`81` Gavrilin
   2000 wild PV1 non-VP1 fragments → `wild`, `29` non-VP1/relabeled `Sabin-like`s, `26` untrimmed
   CODEHOP/Sanger primer-end `Sabin-like` artifacts under uniform 30-nt end trim, `2` GenBank
   `UNVERIFIED` `strain Sabin` VP4–VP2 reads `JQ411770`/`71`, `1` Biysk 2010 ungapped-indel artifact
   `KU598889`, and `1` Japanese patent plasmid construct `E00768` → `engineered_or_construct = TRUE`),
-  and 280 peer-reviewed/phylogenetic promotions (`80` Stage 1 nested attachments + `200` records across
+  and 279 peer-reviewed/phylogenetic promotions (`79` Stage 1 nested attachments + `200` records across
   7 official cVDPV/iVDPV groups including `PV2-IUUC-2022`, `PV2-YEM-TAI-1`, `PV2-SUD-RED-1`,
-  `PV1-ISR-2024-1`, `PV2-IRN-2017-1`, `PV1-GBR-2019-1`, and `PV3-GBR-2019-1`). Ledger totals
-  **7,901 rows** (`7,649` active, `210` retired, `42` superseded; `11,811` decision applications).
+  `PV1-ISR-2024-1`, `PV2-IRN-2017-1`, `PV1-GBR-2019-1`, and `PV3-GBR-2019-1`; `KX162715` withheld as
+  `VDPV`/`unresolved` due to its verified 6,707-bp vs 7,422-bp deposit-swap anomaly). Ledger totals
+  **7,899 rows** (`7,647` active, `210` retired, `42` superseded; `11,808` decision applications).
 - **Alignments unchanged & explorer updated**: No new GenBank sequences were pulled and the
   sequence/serotype partitions did not move, so `final/alignments/` was not rebuilt (`evgc
   alignment-verify` passes 239/239 checks). The web explorer (`site/`) adds `vdpv_lineage_group` and

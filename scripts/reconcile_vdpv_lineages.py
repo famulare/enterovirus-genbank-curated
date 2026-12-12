@@ -88,6 +88,7 @@ UNRESOLVED_ACTIONS = frozenset(
     {
         "unresolved_non_vp1_3d_recombination_risk",
         "unresolved_non_vp1_unlinked",
+        "unresolved_deposit_anomaly",
     }
 )
 
@@ -200,7 +201,10 @@ def validate_tree_population(
 
 
 def tree_mrca_stats(
-    leaf_map: dict[str, TreeNode], outgroup: str, accessions: set[str]
+    leaf_map: dict[str, TreeNode],
+    outgroup: str,
+    accessions: set[str],
+    ignored_tips: set[str] | None = None,
 ) -> tuple[int, int, str]:
     """Return `(present_tips, extra_nonmember_tips, support_string)` for a clade."""
     if outgroup not in leaf_map:
@@ -227,7 +231,8 @@ def tree_mrca_stats(
             mrca = ancestors[0][depth]
         else:
             break
-    leaves = [leaf for leaf in mrca.leaves() if leaf != outgroup]
+    ignore = {outgroup} | (ignored_tips or set())
+    leaves = [leaf for leaf in mrca.leaves() if leaf not in ignore]
     extra = sum(1 for leaf in leaves if leaf not in accessions)
     return (len(present), extra, mrca.name if mrca.name else "NONE")
 
@@ -793,6 +798,7 @@ def verify_reconciliation(
         )
 
     members_by_group: dict[str, set[str]] = defaultdict(set)
+    deposit_anomaly_accs: set[str] = set()
     for row in rec_rows:
         gid = row["vdpv_lineage_group"]
         if gid:
@@ -803,7 +809,10 @@ def verify_reconciliation(
                     f"{row['accession']}: blank group must have status 'unresolved', "
                     f"got {row['vdpv_lineage_group_status']!r}"
                 )
-            if vp1_nt[row["accession"]] >= MIN_VP1_NT:
+            if (
+                vp1_nt[row["accession"]] >= MIN_VP1_NT
+                and row["reconciliation_action"] != "unresolved_deposit_anomaly"
+            ):
                 mismatches.append(
                     f"{row['accession']}: unresolved row has {vp1_nt[row['accession']]} VP1 nt"
                 )
@@ -812,6 +821,8 @@ def verify_reconciliation(
                     f"{row['accession']}: unresolved row has invalid action "
                     f"{row['reconciliation_action']!r}"
                 )
+            if row["reconciliation_action"] == "unresolved_deposit_anomaly":
+                deposit_anomaly_accs.add(row["accession"])
 
     for row in rec_rows:
         gid = row["vdpv_lineage_group"]
@@ -833,10 +844,18 @@ def verify_reconciliation(
         vp1_mems = {a for a in mems if vp1_nt[a] >= MIN_VP1_NT}
         p1_mems = {a for a in mems if p1_nt[a] >= MIN_P1_NT}
 
-        prim_n, prim_ex, prim_sup = tree_mrca_stats(trees[(st, "primary")], og, vp1_mems)
-        mask_n, mask_ex, mask_sup = tree_mrca_stats(trees[(st, "masked")], og, vp1_mems)
-        pos3_n, pos3_ex, pos3_sup = tree_mrca_stats(trees[(st, "pos3")], og, vp1_mems)
-        p1_n, p1_ex, p1_sup = tree_mrca_stats(trees[(st, "p1")], og, p1_mems)
+        prim_n, prim_ex, prim_sup = tree_mrca_stats(
+            trees[(st, "primary")], og, vp1_mems, ignored_tips=deposit_anomaly_accs
+        )
+        mask_n, mask_ex, mask_sup = tree_mrca_stats(
+            trees[(st, "masked")], og, vp1_mems, ignored_tips=deposit_anomaly_accs
+        )
+        pos3_n, pos3_ex, pos3_sup = tree_mrca_stats(
+            trees[(st, "pos3")], og, vp1_mems, ignored_tips=deposit_anomaly_accs
+        )
+        p1_n, p1_ex, p1_sup = tree_mrca_stats(
+            trees[(st, "p1")], og, p1_mems, ignored_tips=deposit_anomaly_accs
+        )
         assert (prim_n, mask_n, pos3_n, p1_n) == (
             len(vp1_mems),
             len(vp1_mems),

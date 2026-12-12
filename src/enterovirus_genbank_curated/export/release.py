@@ -12,7 +12,8 @@ across all non-engineered poliovirus VDPV records (`vdpv_lineage_group` and
 `vdpv_lineage_group_status`, appended as columns 27-28 of the canonical table under `R-LINEAGE-1`
 and `R-LINEAGE-STATUS-1`), backed by schema-validated `registry/vdpv_lineage_groups.tsv` (357
 active groups) and `registry/vdpv_lineage_reconciliation.tsv` (2,752 reconciled Stage 1 + Stage 2
-VDPV records: 2,524 grouped, 220 singleton, and 8 honestly unresolved non-VP1/<250-nt fragments),
+VDPV records: 2,523 grouped, 220 singleton, and 9 honestly unresolved — 8 non-VP1/<250-nt fragments
+plus 1 verified deposit-swap anomaly `KX162715`),
 plus their exported `audit/vdpv_lineage_groups.tsv.gz` and
 `audit/vdpv_lineage_reconciliation.tsv.gz` views. It also lands `R-DATE-2` /
 `R-DATE-PRECISION-2` 1.1.0 (enforcing GenBank `Direct Submission` year ceilings, `city_case_year`,

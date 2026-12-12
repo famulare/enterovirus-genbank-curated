@@ -172,6 +172,7 @@ Q-9cb3d580fd33	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_
 Q-9cb4edfd9c6f	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Enterovirus J112	10	JX537976.1 JX537977.1 JX537978.1	decision
 Q-9cee5fa2f776	virus_type	virus_type	R-TYPE-2	organism_name_states_no_type	Human poliovirus 40/ROU/2008	1	FR715549.1	decision
 Q-9d9a67e96bdd	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	rahat treatment plant	11	KJ013420.1 KJ013421.1 KJ013425.1	decision
+Q-9dba18430f16	vdpv_lineage_group	vdpv_lineage_group	R-LINEAGE-1	vdpv_lineage_not_attributed	PV2|VDPV|Nigeria|2015	1	KX162715.1	decision
 Q-9e7e807c1118	specimen_type	specimen_type	R-SPECIMEN-2	no_specimen_keyword_in_isolation_source	AFP case	212	AB207263.1 AB207264.1 AB207265.1	rule_parameter
 Q-9ee0ef245665	sample_origin	origin_class	R-ORIGIN-2	no_host_or_specimen_evidence	horashim tretment plant	2	KJ013459.1 KJ013460.1	decision
 Q-9f0a1088a730	poliovirus_classification	poliovirus_classification	R-CLASS-2	no_serotype_in_organism_name_to_choose_a_reference	unidentified poliovirus	7	A03999.1 A13892.1 A16105.1	decision

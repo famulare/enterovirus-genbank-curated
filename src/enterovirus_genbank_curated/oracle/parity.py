@@ -245,7 +245,7 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
         # curator ruling reached `engineered_or_construct` and never `poliovirus_classification`.
         # 5.1.0 restores it from the ledger, so the transition is gone rather than declared.
         ('VDPV', 'iVDPV'): 69,
-        ('VDPV', 'cVDPV'): 230,
+        ('VDPV', 'cVDPV'): 229,
         ('Sabin-like', 'VDPV'): 2,
         ('cVDPV', 'cVDPV-n'): 5,
         ('engineered/lab', ''): 5,
@@ -273,7 +273,7 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
         # 0 -> 81; 58 `Sabin-like` demotions -> `('VDPV', 'Sabin-like')` 1 -> 55 and
         # `('Sabin-like', 'VDPV')` 6 -> 2; 1 patent construct `E00768` -> `engineered_or_construct`
         # `('TRUE', 'FALSE')` 501 -> 500) + 280 peer-reviewed/phylogenetic promotions
-        # (`('VDPV', 'cVDPV')` 13 -> 230 [+217]; `('VDPV', 'iVDPV')` 6 -> 69 [+63]).
+        # (`('VDPV', 'cVDPV')` 13 -> 229 [+216]; `('VDPV', 'iVDPV')` 6 -> 69 [+63]).
         ('cVDPV', 'Sabin-like'): 20,
         ('iVDPV', 'Sabin-like'): 1,
         ('wild', 'VDPV'): 2,
@@ -779,19 +779,21 @@ UNRESOLVED_TYPE_ROWS = 1465
 # fell by 10 in 5.1.0 does not fall by two more here.
 UNRESOLVED_CLASSIFICATION_ROWS = 461
 # `vdpv_lineage_group` rows `R-LINEAGE-1` declines (release 5.5.0, exhaustive Stage 1 + Stage 2):
-# 8 honestly unresolved non-VP1 / <250-nt VDPV fragments (5 3D-recombination-risk: Nigeria 2012
-# `KM233675`, `KM235192`, `KM235193` + Greece `EU598488`, `EU715814`; 3 unlinked non-VP1/<250-nt:
-# `AF380621`, `AY320423`, `KY079155`).
-UNRESOLVED_LINEAGE_ROWS = 8
+# 9 honestly unresolved VDPVs — 8 non-VP1 / <250-nt fragments (5 3D-recombination-risk: Nigeria
+# 2012 `KM233675`, `KM235192`, `KM235193` + Greece `EU598488`, `EU715814`; 3 unlinked non-VP1:
+# `AF380621`, `AY320423`, `KY079155`) plus 1 verified GenBank deposit-swap anomaly (`KX162715`,
+# reported 6,707 bp in Montmayeur 2017 Table 1 but deposited as a 7,422-bp byte-identical copy
+# of `KX162703` `NIE0611531`).
+UNRESOLVED_LINEAGE_ROWS = 9
 # `vdpv_lineage_group_status` is total over the carve (`grouped`, `singleton`, `unresolved`,
 # `not_applicable`), so it declines on zero rows — kept as a named zero so any future decline fails.
 UNRESOLVED_LINEAGE_STATUS_ROWS = 0
 
-# Pinned per-status census for release 5.5.0 (2,524 + 220 + 8 + 21,553 = 24,305).
+# Pinned per-status census for release 5.5.0 (2,523 + 220 + 9 + 21,553 = 24,305).
 EXPECTED_LINEAGE_STATUS_COUNTS = {
-    "grouped": 2524,
+    "grouped": 2523,
     "singleton": 220,
-    "unresolved": 8,
+    "unresolved": 9,
     "not_applicable": 21553,
 }
 

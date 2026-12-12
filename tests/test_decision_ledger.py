@@ -411,18 +411,19 @@ CAVA_UNKNOWN_SEROTYPE_EXPECTED = {
 
 # Release 5.5.0 (2026-12-12, Issue #9): Exhaustive Stage 1 + Stage 2 VDPV lineage curation,
 # classification/construct hygiene, and date overrides under one dedicated `source_artifact`:
-#   2,495  direct active `vdpv_lineage_assignment` rows (1,814 Stage 1 + 681 Stage 2; the
-#          remaining 249 same-isolate non-VP1 siblings resolve via `isolate_linked_vdpv_lineage`)
-#     461  active `manual_override` hygiene/promotion rows (Stage 1: 41 classification overrides,
+#   2,494  direct active `vdpv_lineage_assignment` rows (1,814 Stage 1 + 680 Stage 2; the
+#          remaining 249 same-isolate non-VP1 siblings resolve via `isolate_linked_vdpv_lineage`,
+#          and `KX162715` stays unresolved due to its verified 6,707-bp vs 7,422-bp deposit swap)
+#     460  active `manual_override` hygiene/promotion rows (Stage 1: 41 classification overrides,
 #          superseding 21 conflicting prior rows; Stage 2: 140 hygiene exclusions [81 wild,
-#          58 Sabin-like, 1 patent plasmid construct `E00768`] + 280 peer-reviewed/phylogenetic
-#          promotions [217 cVDPV, 63 iVDPV])
+#          58 Sabin-like, 1 patent plasmid construct `E00768`] + 279 peer-reviewed/phylogenetic
+#          promotions [216 cVDPV, 63 iVDPV])
 #       6  active `date_override` (`collection_year_curated`) rows (4 Amish community contacts
 #          `EF682343`/`44`/`45`/`55` -> `2005`; Israel IUUC-2022 typo `OR537386` -> `2022`;
 #          Brazil seawater aVDPV2 typo `KU198435` -> `2014`)
 VDPV_LINEAGE_CURATION_SOURCE = "vdpv_lineage_curation_2026-12-12"
-VDPV_LINEAGE_ASSIGNMENT_ROWS = 1814 + 681
-VDPV_LINEAGE_HYGIENE_ROWS = 41 + 140 + 280
+VDPV_LINEAGE_ASSIGNMENT_ROWS = 1814 + 680
+VDPV_LINEAGE_HYGIENE_ROWS = 41 + 140 + 279
 VDPV_LINEAGE_DATE_OVERRIDE_ROWS = 4 + 2
 EXPECTED_VDPV_LINEAGE_CURATION_ROWS = (
     VDPV_LINEAGE_ASSIGNMENT_ROWS + VDPV_LINEAGE_HYGIENE_ROWS + VDPV_LINEAGE_DATE_OVERRIDE_ROWS

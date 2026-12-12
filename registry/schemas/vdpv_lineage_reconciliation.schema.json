@@ -134,7 +134,8 @@
         "singleton_vp1",
         "literature_only_non_vp1",
         "unresolved_non_vp1_3d_recombination_risk",
-        "unresolved_non_vp1_unlinked"
+        "unresolved_non_vp1_unlinked",
+        "unresolved_deposit_anomaly"
       ],
       "description": "Outcome of 4-tree phylogenetic and epidemiological reconciliation."
     },

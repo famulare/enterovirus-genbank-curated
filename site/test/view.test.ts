@@ -454,7 +454,7 @@ test("VDPV lineage group and status traits are declared, selection-tallied, and 
   assert.ok(groupTrait, "vdpv_lineage_group trait present");
   assert.ok(statusTrait, "vdpv_lineage_group_status trait present");
   assert.equal(groupTrait.n_distinct, 357);
-  assert.equal(groupTrait.n_present, 2744);
+  assert.equal(groupTrait.n_present, 2743);
   assert.deepEqual(statusTrait.order, ["grouped", "singleton", "unresolved"]);
   assert.deepEqual(statusTrait.recessive, ["not_applicable"]);
 
@@ -462,10 +462,10 @@ test("VDPV lineage group and status traits are declared, selection-tallied, and 
   assert.ok(allSel?.category_counts.vdpv_lineage_group, "selection-level lineage counts emitted");
   assert.equal(Object.keys(allSel.category_counts.vdpv_lineage_group).length, 357);
   assert.deepEqual(allSel.category_counts.vdpv_lineage_group_status, {
-    grouped: 2524,
+    grouped: 2523,
     not_applicable: 21553,
     singleton: 220,
-    unresolved: 8,
+    unresolved: 9,
   });
 
   for (const color of ["vdpv_lineage_group", "vdpv_lineage_group_status"]) {
