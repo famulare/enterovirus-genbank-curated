@@ -132,8 +132,8 @@ from enterovirus_genbank_curated.derive.partition import (
 # `EXPECTED_QUEUE_GROUPS` from 268 to 266 (virus_type 48 -> 46).
 # 24,736, 2026-12-12 (release 5.5.0, `R-LINEAGE-1`, exhaustive Stage 1 + Stage 2): +9 honestly
 # unresolved `vdpv_lineage_group` work items (3 Nigeria 2012 3D-only + 5 Stage 2 non-VP1/<250-nt
-# fragments + 1 verified GenBank deposit-swap anomaly `KX162715`), grouped into 7 actionable
-# `serotype|class|country|year` buckets (`EXPECTED_QUEUE_GROUPS` 266 -> 273).
+# fragments + 1 verified deposit discrepancy, suspected duplicate upload `KX162715`), grouped into
+# 7 actionable `serotype|class|country|year` buckets (`EXPECTED_QUEUE_GROUPS` 266 -> 273).
 EXPECTED_QUEUE_WORK_ITEMS = (
     28244 - 3 - 28 - 60 - 708 - 191 - 211 + 31 + 125 - 1334 - 427 - 80 - 17 - 101 - 171 - 1 - 3
     - 4 - 10 - 324 + 9

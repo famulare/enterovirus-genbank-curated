@@ -233,7 +233,7 @@ Declining honestly is only half the design. `evgc build-metadata` now also write
 
 **24,736 declined cells collapse into 273 groups** (24,727 across 266 groups through 5.4.0, plus
 9 honestly unresolved `vdpv_lineage_group` cells — 8 non-VP1/<250-nt fragments plus 1 verified
-GenBank deposit-swap anomaly `KX162715` — across 7 `serotype|class|country|year` buckets added in
+deposit discrepancy, suspected duplicate upload `KX162715` — across 7 `serotype|class|country|year` buckets added in
 5.5.0), because records decline for the *same* reason:
 every record whose `/isolation_source` is `conjunctival swab` is one decision, not 462. The queue is
 keyed on the input the rule examined and could not decide from, so resolving one group resolves every

@@ -206,7 +206,7 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
   VDPV records. Only **9** records stay honestly `unresolved`: **8** unlinked non-VP1 / `< 250 nt`
   fragments (**5** `unresolved_non_vp1_3d_recombination_risk`: Nigeria 2012 `KM233675`, `KM235192`,
   `KM235193` and Greece `EU598488`, `EU715814`; **3** `unresolved_non_vp1_unlinked`: `AF380621`,
-  `AY320423`, `KY079155`) plus **1** verified GenBank deposit-swap anomaly
+  `AY320423`, `KY079155`) plus **1** verified deposit discrepancy, suspected duplicate upload
   (`unresolved_deposit_anomaly`: `KX162715`, reported 6,707 bp in Montmayeur 2017 Table 1 but
   deposited as a 7,422-bp byte-identical copy of `KX162703`), surfaced across 7 buckets in
   `final/curation/curation_queue.tsv`.
@@ -239,7 +239,8 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
   and 279 peer-reviewed/phylogenetic promotions (`79` Stage 1 nested attachments + `200` records across
   7 official cVDPV/iVDPV groups including `PV2-IUUC-2022`, `PV2-YEM-TAI-1`, `PV2-SUD-RED-1`,
   `PV1-ISR-2024-1`, `PV2-IRN-2017-1`, `PV1-GBR-2019-1`, and `PV3-GBR-2019-1`; `KX162715` withheld as
-  `VDPV`/`unresolved` due to its verified 6,707-bp vs 7,422-bp deposit-swap anomaly). Ledger totals
+  `VDPV`/`unresolved` due to its verified 6,707-bp vs 7,422-bp deposit discrepancy, suspected
+  duplicate upload). Ledger totals
   **7,899 rows** (`7,647` active, `210` retired, `42` superseded; `11,808` decision applications).
 - **Alignments unchanged & explorer updated**: No new GenBank sequences were pulled and the
   sequence/serotype partitions did not move, so `final/alignments/` was not rebuilt (`evgc
