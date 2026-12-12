@@ -161,9 +161,13 @@ CARRIED_SHA256 = {
 # `final/dictionaries/` files now have a producer, so they moved from "bytes inherited from 2.4.1"
 # to "written by this build". `EXPECTED_FINAL_FILES` does not move, because no file appeared or
 # disappeared — only which side of the line it sits on.
-EXPECTED_FINAL_FILES = 69
-EXPECTED_MANIFEST_ROWS = 13 + 4 + 1 + 1
-EXPECTED_FILE_BYTES_ROWS = 12 + 4 + 1 + 1
+# Release 5.5.0 (2026-12-12) adds two new build-produced audit tables
+# (`audit/vdpv_lineage_groups.tsv.gz` and `audit/vdpv_lineage_reconciliation.tsv.gz`), increasing
+# both `EXPECTED_FINAL_FILES` and the manifest row counts by 2 while `CARRIED_FINAL_FILES` stays
+# fixed at 50.
+EXPECTED_FINAL_FILES = 69 + 2
+EXPECTED_MANIFEST_ROWS = 13 + 4 + 1 + 1 + 2
+EXPECTED_FILE_BYTES_ROWS = 12 + 4 + 1 + 1 + 2
 
 
 def sha256(path: Path) -> str:

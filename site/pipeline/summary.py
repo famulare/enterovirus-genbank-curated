@@ -52,9 +52,11 @@ def _trait_catalog(records: list[dict]) -> list[dict]:
         if trait.get("note"):
             entry["note"] = trait["note"]
         # A declared order overrides frequency ranking, so a rare-but-meaningful
-        # category keeps its own hue instead of being folded into Other.
+        # category keeps its own hue instead of being folded into overflow.
         if trait["id"] in contract.CATEGORY_ORDER:
             entry["order"] = contract.CATEGORY_ORDER[trait["id"]]
+        if trait["id"] in contract.RECESSIVE_CATEGORIES:
+            entry["recessive"] = contract.RECESSIVE_CATEGORIES[trait["id"]]
         # Selection- and panel-scoped traits have no global value to count.
         if entry["scope"] != contract.TRAIT_SCOPE_RECORD:
             out.append(entry)
@@ -136,6 +138,31 @@ def build_selections(records: list[dict], by_accession: dict) -> tuple[list[dict
             if accession in by_accession
         )
 
+        # Selection-level discrete category counts computed over ALL aligned canonical records
+        # in this selection (before any chapter's 2,500-tip tree cap or single-region filter),
+        # so top-7 slot assignment and hover selection totals stay identical across all six views.
+        aligned_records = [
+            by_accession[accession]
+            for accession in aligned_accessions
+            if accession in by_accession
+        ]
+        category_counts: dict[str, dict[str, int]] = {}
+        for trait in contract.TRAITS:
+            if trait["kind"] != "discrete":
+                continue
+            tid = trait["id"]
+            if tid == "type_concordance":
+                category_counts[tid] = dict(sorted(concordance.items()))
+                continue
+            if trait.get("scope", contract.TRAIT_SCOPE_RECORD) != contract.TRAIT_SCOPE_RECORD:
+                continue
+            tally = Counter(
+                str(record.get(tid, "") or "")
+                for record in aligned_records
+                if str(record.get(tid, "") or "")
+            )
+            category_counts[tid] = dict(sorted(tally.items()))
+
         out.append(
             {
                 "id": selection["id"],
@@ -150,6 +177,7 @@ def build_selections(records: list[dict], by_accession: dict) -> tuple[list[dict
                 "n_unaligned": len(canonical_accessions - aligned_accessions),
                 "n_discordant": concordance.get(contract.DISCORDANT, 0),
                 "regions": regions,
+                "category_counts": category_counts,
             }
         )
     return out, notes

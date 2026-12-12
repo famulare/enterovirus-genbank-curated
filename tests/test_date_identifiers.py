@@ -52,18 +52,22 @@ PARAMETERS = {
     "minimum_inferred_year": "1930",
     "maximum_inferred_year": "2026",
     "two_digit_year_pivot": "50",
+    "enforce_submission_year_ceiling": "true",
 }
 
-# What the identifier branch recovered, by convention, over the shipped release. Sums to 1,761.
+# What the identifier branch recovered, by convention, over the shipped release 5.5.0
+# (`R-DATE-2` 1.1.0: Direct Submission ceiling, `city_case_year`, `MM/DD` & `[GOS]##-##` guards,
+# and `/note` exclusion on `country_year_case`). Sums to 1,673.
 CORPUS_COUNTS = {
     "case_country_year": 427,
-    "geo_loc_slash_or_dash_year": 275,
     "country_year_optional_case": 207,
     "gpei_epid_country_admin_year_case": 205,
-    "country_year_case": 189,
+    "geo_loc_slash_or_dash_year": 174,
+    "country_year_case": 169,
     "country_year_environment_version": 139,
     "country_admin_slash_year": 119,
     "explicit_id_year": 71,
+    "city_case_year": 32,
     "india_sewer_paper_context": 31,
     "india_state_admin2_year_case": 29,
     "pmol_year_sample": 26,
@@ -73,7 +77,7 @@ CORPUS_COUNTS = {
     "pv_lab_country_year": 6,
     "country_lab_slash_year": 1,
 }
-RECOVERED_ROWS = 1761
+RECOVERED_ROWS = 1672
 
 # Ported, unit-tested here, and matched by nothing in this corpus. Not dead code: see the module
 # docstring. `SUPPRESSED_CONVENTION` is absent for a different reason — it fires and refuses.
@@ -97,6 +101,7 @@ def view(
     qualifiers: dict[str, str] | None = None,
     date: str = "",
     decisions: dict[str, str] | None = None,
+    submission_year: int | None = None,
 ) -> RecordView:
     held = dict(qualifiers or {})
     for name, value in (
@@ -113,12 +118,18 @@ def view(
         record={"definition": definition, "organism_name": "Poliovirus 1"},
         qualifiers=held,
         decisions=decisions if decisions is not None else {"is_poliovirus": "TRUE"},
+        submission_year=submission_year,
     )
 
 
-def year_of(**kwargs: object) -> tuple[str, str]:
+def year_of(*, submission_year: int | None = None, **kwargs: object) -> tuple[str, str]:
     """`(year, convention)` for one constructed record."""
-    found, convention, _token = identifier_year(view(**kwargs), pivot=PIVOT, **WINDOW)  # type: ignore[arg-type]
+    found, convention, _token = identifier_year(
+        view(submission_year=submission_year, **kwargs),  # type: ignore[arg-type]
+        pivot=PIVOT,
+        submission_year=submission_year,
+        **WINDOW,
+    )
     return found, convention
 
 
@@ -171,6 +182,7 @@ def test_the_qualifiers_are_part_of_the_text_and_not_decoration() -> None:
         ),
         ("country_year_case", "2008", {"isolate": "PAK08123"}),
         ("embedded_country_four_digit_year", "2008", {"isolate": "XPAK2008"}),
+        ("city_case_year", "1998", {"isolate": "Sirnak/53/98", "geography": "Turkey"}),
         ("geo_loc_slash_or_dash_year", "1998", {"isolate": "OF2-98", "geography": "South Africa"}),
     ],
 )
@@ -182,7 +194,7 @@ def test_each_convention_reads_its_own_year(
 
 def test_every_convention_is_covered_by_a_test_in_this_file() -> None:
     """The check that stops a convention being added with no test, which is how a cascade rots."""
-    declared = {label for label, _pattern, _guard, _read in CONVENTIONS}
+    declared = {label for label, _pattern, _guard, _read, _scope in CONVENTIONS}
     exercised = set(CORPUS_COUNTS) | DORMANT_CONVENTIONS | {SUPPRESSED_CONVENTION}
     assert declared == exercised - {"explicit_id_year"}, (
         "a convention exists that neither the corpus counts, the dormant list nor the suppressor "
@@ -249,17 +261,137 @@ def test_the_albania_convention_needs_the_country_named_in_the_text() -> None:
 
 
 def test_the_ceiling_refuses_a_specimen_number_read_as_a_future_year() -> None:
-    """`AJ783720`/`733`/`804`/`852`, isolate `OF2 05/28`, where `05/28` is a specimen number.
-
-    Without the ceiling all four are dated 2028. With it the convention is treated as not having
-    matched, the cascade continues, nothing else matches, and the record stays dateless — which is
-    what 2.4.1 ships.
-    """
+    """Global plausibility ceiling and `MM/DD` bare-slash guard (`R-DATE-2` 1.1.0)."""
     assert year_of(isolate="OF2 05/28", geography="South Africa: Gauteng") == ("", "")
-    assert year_of(isolate="OF2 05/26", geography="South Africa: Gauteng") == (
+    # Bare `MM/DD` specimen codes are rejected even when `<= 2026`.
+    assert year_of(isolate="OF2 05/26", geography="South Africa: Gauteng") == ("", "")
+    assert year_of(isolate="OF2 07/02", geography="South Africa: Gauteng") == ("", "")
+    # Non-`MM/DD` alphanumeric tokens still honor the plausibility window.
+    assert year_of(isolate="OF2-28", geography="South Africa: Gauteng") == ("", "")
+    assert year_of(isolate="OF2-26", geography="South Africa: Gauteng") == (
         "2026",
         "geo_loc_slash_or_dash_year",
     )
+
+
+def test_r_date_2_1_1_0_submission_ceiling_and_gate0_counterexamples() -> None:
+    """Regression suite for all `R-DATE-2` 1.1.0 guards and Gate 0 counterexamples."""
+    # 1. Submission-year ceiling blocks Amish `USA10774` (2010) submitted in 2007.
+    amish = view(strain="USA10774", submission_year=2007)
+    assert collection_date(PARAMETERS, amish).value == ""
+    assert collection_date_precision(PARAMETERS, amish).value == "NA"
+
+    # 2. Gate 0 counterexample A: `SUPPRESSED_CONVENTION` stays independent of `submission_year`.
+    assert year_of(
+        strain="Cambodia-02",
+        geography="Cambodia",
+        qualifiers={"db_xref": "taxon:123419"},
+        submission_year=2010,
+    ) == ("", SUPPRESSED_CONVENTION)
+
+    # 3. Gate 0 counterexample B: `explicit_designation_year` checks uniqueness BEFORE ceiling,
+    #    so `PV1/Sabin/1954-2001` submitted in 1999 is rejected as an interval, never `1954`.
+    interval = view(strain="PV1/Sabin/1954-2001", submission_year=1999)
+    assert explicit_designation_year(interval, submission_year=1999, **WINDOW) == ""
+    assert collection_date(PARAMETERS, interval).value == ""
+
+    # 4. Gate 0 counterexample C: a rejected `city_case_year` (`Ankara/52/24` under ceiling 2003)
+    #    must never fall through to `geo_loc_slash_or_dash_year` as case-number year `1952`.
+    assert year_of(isolate="Ankara/52/24", geography="Turkey", submission_year=2003) == ("", "")
+    # Valid multi-part tokens that are not `city_case_year` remain unaffected.
+    assert year_of(isolate="Mindanao-01-1", geography="Philippines", submission_year=2004) == (
+        "2001",
+        "geo_loc_slash_or_dash_year",
+    )
+    assert year_of(isolate="PMOL/05/0781", geography="Madagascar", submission_year=2007) == (
+        "2005",
+        "geo_loc_slash_or_dash_year",
+    )
+
+    # 5. Japan `[GOS]##-##` lab codes are rejected even when `<= submission_year`.
+    assert year_of(isolate="O18-01", geography="Japan", submission_year=2001) == ("", "")
+    assert year_of(isolate="G05-01", geography="Japan", submission_year=2001) == ("", "")
+
+    # 6. `country_year_case` reads only header fields (never `/note` parental-strain prose).
+    assert year_of(
+        isolate="10805IRA.1",
+        qualifiers={"note": "derived from parent IRA10805"},
+        submission_year=2012,
+    ) == ("", "")
+    assert year_of(isolate="PAK08123", submission_year=2010) == ("2008", "country_year_case")
+
+    # 7. Hyphen-chained / consecutive numeric range tails (`SVK1491-7879-80` = samples 7879-7880,
+    #    not year 1980) are rejected by `geo_loc_slash_or_dash_year`, while standalone `case-YY`
+    #    tokens (`5380-93`, `0255-06`) continue to parse cleanly.
+    assert year_of(isolate="SVK1491-7879-80", geography="Slovakia", submission_year=2012) == (
+        "",
+        "",
+    )
+    assert year_of(isolate="7879-80", geography="Slovakia", submission_year=2012) == ("", "")
+    assert year_of(isolate="5380-93", geography="Philippines", submission_year=2004) == (
+        "1993",
+        "geo_loc_slash_or_dash_year",
+    )
+    assert year_of(isolate="0255-06", geography="Tunisia", submission_year=2006) == (
+        "2006",
+        "geo_loc_slash_or_dash_year",
+    )
+
+
+def test_build_record_views_extracts_earliest_direct_submission_year_only() -> None:
+    """`submission_year` reads the earliest GenBank `Direct Submission` line, never LOCUS date."""
+    from enterovirus_genbank_curated.derive.apply import build_record_views
+
+    tables = {
+        "records": [
+            {
+                "version": "AA000001.1",
+                "accession": "AA000001",
+                "sequence_sha256": "s1",
+                "record_date": "15-JAN-2020",
+            },
+            {
+                "version": "AA000002.1",
+                "accession": "AA000002",
+                "sequence_sha256": "s2",
+                "record_date": "10-FEB-2005",
+            },
+        ],
+        "features": [],
+        "feature_qualifiers": [],
+        "feature_location_parts": [],
+        "references": [
+            # Non-submission reference carrying a Submitted string must be ignored
+            {
+                "record_id": "AA000001.1",
+                "title": "Epidemiology of poliovirus",
+                "journal_raw": "Submitted (01-JAN-1999) Journal of Virology",
+            },
+            # Two Direct Submissions: earliest (2004) must win over later (2009)
+            {
+                "record_id": "AA000001.1",
+                "title": "Direct Submission",
+                "journal_raw": "Submitted (12-NOV-2009) CDC, Atlanta, GA, USA",
+            },
+            {
+                "record_id": "AA000001.1",
+                "title": "Direct Submission",
+                "journal_raw": "Submitted (03-MAY-2004) CDC, Atlanta, GA, USA",
+            },
+            # Record 2 has only a published paper reference + LOCUS record_date: must stay None
+            {
+                "record_id": "AA000002.1",
+                "title": "Published only",
+                "journal_raw": "Virology 300 (1), 1-10 (2002)",
+            },
+        ],
+    }
+    views = {
+        v.version: v
+        for v in build_record_views(tables, frozenset({"AA000001.1", "AA000002.1"}))
+    }
+    assert views["AA000001.1"].submission_year == 2004
+    assert views["AA000002.1"].submission_year is None
 
 
 def test_the_floor_refuses_a_serial_number_read_as_a_mediaeval_year() -> None:

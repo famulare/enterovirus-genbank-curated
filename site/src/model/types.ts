@@ -42,6 +42,9 @@ export interface Selection {
   n_unaligned: number;
   n_discordant: number;
   regions: Record<string, RegionPopulation>;
+  /** Selection-level counts per raw value for each discrete trait, computed over all
+   *  aligned canonical records before any chapter's tip cap or region filter. */
+  category_counts: Record<string, Record<string, number>>;
 }
 
 export interface Region {
@@ -70,6 +73,8 @@ export interface Trait {
   n_distinct?: number;
   /** Declared category order, where frequency ranking would be wrong. */
   order?: string[];
+  /** Declared out-of-scope values rendered recessive/unfilled instead of taking a color slot. */
+  recessive?: string[];
 }
 
 export interface Finding {

@@ -47,8 +47,56 @@ from typing import Any
 DECISIONS_SCHEMA_PATH = "registry/schemas/decisions.schema.json"
 DECISIONS_LEDGER_PATH = "registry/decisions.tsv"
 RULES_SCHEMA_PATH = "registry/schemas/rules.schema.json"
+LINEAGE_GROUPS_SCHEMA_PATH = "registry/schemas/vdpv_lineage_groups.schema.json"
+LINEAGE_GROUPS_PATH = "registry/vdpv_lineage_groups.tsv"
+LINEAGE_RECONCILIATION_SCHEMA_PATH = "registry/schemas/vdpv_lineage_reconciliation.schema.json"
+LINEAGE_RECONCILIATION_PATH = "registry/vdpv_lineage_reconciliation.tsv"
 BASELINE_RELEASE = "2.4.1"
 PARITY_SPEC_PATH = f"releases/{BASELINE_RELEASE}/parity.json"
+
+LINEAGE_GROUPS_SCHEMA_TITLE = "VDPV lineage group catalog record"
+LINEAGE_RECONCILIATION_SCHEMA_TITLE = "VDPV lineage phylogenetic reconciliation record"
+
+LINEAGE_GROUPS_COLUMNS = (
+    "lineage_group_id",
+    "serotype",
+    "status",
+    "superseded_by",
+    "event_type",
+    "gpln_emergence_group",
+    "primary_country",
+    "countries_spanned",
+    "event_first_year",
+    "event_last_year",
+    "display_label",
+    "key_evidence_references",
+    "phylogenetic_basis",
+    "notes",
+)
+
+LINEAGE_RECONCILIATION_COLUMNS = (
+    "accession",
+    "version",
+    "serotype",
+    "poliovirus_classification",
+    "vdpv_lineage_group",
+    "vdpv_lineage_group_status",
+    "vp1_unambiguous_nt",
+    "p1_unambiguous_nt",
+    "primary_tree_extra_tips",
+    "primary_tree_support",
+    "masked_tree_extra_tips",
+    "masked_tree_support",
+    "pos3_tree_extra_tips",
+    "pos3_tree_support",
+    "p1_tree_n",
+    "p1_tree_extra_tips",
+    "p1_tree_support",
+    "exact_vp1_cluster_id",
+    "specimen_replicate_group",
+    "reconciliation_action",
+    "notes",
+)
 
 DECISION_COLUMNS = (
     "decision_id",
@@ -67,11 +115,10 @@ DECISION_COLUMNS = (
     "notes",
 )
 
-# Shipped column order of `final/canonical/sequence_metadata.tsv.gz`. Declared here rather than
-# read from the release, so a column appearing or moving upstream is a code change. It lives with
-# the other declared schemas rather than in `derive/metadata.py` because both the transport and the
-# rule catalog need it, and routing it through the transport made `registry` and `derive` circular.
-CANONICAL_COLUMNS = (
+# Shipped 2.4.1 26-column prefix, preserved so `oracle/parity.py` compares the shared columns
+# against the immutable 2.4.1 baseline while the current release appends additive columns at the
+# suffix (`vdpv_lineage_group`, `vdpv_lineage_group_status` since release 5.5.0).
+BASELINE_CANONICAL_COLUMNS = (
     "accession",
     "version",
     "sequence_sha256",
@@ -98,6 +145,16 @@ CANONICAL_COLUMNS = (
     "locality",
     "engineered_or_construct",
     "biosample_accession",
+)
+
+# Current canonical column order of `canonical/sequence_metadata.tsv.gz`. Declared here rather than
+# read from the release, so a column appearing or moving upstream is a code change. It lives with
+# the other declared schemas rather than in `derive/metadata.py` because both the transport and the
+# rule catalog need it, and routing it through the transport made `registry` and `derive` circular.
+CANONICAL_COLUMNS = (
+    *BASELINE_CANONICAL_COLUMNS,
+    "vdpv_lineage_group",
+    "vdpv_lineage_group_status",
 )
 
 LEDGER_SORT_COLUMNS = ("decision_type", "subject_key", "field_name", "decision_id")
@@ -497,11 +554,252 @@ def verify_raw_input(repository_root: Path, raw: dict[str, Any]) -> None:
         )
 
 
+@dataclass(frozen=True)
+class TableContract:
+    """Schema-derived contract for a plain-TSV registry table."""
+
+    columns: tuple[str, ...]
+    non_blank_columns: frozenset[str]
+    patterns: tuple[tuple[str, re.Pattern[str]], ...]
+    enums: tuple[tuple[str, frozenset[str]], ...]
+
+
+def load_table_contract(
+    schema_path: Path,
+    *,
+    required_title: str,
+    expected_columns: tuple[str, ...],
+) -> TableContract:
+    """Derive an executable plain-TSV table contract from its JSON Schema."""
+    schema = validate_schema_document(schema_path, required_title=required_title)
+    properties: dict[str, Any] = schema["properties"]
+    columns = tuple(schema["required"])
+    if columns != expected_columns:
+        raise ContractError(
+            f"{schema_path}: required properties must match declared column order; "
+            f"schema declares {list(columns)}"
+        )
+    if set(properties) != set(columns):
+        raise ContractError(
+            f"{schema_path}: properties and required must describe exactly the same fields"
+        )
+
+    non_blank: set[str] = set()
+    patterns: list[tuple[str, re.Pattern[str]]] = []
+    enums: list[tuple[str, frozenset[str]]] = []
+    for name in columns:
+        spec = properties[name]
+        if not isinstance(spec, dict) or spec.get("type") != "string":
+            raise ContractError(f"{schema_path}: property {name!r} must be a string type")
+        if int(spec.get("minLength", 0)) >= 1:
+            non_blank.add(name)
+        pattern = spec.get("pattern")
+        if pattern is not None:
+            try:
+                patterns.append((name, re.compile(pattern)))
+            except re.error as exc:
+                raise ContractError(f"{schema_path}: {name} pattern is invalid: {exc}") from exc
+        allowed = spec.get("enum")
+        if allowed is not None:
+            if not isinstance(allowed, list) or not allowed:
+                raise ContractError(f"{schema_path}: {name} enum must be a non-empty list")
+            enums.append((name, frozenset(allowed)))
+
+    return TableContract(
+        columns=columns,
+        non_blank_columns=frozenset(non_blank),
+        patterns=tuple(patterns),
+        enums=tuple(enums),
+    )
+
+
+def _read_plain_tsv_rows(
+    path: Path, contract: TableContract, *, label: str
+) -> list[dict[str, str]]:
+    """Read and schema-validate a naive-tab-split-safe registry TSV (zero ASCII quotes)."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ContractError(f"cannot read {label} {path}: {exc}") from exc
+    if '"' in text:
+        raise ContractError(
+            f"{path} contains a double quote, so naive tab-splitting is no longer safe; "
+            f"use typographic quotes in registry text"
+        )
+    lines = text.splitlines()
+    if not lines:
+        raise ContractError(f"{label} {path} is empty")
+    header = tuple(lines[0].split("\t"))
+    if header != contract.columns:
+        raise ContractError(f"{label} columns must exactly match the documented contract")
+
+    rows: list[dict[str, str]] = []
+    for line_number, line in enumerate(lines[1:], start=2):
+        fields = line.split("\t")
+        if len(fields) > len(contract.columns):
+            raise ContractError(f"{label} line {line_number}: more fields than the header declares")
+        if len(fields) < len(contract.columns):
+            raise ContractError(
+                f"{label} line {line_number}: fewer fields than the header declares"
+            )
+        row = dict(zip(contract.columns, fields, strict=True))
+        for column, pattern in contract.patterns:
+            if not pattern.fullmatch(row[column]):
+                raise ContractError(
+                    f"{label} line {line_number}: {column} {row[column]!r} does not match "
+                    f"{pattern.pattern}"
+                )
+        for column, allowed in contract.enums:
+            if row[column] not in allowed:
+                raise ContractError(f"{label} line {line_number}: invalid {column} {row[column]!r}")
+        for column in sorted(contract.non_blank_columns):
+            if not row[column].strip():
+                raise ContractError(f"{label} line {line_number}: {column} must not be blank")
+        rows.append(row)
+    return rows
+
+
+def validate_lineage_groups(
+    path: Path, contract: TableContract
+) -> dict[str, dict[str, str]]:
+    """Validate `registry/vdpv_lineage_groups.tsv` and return `{lineage_group_id: row}`."""
+    rows = _read_plain_tsv_rows(path, contract, label="VDPV lineage group catalog")
+    catalog: dict[str, dict[str, str]] = {}
+    previous_id: str | None = None
+    seen_active_gpln: set[tuple[str, str]] = set()
+    for line_number, row in enumerate(rows, start=2):
+        gid = row["lineage_group_id"]
+        if gid in catalog:
+            raise ContractError(f"lineage catalog line {line_number}: duplicate {gid!r}")
+        if previous_id is not None and gid < previous_id:
+            raise ContractError(
+                f"lineage catalog line {line_number}: not in deterministic lineage_group_id order"
+            )
+        previous_id = gid
+        if not gid.startswith(f"{row['serotype']}-"):
+            raise ContractError(
+                f"lineage catalog line {line_number}: {gid!r} prefix disagrees with serotype "
+                f"{row['serotype']!r}"
+            )
+        first_yr, last_yr = row["event_first_year"], row["event_last_year"]
+        if bool(first_yr) != bool(last_yr):
+            raise ContractError(
+                f"lineage catalog line {line_number}: event_first_year ({first_yr!r}) and "
+                f"event_last_year ({last_yr!r}) must either both be populated or both be blank"
+            )
+        if first_yr and int(first_yr) > int(last_yr):
+            raise ContractError(
+                f"lineage catalog line {line_number}: event_first_year {first_yr} "
+                f"> event_last_year {last_yr}"
+            )
+        spanned = {part.strip() for part in row["countries_spanned"].split(";") if part.strip()}
+        if row["primary_country"] not in spanned:
+            raise ContractError(
+                f"lineage catalog line {line_number}: primary_country {row['primary_country']!r} "
+                f"absent from countries_spanned {row['countries_spanned']!r}"
+            )
+        if row["status"] == ACTIVE_STATUS:
+            if row["superseded_by"]:
+                raise ContractError(
+                    f"lineage catalog line {line_number}: active group {gid!r} must not set "
+                    f"superseded_by"
+                )
+            gpln = row["gpln_emergence_group"]
+            if gpln:
+                key = (row["serotype"], gpln)
+                if key in seen_active_gpln:
+                    raise ContractError(
+                        f"lineage catalog line {line_number}: duplicate active GPLN code {key!r}"
+                    )
+                seen_active_gpln.add(key)
+        elif row["status"] == "merged" and not row["superseded_by"]:
+            raise ContractError(
+                f"lineage catalog line {line_number}: merged group {gid!r} must set superseded_by"
+            )
+        catalog[gid] = row
+
+    for gid, row in catalog.items():
+        target = row["superseded_by"]
+        if target and (target == gid or target not in catalog):
+            raise ContractError(
+                f"lineage catalog: {gid!r} superseded_by {target!r} does not reference "
+                f"another catalog group"
+            )
+    return catalog
+
+
+def validate_lineage_reconciliation(
+    path: Path,
+    contract: TableContract,
+    catalog: dict[str, dict[str, str]],
+) -> list[dict[str, str]]:
+    """Validate `registry/vdpv_lineage_reconciliation.tsv` against schema and lineage catalog."""
+    rows = _read_plain_tsv_rows(path, contract, label="VDPV lineage reconciliation")
+    seen_accessions: set[str] = set()
+    previous_acc: str | None = None
+    for line_number, row in enumerate(rows, start=2):
+        acc = row["accession"]
+        version = row["version"]
+        if not re.fullmatch(r"[A-Za-z0-9_]+\.\d+", version) or not version.startswith(f"{acc}."):
+            raise ContractError(
+                f"lineage reconciliation line {line_number}: version {version!r} is inconsistent "
+                f"with accession {acc!r}"
+            )
+        if acc in seen_accessions:
+            raise ContractError(f"lineage reconciliation line {line_number}: duplicate {acc!r}")
+        if previous_acc is not None and acc < previous_acc:
+            raise ContractError(
+                f"lineage reconciliation line {line_number}: not in deterministic accession order"
+            )
+        seen_accessions.add(acc)
+        previous_acc = acc
+        gid = row["vdpv_lineage_group"]
+        status = row["vdpv_lineage_group_status"]
+        if status == "unresolved":
+            if gid:
+                raise ContractError(
+                    f"lineage reconciliation line {line_number}: unresolved {acc!r} must leave "
+                    f"vdpv_lineage_group blank"
+                )
+        else:
+            if not gid:
+                raise ContractError(
+                    f"lineage reconciliation line {line_number}: status {status!r} on {acc!r} "
+                    f"requires a non-blank vdpv_lineage_group"
+                )
+            entry = catalog.get(gid)
+            if entry is None or entry["status"] != ACTIVE_STATUS:
+                raise ContractError(
+                    f"lineage reconciliation line {line_number}: {acc!r} references missing or "
+                    f"non-active lineage group {gid!r}"
+                )
+            if entry["serotype"] != row["serotype"]:
+                raise ContractError(
+                    f"lineage reconciliation line {line_number}: {acc!r} serotype "
+                    f"{row['serotype']!r} disagrees with {gid!r} serotype {entry['serotype']!r}"
+                )
+    return rows
+
+
 def validate_contract_shape(repository_root: Path) -> None:
-    """Validate the schemas and the parity spec. Reads nothing under `final/`."""
+    """Validate the schemas, lineage registries, and parity spec. Reads nothing under `final/`."""
     load_decision_contract(repository_root / DECISIONS_SCHEMA_PATH)
     validate_schema_document(
         repository_root / RULES_SCHEMA_PATH,
         required_title="Deterministic curation rule",
+    )
+    groups_contract = load_table_contract(
+        repository_root / LINEAGE_GROUPS_SCHEMA_PATH,
+        required_title=LINEAGE_GROUPS_SCHEMA_TITLE,
+        expected_columns=LINEAGE_GROUPS_COLUMNS,
+    )
+    catalog = validate_lineage_groups(repository_root / LINEAGE_GROUPS_PATH, groups_contract)
+    rec_contract = load_table_contract(
+        repository_root / LINEAGE_RECONCILIATION_SCHEMA_PATH,
+        required_title=LINEAGE_RECONCILIATION_SCHEMA_TITLE,
+        expected_columns=LINEAGE_RECONCILIATION_COLUMNS,
+    )
+    validate_lineage_reconciliation(
+        repository_root / LINEAGE_RECONCILIATION_PATH, rec_contract, catalog
     )
     validate_parity_spec(repository_root / PARITY_SPEC_PATH)

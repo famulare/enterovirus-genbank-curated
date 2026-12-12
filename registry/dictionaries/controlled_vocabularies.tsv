@@ -27,6 +27,7 @@ decision_type	date_override	Curated collection-date override (date_review_overri
 decision_type	membership_confirmation_polio	Confirmed poliovirus membership (membership_poliovirus_confirmed.csv).
 decision_type	membership_confirmation_not_polio	Confirmed non-poliovirus with corrected type (membership_not_poliovirus_confirmed.csv).
 decision_type	polio_recovery_confirmation	Confirmed recovered poliovirus serotype (polio_recovery_confirmed.csv).
+decision_type	vdpv_lineage_assignment	Curated VDPV emergence or longitudinal patient lineage assignment (vdpv_lineage_group in registry/decisions.tsv).
 poliovirus_classification	Sabin	GPLN reconciled poliovirus classification tier (observed value).
 poliovirus_classification	Sabin-like	GPLN reconciled poliovirus classification tier (observed value).
 poliovirus_classification	VDPV	GPLN reconciled poliovirus classification tier (observed value).
@@ -60,3 +61,7 @@ specimen_type	environmental	Sewage, wastewater, effluent, a named treatment plan
 specimen_type	CNS	Central nervous system material: CSF, brain or spinal tissue.
 specimen_type	serum	Serum, blood or plasma.
 virus_type	open	Not a closed enum. Enterovirus type in the genus-and-number form the release uses -- PV1/PV2/PV3 for poliovirus, CVA and CVB with a number for coxsackieviruses, E with a number for echoviruses, EV- and RV- with a species letter and number for the rest. 217 distinct values ship. Read from the NCBI organism name, or from the depositor's own definition line where the name states none.
+vdpv_lineage_group_status	grouped	In-scope non-engineered poliovirus VDPV record assigned to a cataloged vdpv_lineage_group represented by at least two carved records in this release across all eligible classifications jointly.
+vdpv_lineage_group_status	singleton	In-scope non-engineered poliovirus VDPV record assigned to a cataloged vdpv_lineage_group represented by exactly one carved record in this release.
+vdpv_lineage_group_status	unresolved	In-scope non-engineered poliovirus VDPV record without an assigned vdpv_lineage_group (vdpv_lineage_group is blank).
+vdpv_lineage_group_status	not_applicable	Record outside VDPV lineage scope (non-poliovirus, engineered/construct, or non-VDPV poliovirus classification; vdpv_lineage_group is blank).

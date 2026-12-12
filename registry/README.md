@@ -8,8 +8,11 @@ views and must never be edited by hand.
 ## What the row count does and does not mean
 
 At the 2.4.1 resync the ledger had **3,164 rows**; this section describes it at that point. It has
-since grown to **4,939** (4,708 `active`, 210 `retired`, 21 `superseded`) as the rewrite added
-decisions; see [`docs/reproducibility.md`](../docs/reproducibility.md). Read the 3,164 carefully:
+since grown to **7,899** (7,647 `active`, 210 `retired`, 42 `superseded`) through release 5.5.0
+(adding exhaustive Stage 1 + Stage 2 VDPV lineage assignments, classification/construct hygiene and
+promotion overrides, and date overrides alongside schema-validated `vdpv_lineage_groups.tsv` and
+`vdpv_lineage_reconciliation.tsv`); see [`docs/reproducibility.md`](../docs/reproducibility.md).
+Read the 3,164 carefully:
 
 - It migrates from **2,282 input rows** across ten hand-maintained registries, because one curator
   row can assert several fields (`manual_review_overrides.csv` alone, as of the 2.4.1 resync: 2,008
@@ -276,7 +279,7 @@ this ledger, and a mapping that generalizes belongs in a rule's `parameters` wit
 bump.
 
 The catalog is JSON because `parameters` is an object, and a TSV cell holding one would need the
-quote-escaping this ledger exists to avoid. It carries all 39 rules in the shipped order — the order
+quote-escaping this ledger exists to avoid. It carries all 41 rules in the shipped order — the order
 is data, because `export/audit.py` regenerates `final/audit/rules.tsv.gz` from it.
 Since 2026-08-12 the published view is the whole catalog rather than the 28 rules 2.4.1 carried;
 before that, the release cited rules in its provenance table that its own rule table did not

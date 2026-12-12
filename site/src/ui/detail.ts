@@ -9,10 +9,11 @@
  *  measured about the record, then every field the release records for it.
  */
 
+import type { CohortSummary } from "../model/categories.js";
 import type { Mark, MarkSet } from "../model/mark.js";
 import type { ChapterSpec } from "./chapter.js";
 import type { Records } from "../model/records.js";
-import { byId, esc } from "./dom.js";
+import { byId, esc, num } from "./dom.js";
 
 const GENBANK = "https://www.ncbi.nlm.nih.gov/nuccore/";
 
@@ -22,19 +23,35 @@ export function renderReadout(
   set: MarkSet,
   mark: Mark | null,
   held: boolean,
+  cohort?: CohortSummary | null,
+  pinnedRecord?: number | null,
 ): void {
   const target = byId(`${spec.id}-readout`);
   if (!mark) {
+    if (cohort && pinnedRecord !== null && pinnedRecord !== undefined) {
+      target.classList.add("is-active");
+      target.innerHTML =
+        `<span>${esc(cohort.traitLabel)}: <b>${esc(cohort.value)}</b> ` +
+        `(<b>${num(cohort.shownCount)}</b> shown / <b>${num(cohort.selectionCount)}</b> in selection)</span>` +
+        `<span class="readout-hint">Pinned record ${esc(records.accession(pinnedRecord))} is not shown in this panel; highlighting its cohort.</span>`;
+      return;
+    }
     target.classList.remove("is-active");
     target.innerHTML =
-      `<span class="readout-hint">Hover or arrow-key a mark to read it; click to pin every
-       field. Drag a box to zoom.</span>`;
+      `<span class="readout-hint">Hover or arrow-key a mark to read it and highlight its cohort;
+       click to pin every field. Drag a box to zoom.</span>`;
     return;
   }
   target.classList.add("is-active");
 
   const lines = [
     ...identityLines(records, mark.record),
+    ...(cohort
+      ? [
+          `<span>${esc(cohort.traitLabel)}: <b>${esc(cohort.value)}</b> ` +
+            `(<b>${num(cohort.shownCount)}</b> shown / <b>${num(cohort.selectionCount)}</b> in selection)</span>`,
+        ]
+      : []),
     ...spec.readout(records, set, mark).map((line) => `<span>${line}</span>`),
   ];
   if (!held) lines.push('<span class="readout-hint">Click to pin</span>');

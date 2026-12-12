@@ -7,24 +7,24 @@ record_disposition	curation_status	vouched, provisional or excluded. Every non-i
 record_disposition	canonical_included	TRUE if the record appears in the canonical table.	string	string	FALSE		25727
 record_disposition	exclusion_reason	Why the record is not in canonical, blank when it is. One of three: the GenBank lineage names no Enterovirus genus, a curator confirmed the record is not in scope, or a curator carve exclusion left an in-scope record out. Blank on 1,253 of 1,426 excluded rows in the carried 2.4.1 copy; blank on none now.	string	string	TRUE		25727
 record_disposition	sequence_sha256	SHA-256 of the nucleotide sequence.	string	string	FALSE	content hash; FK -> source.records.sequence_sha256	25727
-projection_provenance	accession	Unversioned GenBank accession the row concerns.	string	string	FALSE	join key	340270
-projection_provenance	version	accession.version the row concerns.	string	string	FALSE	composite PK (version, canonical_field)	340270
-projection_provenance	canonical_field	Canonical column whose provenance this row records.	string	string	FALSE	composite PK (version, canonical_field)	340270
-projection_provenance	final_value	Value written to the canonical column.	string	string	TRUE		340270
-projection_provenance	source_field	Upstream curated field the canonical value was projected from.	string	string	FALSE		340270
-projection_provenance	source_value	Value of that upstream field.	string	string	TRUE		340270
-projection_provenance	winning_rule_id	Rule id (FK -> rules.rule_id) governing the projection.	string	string	FALSE	FK -> rules.rule_id	340270
-projection_provenance	evidence_basis	Basis for the value (e.g. name_derived, sequence_derived_confident, canonical_projection).	string	string	FALSE		340270
-projection_provenance	manual_override	TRUE if any normalized human decision asserts a field aliasing to this canonical column for this accession (P2; DECISION_FIELD_TO_CANONICAL).	string	string	FALSE		340270
-projection_provenance	unresolved_reason	Why the rule declined this cell, when it did. Blank on a resolved cell. This is the column that makes a blank canonical value readable: the table cannot tell a value a rule chose to leave empty from one it could not decide, and this says which.	string	string	TRUE		340270
-decision_applications	decision_id	Content-stable id of the curation decision this row reports on (FK -> registry ledger).	string	string	FALSE	primary key (one row per decision per canonical field)	6348
-decision_applications	accession	Unversioned GenBank accession the decision concerns.	string	string	TRUE	join key (blank for accession-less decisions)	6348
-decision_applications	registry_field	The ledger's own field name, as written by the curator.	string	string	FALSE		6348
-decision_applications	canonical_field	Canonical column the ledger field maps to, or blank when it maps to none.	string	string	TRUE		6348
-decision_applications	asserted_value	Value the decision asserts.	string	string	FALSE		6348
-decision_applications	value_without_decision	What the rules alone reach for this cell, measured by projecting the corpus with the whole ledger withheld. Blank means the rules decline.	string	string	TRUE		6348
-decision_applications	final_value	Value actually shipped in the canonical column.	string	string	TRUE		6348
-decision_applications	application_status	What became of the decision: applied_changed, applied_filled_unresolved, applied_unchanged (the rules now reach the same value unaided), applied_exclusion, not_in_force_retired, not_in_force_superseded, no_canonical_field, subject_outside_carve.	string	string	FALSE	FK -> controlled_vocabularies application_status	6348
+projection_provenance	accession	Unversioned GenBank accession the row concerns.	string	string	FALSE	join key	388880
+projection_provenance	version	accession.version the row concerns.	string	string	FALSE	composite PK (version, canonical_field)	388880
+projection_provenance	canonical_field	Canonical column whose provenance this row records.	string	string	FALSE	composite PK (version, canonical_field)	388880
+projection_provenance	final_value	Value written to the canonical column.	string	string	TRUE		388880
+projection_provenance	source_field	Upstream curated field the canonical value was projected from.	string	string	FALSE		388880
+projection_provenance	source_value	Value of that upstream field.	string	string	TRUE		388880
+projection_provenance	winning_rule_id	Rule id (FK -> rules.rule_id) governing the projection.	string	string	FALSE	FK -> rules.rule_id	388880
+projection_provenance	evidence_basis	Basis for the value (e.g. name_derived, sequence_derived_confident, canonical_projection).	string	string	FALSE		388880
+projection_provenance	manual_override	TRUE if any normalized human decision asserts a field aliasing to this canonical column for this accession (P2; DECISION_FIELD_TO_CANONICAL).	string	string	FALSE		388880
+projection_provenance	unresolved_reason	Why the rule declined this cell, when it did. Blank on a resolved cell. This is the column that makes a blank canonical value readable: the table cannot tell a value a rule chose to leave empty from one it could not decide, and this says which.	string	string	TRUE		388880
+decision_applications	decision_id	Content-stable id of the curation decision this row reports on (FK -> registry ledger).	string	string	FALSE	primary key (one row per decision per canonical field)	11808
+decision_applications	accession	Unversioned GenBank accession the decision concerns.	string	string	TRUE	join key (blank for accession-less decisions)	11808
+decision_applications	registry_field	The ledger's own field name, as written by the curator.	string	string	FALSE		11808
+decision_applications	canonical_field	Canonical column the ledger field maps to, or blank when it maps to none.	string	string	TRUE		11808
+decision_applications	asserted_value	Value the decision asserts.	string	string	FALSE		11808
+decision_applications	value_without_decision	What the rules alone reach for this cell, measured by projecting the corpus with the whole ledger withheld. Blank means the rules decline.	string	string	TRUE		11808
+decision_applications	final_value	Value actually shipped in the canonical column.	string	string	TRUE		11808
+decision_applications	application_status	What became of the decision: applied_changed, applied_filled_unresolved, applied_unchanged (the rules now reach the same value unaided), applied_exclusion, not_in_force_retired, not_in_force_superseded, no_canonical_field, subject_outside_carve.	string	string	FALSE	FK -> controlled_vocabularies application_status	11808
 classification_divergence	accession	Unversioned GenBank accession the row concerns.	string	string	FALSE	join key	8344
 classification_divergence	version	accession.version the row concerns.	string	string	FALSE	primary key (one row per measured record)	8344
 classification_divergence	reference_serotype	Sabin serotype the divergence was measured against (1/2/3).	string	string	FALSE		8344
@@ -42,8 +42,48 @@ membership_rescue	reference_version	accession.version of that reference.	string	
 membership_rescue	capsid_aa_distance_pct	Percent capsid amino-acid p-distance to that reference.	number	string	TRUE		23
 membership_rescue	capsid_codons_compared	Number of capsid codons compared; below the declared floor the band does not decide.	integer	string	TRUE		23
 membership_rescue	byte_identical_twin	accession of a record with the identical nucleotide sequence that the release already carved, when that is the basis.	string	string	TRUE		23
-rules	rule_id	Stable rule identifier.	string	string	FALSE	primary key	39
-rules	rule_version	Schema version the rule text is pinned to.	string	string	FALSE		39
-rules	field_name	The canonical field or threshold parameter this rule governs.	string	string	FALSE		39
-rules	description	Human-readable rule statement (thresholds interpolated from code constants).	string	string	FALSE		39
-rules	status	active, deprecated or superseded. Published so a deprecated rule and its successor are distinguishable in this table rather than only in the catalog.	string	string	FALSE	FK -> controlled_vocabularies rule_status	39
+rules	rule_id	Stable rule identifier.	string	string	FALSE	primary key	41
+rules	rule_version	Schema version the rule text is pinned to.	string	string	FALSE		41
+rules	field_name	The canonical field or threshold parameter this rule governs.	string	string	FALSE		41
+rules	description	Human-readable rule statement (thresholds interpolated from code constants).	string	string	FALSE		41
+rules	status	active, deprecated or superseded. Published so a deprecated rule and its successor are distinguishable in this table rather than only in the catalog.	string	string	FALSE	FK -> controlled_vocabularies rule_status	41
+vdpv_lineage_groups	lineage_group_id	Immutable, classification-neutral emergence or longitudinal patient lineage identifier.	identifier	string	FALSE	primary key	357
+vdpv_lineage_groups	serotype	Poliovirus serotype of the lineage group (PV1, PV2, or PV3).	categorical	string	FALSE		357
+vdpv_lineage_groups	status	Catalog lifecycle state: active, retired, or merged.	categorical	string	FALSE		357
+vdpv_lineage_groups	superseded_by	Replacement lineage_group_id when retired or merged; blank when active.	identifier	string	TRUE	FK -> vdpv_lineage_groups.lineage_group_id	357
+vdpv_lineage_groups	event_type	Epidemiological event class (cVDPV_emergence, cVDPV_n_emergence, iVDPV_patient, mixed_iVDPV_cVDPV, or unclassified_vdpv_cluster).	categorical	string	FALSE		357
+vdpv_lineage_groups	gpln_emergence_group	Official GPLN emergence code when published; blank otherwise.	identifier	string	TRUE		357
+vdpv_lineage_groups	primary_country	Emergence or index-detection country.	categorical	string	FALSE		357
+vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted epidemiological countries/territories spanned by the documented event (may differ from countries_observed when deposited GenBank geo_loc_name is blank or batch-mislabeled).	text	string	FALSE		357
+vdpv_lineage_groups	event_first_year	Earliest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE		357
+vdpv_lineage_groups	event_last_year	Latest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE		357
+vdpv_lineage_groups	display_label	Human-readable label for tables and web explorer views.	text	string	FALSE		357
+vdpv_lineage_groups	key_evidence_references	Semicolon-separated verified PMID, PMC, WHO WER, or GenBank references.	text	string	FALSE		357
+vdpv_lineage_groups	phylogenetic_basis	Primary evidentiary basis supporting the lineage group (phylo_and_literature, phylo_only, or literature_only).	categorical	string	FALSE		357
+vdpv_lineage_groups	notes	Concise epidemiological, phylogenetic, and nomenclature notes.	text	string	TRUE		357
+vdpv_lineage_groups	carved_record_count	Measured count of carved canonical records assigned to this lineage group in this release.	integer	string	FALSE		357
+vdpv_lineage_groups	classifications_observed	Semicolon-separated sorted canonical poliovirus_classification values observed among carved members in this release.	text	string	TRUE		357
+vdpv_lineage_groups	countries_observed	Semicolon-separated sorted non-blank canonical country values observed among carved members in this release.	text	string	TRUE		357
+vdpv_lineage_groups	represented_first_year	Earliest collection year bound (collection_year_earliest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE		357
+vdpv_lineage_groups	represented_last_year	Latest collection year bound (collection_year_latest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE		357
+vdpv_lineage_reconciliation	accession	Unversioned GenBank accession.	identifier	string	FALSE	primary key	2752
+vdpv_lineage_reconciliation	version	Versioned GenBank accession.	identifier	string	FALSE	FK -> canonical.version	2752
+vdpv_lineage_reconciliation	serotype	Poliovirus serotype (PV1, PV2, or PV3).	categorical	string	FALSE		2752
+vdpv_lineage_reconciliation	poliovirus_classification	Final canonical poliovirus classification of the reconciled record.	categorical	string	FALSE	FK -> controlled_vocabularies poliovirus_classification	2752
+vdpv_lineage_reconciliation	vdpv_lineage_group	Assigned lineage_group_id, or blank when unresolved.	identifier	string	TRUE	FK -> vdpv_lineage_groups.lineage_group_id	2752
+vdpv_lineage_reconciliation	vdpv_lineage_group_status	Release-representation status (grouped, singleton, or unresolved).	categorical	string	FALSE	FK -> controlled_vocabularies vdpv_lineage_group_status	2752
+vdpv_lineage_reconciliation	vp1_unambiguous_nt	Unambiguous ACGT nucleotides in VP1 measured from the unified serotype alignment.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	p1_unambiguous_nt	Unambiguous ACGT nucleotides across P1 (VP4-VP1) measured from the unified serotype alignment.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	primary_tree_extra_tips	Non-member tips inside the group MRCA in the primary VP1 ML tree.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	primary_tree_support	Group MRCA branch support (SH-aLRT or SH-aLRT/UFBoot, SINGLE_TIP, or NONE) in the primary VP1 ML tree.	text	string	FALSE		2752
+vdpv_lineage_reconciliation	masked_tree_extra_tips	Non-member tips inside the group MRCA in the gatekeeper-masked VP1 ML tree.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	masked_tree_support	Group MRCA branch support in the gatekeeper-masked VP1 ML tree.	text	string	FALSE		2752
+vdpv_lineage_reconciliation	pos3_tree_extra_tips	Non-member tips inside the group MRCA in the 3rd-codon-position VP1 ML tree.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	pos3_tree_support	Group MRCA branch support in the 3rd-codon-position VP1 ML tree.	text	string	FALSE		2752
+vdpv_lineage_reconciliation	p1_tree_n	Count of group tips with at least 1500 unambiguous P1 nt included in the P1 capsid ML tree.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	p1_tree_extra_tips	Non-member tips inside the group MRCA in the P1 capsid ML tree.	integer	string	FALSE		2752
+vdpv_lineage_reconciliation	p1_tree_support	Group MRCA branch support in the P1 capsid ML tree.	text	string	FALSE		2752
+vdpv_lineage_reconciliation	exact_vp1_cluster_id	Deterministic hash cluster ID shared by records with identical unambiguous VP1 sequence (vp1_unambiguous_nt >= 250); blank for unique or short/non-VP1 records.	identifier	string	TRUE		2752
+vdpv_lineage_reconciliation	specimen_replicate_group	Derived replicate/clone cluster identifier grouping multi-fragment records of one isolate, NGS re-sequencing twins, technical replicates, or same-specimen clonal/intrahost variants (ISO-* suffixes are content-addressed over current membership).	identifier	string	TRUE		2752
+vdpv_lineage_reconciliation	reconciliation_action	Outcome of 4-tree phylogenetic and epidemiological reconciliation (note: concordant_via_p1_recombination indicates P1 capsid monophyly where VP1 alone splits by recombination or homoplasy).	categorical	string	FALSE		2752
+vdpv_lineage_reconciliation	notes	Record-level provenance or reconciliation explanation.	text	string	TRUE		2752

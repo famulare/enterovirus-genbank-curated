@@ -263,7 +263,11 @@ def test_the_real_build_links_the_expected_population(
 
     191 until 2026-08-14, when the named-wild-reference guard took one record off this path: a
     Saukett deposit that used to inherit its sibling's classification and now reads its own strain
-    name. Inference losing a candidate to a direct determination is the right direction.
+    name. 190 until 2026-12-12 (release 5.5.0), when KU708513 and KU708514 (non-VP1 5'UTR and 3D
+    fragments of Albania 2014 XLA patient isolate KJ/2014, PMID:27287521) gained explicit
+    curated_classification=iVDPV decisions rather than inheriting Sabin-like from their partial-VP3
+    sibling KU708512.1. Inference losing a candidate to a direct determination is the right
+    direction.
     """
     result = build_metadata_layer(repository_root, tmp_path)
     linked = [
@@ -271,4 +275,4 @@ def test_the_real_build_links_the_expected_population(
         for row in result.provenance
         if row["canonical_field"] == CLASSIFICATION_FIELD and row["evidence_basis"] == LINKED_BASIS
     ]
-    assert len(linked) == 190
+    assert len(linked) == 188

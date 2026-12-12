@@ -47,3 +47,43 @@ rules	rule_version	Schema version the rule text is pinned to.	string	string	FALS
 rules	field_name	The canonical field or threshold parameter this rule governs.	string	string	FALSE	
 rules	description	Human-readable rule statement (thresholds interpolated from code constants).	string	string	FALSE	
 rules	status	active, deprecated or superseded. Published so a deprecated rule and its successor are distinguishable in this table rather than only in the catalog.	string	string	FALSE	FK -> controlled_vocabularies rule_status
+vdpv_lineage_groups	lineage_group_id	Immutable, classification-neutral emergence or longitudinal patient lineage identifier.	identifier	string	FALSE	primary key
+vdpv_lineage_groups	serotype	Poliovirus serotype of the lineage group (PV1, PV2, or PV3).	categorical	string	FALSE	
+vdpv_lineage_groups	status	Catalog lifecycle state: active, retired, or merged.	categorical	string	FALSE	
+vdpv_lineage_groups	superseded_by	Replacement lineage_group_id when retired or merged; blank when active.	identifier	string	TRUE	FK -> vdpv_lineage_groups.lineage_group_id
+vdpv_lineage_groups	event_type	Epidemiological event class (cVDPV_emergence, cVDPV_n_emergence, iVDPV_patient, mixed_iVDPV_cVDPV, or unclassified_vdpv_cluster).	categorical	string	FALSE	
+vdpv_lineage_groups	gpln_emergence_group	Official GPLN emergence code when published; blank otherwise.	identifier	string	TRUE	
+vdpv_lineage_groups	primary_country	Emergence or index-detection country.	categorical	string	FALSE	
+vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted epidemiological countries/territories spanned by the documented event (may differ from countries_observed when deposited GenBank geo_loc_name is blank or batch-mislabeled).	text	string	FALSE	
+vdpv_lineage_groups	event_first_year	Earliest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE	
+vdpv_lineage_groups	event_last_year	Latest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE	
+vdpv_lineage_groups	display_label	Human-readable label for tables and web explorer views.	text	string	FALSE	
+vdpv_lineage_groups	key_evidence_references	Semicolon-separated verified PMID, PMC, WHO WER, or GenBank references.	text	string	FALSE	
+vdpv_lineage_groups	phylogenetic_basis	Primary evidentiary basis supporting the lineage group (phylo_and_literature, phylo_only, or literature_only).	categorical	string	FALSE	
+vdpv_lineage_groups	notes	Concise epidemiological, phylogenetic, and nomenclature notes.	text	string	TRUE	
+vdpv_lineage_groups	carved_record_count	Measured count of carved canonical records assigned to this lineage group in this release.	integer	string	FALSE	
+vdpv_lineage_groups	classifications_observed	Semicolon-separated sorted canonical poliovirus_classification values observed among carved members in this release.	text	string	TRUE	
+vdpv_lineage_groups	countries_observed	Semicolon-separated sorted non-blank canonical country values observed among carved members in this release.	text	string	TRUE	
+vdpv_lineage_groups	represented_first_year	Earliest collection year bound (collection_year_earliest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE	
+vdpv_lineage_groups	represented_last_year	Latest collection year bound (collection_year_latest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE	
+vdpv_lineage_reconciliation	accession	Unversioned GenBank accession.	identifier	string	FALSE	primary key
+vdpv_lineage_reconciliation	version	Versioned GenBank accession.	identifier	string	FALSE	FK -> canonical.version
+vdpv_lineage_reconciliation	serotype	Poliovirus serotype (PV1, PV2, or PV3).	categorical	string	FALSE	
+vdpv_lineage_reconciliation	poliovirus_classification	Final canonical poliovirus classification of the reconciled record.	categorical	string	FALSE	FK -> controlled_vocabularies poliovirus_classification
+vdpv_lineage_reconciliation	vdpv_lineage_group	Assigned lineage_group_id, or blank when unresolved.	identifier	string	TRUE	FK -> vdpv_lineage_groups.lineage_group_id
+vdpv_lineage_reconciliation	vdpv_lineage_group_status	Release-representation status (grouped, singleton, or unresolved).	categorical	string	FALSE	FK -> controlled_vocabularies vdpv_lineage_group_status
+vdpv_lineage_reconciliation	vp1_unambiguous_nt	Unambiguous ACGT nucleotides in VP1 measured from the unified serotype alignment.	integer	string	FALSE	
+vdpv_lineage_reconciliation	p1_unambiguous_nt	Unambiguous ACGT nucleotides across P1 (VP4-VP1) measured from the unified serotype alignment.	integer	string	FALSE	
+vdpv_lineage_reconciliation	primary_tree_extra_tips	Non-member tips inside the group MRCA in the primary VP1 ML tree.	integer	string	FALSE	
+vdpv_lineage_reconciliation	primary_tree_support	Group MRCA branch support (SH-aLRT or SH-aLRT/UFBoot, SINGLE_TIP, or NONE) in the primary VP1 ML tree.	text	string	FALSE	
+vdpv_lineage_reconciliation	masked_tree_extra_tips	Non-member tips inside the group MRCA in the gatekeeper-masked VP1 ML tree.	integer	string	FALSE	
+vdpv_lineage_reconciliation	masked_tree_support	Group MRCA branch support in the gatekeeper-masked VP1 ML tree.	text	string	FALSE	
+vdpv_lineage_reconciliation	pos3_tree_extra_tips	Non-member tips inside the group MRCA in the 3rd-codon-position VP1 ML tree.	integer	string	FALSE	
+vdpv_lineage_reconciliation	pos3_tree_support	Group MRCA branch support in the 3rd-codon-position VP1 ML tree.	text	string	FALSE	
+vdpv_lineage_reconciliation	p1_tree_n	Count of group tips with at least 1500 unambiguous P1 nt included in the P1 capsid ML tree.	integer	string	FALSE	
+vdpv_lineage_reconciliation	p1_tree_extra_tips	Non-member tips inside the group MRCA in the P1 capsid ML tree.	integer	string	FALSE	
+vdpv_lineage_reconciliation	p1_tree_support	Group MRCA branch support in the P1 capsid ML tree.	text	string	FALSE	
+vdpv_lineage_reconciliation	exact_vp1_cluster_id	Deterministic hash cluster ID shared by records with identical unambiguous VP1 sequence (vp1_unambiguous_nt >= 250); blank for unique or short/non-VP1 records.	identifier	string	TRUE	
+vdpv_lineage_reconciliation	specimen_replicate_group	Derived replicate/clone cluster identifier grouping multi-fragment records of one isolate, NGS re-sequencing twins, technical replicates, or same-specimen clonal/intrahost variants (ISO-* suffixes are content-addressed over current membership).	identifier	string	TRUE	
+vdpv_lineage_reconciliation	reconciliation_action	Outcome of 4-tree phylogenetic and epidemiological reconciliation (note: concordant_via_p1_recombination indicates P1 capsid monophyly where VP1 alone splits by recombination or homoplasy).	categorical	string	FALSE	
+vdpv_lineage_reconciliation	notes	Record-level provenance or reconciliation explanation.	text	string	TRUE	

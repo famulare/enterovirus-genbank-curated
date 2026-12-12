@@ -41,7 +41,12 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from enterovirus_genbank_curated.build import build_metadata_layer, build_source_layer
-from enterovirus_genbank_curated.contracts import CANONICAL_COLUMNS, ContractError, sha256_file
+from enterovirus_genbank_curated.contracts import (
+    BASELINE_CANONICAL_COLUMNS,
+    CANONICAL_COLUMNS,
+    ContractError,
+    sha256_file,
+)
 from enterovirus_genbank_curated.export.canonical import read_canonical_table
 from enterovirus_genbank_curated.export.metadata import read_projection_provenance
 from enterovirus_genbank_curated.genbank.parse import TABLE_COLUMNS
@@ -232,18 +237,19 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
         # from an immunodeficient infant" and whose VP1 measures barely diverged, which is what an
         # early-detected iVDPV looks like. The release calls them Sabin-like; the depositor's own
         # field says otherwise, and divergence cannot see a host.
-        ('Sabin-like', 'iVDPV'): 14,
+        ('Sabin-like', 'iVDPV'): 18,
         ('VDPV', ''): 11,
         ('Sabin', ''): 10,
         # `('defective-interfering particle', ''): 10` stood here until 2026-11-17. 2.4.1 shipped
         # the tag on the Kuge/Saito/Nomoto series and 5.0.0 blanked it, because the 2026-07-30
         # curator ruling reached `engineered_or_construct` and never `poliovirus_classification`.
         # 5.1.0 restores it from the ledger, so the transition is gone rather than declared.
-        ('VDPV', 'iVDPV'): 6,
-        ('Sabin-like', 'VDPV'): 6,
+        ('VDPV', 'iVDPV'): 69,
+        ('VDPV', 'cVDPV'): 229,
+        ('Sabin-like', 'VDPV'): 2,
         ('cVDPV', 'cVDPV-n'): 5,
         ('engineered/lab', ''): 5,
-        ('Sabin-like', 'cVDPV'): 4,
+        ('Sabin-like', 'cVDPV'): 1,
         ('chimera', ''): 4,
         ('Sabin', 'Sabin-like'): 3,
         # New on 2026-11-17, release 5.2.0: `M29182` and `M29183`, the Kitamura/Semler
@@ -260,15 +266,23 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
         # value 2.4.1 asserted: the baseline had nothing to assert in the column for these rows.
         ('', 'defective-interfering particle'): 2,
         ('Sabin-like', 'wild'): 1,
-        # Down from 12 with the ambiguity fix: an `N` or an `R` scored as a substitution was
-        # pushing these over PV2's 0.6% ceiling. `OK634152` carried exactly one `R`.
-        ('cVDPV', 'Sabin-like'): 2,
+        # Release 5.5.0 (2026-12-12, Issue #9 Stage 1 + Stage 2 hygiene and promotions):
+        # Stage 1: `('cVDPV', 'Sabin-like')` 2 -> 20, `('Sabin-like', 'cVDPV')` 4 -> 1,
+        # `('Sabin-like', 'iVDPV')` 14 -> 18, `('iVDPV', 'Sabin-like')` 0 -> 1.
+        # Stage 2: 140 upstream hygiene exclusions (81 Gavrilin wild non-VP1 -> `('VDPV', 'wild')`
+        # 0 -> 81; 58 `Sabin-like` demotions -> `('VDPV', 'Sabin-like')` 1 -> 55 and
+        # `('Sabin-like', 'VDPV')` 6 -> 2; 1 patent construct `E00768` -> `engineered_or_construct`
+        # `('TRUE', 'FALSE')` 501 -> 500) + 280 peer-reviewed/phylogenetic promotions
+        # (`('VDPV', 'cVDPV')` 13 -> 229 [+216]; `('VDPV', 'iVDPV')` 6 -> 69 [+63]).
+        ('cVDPV', 'Sabin-like'): 20,
+        ('iVDPV', 'Sabin-like'): 1,
         ('wild', 'VDPV'): 2,
         ('wild', 'engineered/lab'): 2,
         ('Sabin', 'VDPV'): 1,
         ('Sabin-like', 'engineered/lab'): 1,
         ('wild', 'Sabin-like'): 12,
-        ('VDPV', 'Sabin-like'): 1,
+        ('VDPV', 'Sabin-like'): 55,
+        ('VDPV', 'wild'): 81,
     },
     # The GenBank division branch landed 2026-08-13 (curator ruling) and resolves 571 records: 112
     # `ENV` and 459 `PAT`. Against the baseline that is 19 + 56 = 75 cells recovered — declines the
@@ -343,14 +357,65 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
     # What is left below is the vocabulary break and nothing else: 2,800 records that deposited no
     # date and whose identifier carries no year either. 2.4.1 called their precision `unknown`; a
     # record with no date has no precision, so this pipeline calls it `NA`.
-    "collection_date_precision": {
-        ('unknown', 'NA'): 2800,
+    # Release 5.5.0 (2026-12-12, `R-DATE-2` 1.1.0 + 6 `date_override` rows): enforces the
+    # GenBank `Direct Submission` year ceiling, adds `city_case_year` above
+    # `geo_loc_slash_or_dash_year`, guards bare `MM/DD`, Japan `[GOS]##-##` lab codes, and
+    # hyphen-chained/consecutive numeric range tails (`SVK1491-7879-80`), and excludes `/note`
+    # from `country_year_case`. Across the shared 24,296 rows this fixes 131 dates:
+    # 97 false positives blanked (`year -> NA`, incl. `JX913618` `1980 -> ""`), 12 previously
+    # blank Turkish `AB11` records newly dated to `1998` (`unknown -> year`), 16 Turkish `AB11`
+    # records corrected to `1996`/`1997`/`1998`, 4 Amish community contacts (`EF682343`/`44`/
+    # `45`/`55`) curated to `2005`, Israel `OR537386` curated `2002-08-02 -> 2022`, and Brazil
+    # `KU198435` curated `2015-01 -> 2014` (`PMID:27019095`).
+    "collection_date": {
+        ('', '1998'): 12,
+        ('1952', '1998'): 2,
+        ('1953', '1998'): 2,
+        ('1973', '1998'): 2,
+        ('1976', '1998'): 2,
+        ('1980', ''): 1,
+        ('2001', ''): 4,
+        ('2002', ''): 8,
+        ('2002-08-02', '2022'): 1,
+        ('2003', ''): 2,
+        ('2004', ''): 2,
+        ('2005', ''): 1,
+        ('2006', ''): 2,
+        ('2007', ''): 1,
+        ('2008', ''): 10,
+        ('2009', ''): 8,
+        ('2010', ''): 17,
+        ('2010', '2005'): 4,
+        ('2011', ''): 7,
+        ('2012', ''): 2,
+        ('2013', ''): 3,
+        ('2014', ''): 2,
+        ('2015', ''): 6,
+        ('2015-01', '2014'): 1,
+        ('2016', ''): 3,
+        ('2017', ''): 2,
+        ('2018', ''): 1,
+        ('2019', ''): 2,
+        ('2021', ''): 4,
+        ('2021', '1996'): 2,
+        ('2022', ''): 2,
+        ('2022', '1997'): 2,
+        ('2023', ''): 6,
+        ('2023', '1997'): 2,
+        ('2024', ''): 1,
+        ('2024', '1997'): 2,
     },
-    # 502 until 2026-08-16, when `DQ205099` was restored to TRUE on the record's own
-    # `note=infectious clone` — the seventh of the class R-CONSTRUCT-2's two structural tests
-    # cannot reach, after the six ratified 2026-08-14.
+    "collection_date_precision": {
+        ('day', 'year'): 1,
+        ('month', 'year'): 1,
+        ('unknown', 'NA'): 2788,
+        ('unknown', 'year'): 12,
+        ('year', 'NA'): 97,
+    },
+    # 502 until 2026-08-16 (`DQ205099` restored to TRUE), 501 until 2026-12-12 (Release 5.5.0
+    # Stage 2 hygiene: Japanese patent plasmid construct `E00768` restored to TRUE).
     "engineered_or_construct": {
-        ('TRUE', 'FALSE'): 501,
+        ('TRUE', 'FALSE'): 500,
     },
     # The three columns below hold the whole of what moving `M30213` and `M30219` across the
     # partition changes against 2.4.1, apart from the two classes above. Both records are
@@ -713,11 +778,29 @@ UNRESOLVED_TYPE_ROWS = 1465
 # branch, and now ship the particle type from the ledger. Neither was declining, so the count that
 # fell by 10 in 5.1.0 does not fall by two more here.
 UNRESOLVED_CLASSIFICATION_ROWS = 461
+# `vdpv_lineage_group` rows `R-LINEAGE-1` declines (release 5.5.0, exhaustive Stage 1 + Stage 2):
+# 9 honestly unresolved VDPVs — 8 non-VP1 / <250-nt fragments (5 3D-recombination-risk: Nigeria
+# 2012 `KM233675`, `KM235192`, `KM235193` + Greece `EU598488`, `EU715814`; 3 unlinked non-VP1:
+# `AF380621`, `AY320423`, `KY079155`) plus 1 verified GenBank deposit-swap anomaly (`KX162715`,
+# reported 6,707 bp in Montmayeur 2017 Table 1 but deposited as a 7,422-bp byte-identical copy
+# of `KX162703` `NIE0611531`).
+UNRESOLVED_LINEAGE_ROWS = 9
+# `vdpv_lineage_group_status` is total over the carve (`grouped`, `singleton`, `unresolved`,
+# `not_applicable`), so it declines on zero rows — kept as a named zero so any future decline fails.
+UNRESOLVED_LINEAGE_STATUS_ROWS = 0
+
+# Pinned per-status census for release 5.5.0 (2,523 + 220 + 9 + 21,553 = 24,305).
+EXPECTED_LINEAGE_STATUS_COUNTS = {
+    "grouped": 2523,
+    "singleton": 220,
+    "unresolved": 9,
+    "not_applicable": 21553,
+}
 
 
 # Canonical field -> the declared decline count above. Every field a rule can decline appears here,
-# including `engineered_or_construct`'s zero: a named zero fails when the first new decline appears,
-# where an absent key would simply not be looked at.
+# including named zeros: a named zero fails when the first new decline appears, where an absent key
+# would simply not be looked at.
 DECLARED_DECLINES = {
     "virus_group": UNRESOLVED_PARTITION_ROWS,
     "curation_status": UNRESOLVED_PARTITION_ROWS,
@@ -727,6 +810,8 @@ DECLARED_DECLINES = {
     "engineered_or_construct": UNRESOLVED_ENGINEERED_ROWS,
     "virus_type": UNRESOLVED_TYPE_ROWS,
     "poliovirus_classification": UNRESOLVED_CLASSIFICATION_ROWS,
+    "vdpv_lineage_group": UNRESOLVED_LINEAGE_ROWS,
+    "vdpv_lineage_group_status": UNRESOLVED_LINEAGE_STATUS_ROWS,
 }
 
 
@@ -821,12 +906,16 @@ def compare_to_baseline(
     """
     # The column set first, because every check below compares only the intersection: a built table
     # that dropped a column would otherwise have that column silently uncompared rather than
-    # reported, which is the shape of a gate that passes by having nothing to look at.
-    for label, table in (("2.4.1 baseline", baseline), ("the build", built)):
+    # reported, which is the shape of a gate that passes by having nothing to look at. The 2.4.1
+    # baseline carries the 26-column prefix; current builds append additive columns at the suffix.
+    for label, table, expected_columns in (
+        ("2.4.1 baseline", baseline, BASELINE_CANONICAL_COLUMNS),
+        ("the build", built, CANONICAL_COLUMNS),
+    ):
         columns = {column for row in table.values() for column in row}
-        if columns != set(CANONICAL_COLUMNS):
-            missing = sorted(set(CANONICAL_COLUMNS) - columns)
-            extra = sorted(columns - set(CANONICAL_COLUMNS))
+        if columns != set(expected_columns):
+            missing = sorted(set(expected_columns) - columns)
+            extra = sorted(columns - set(expected_columns))
             raise ContractError(
                 f"{label} does not carry the declared canonical columns: missing {missing}, "
                 f"undeclared {extra}"

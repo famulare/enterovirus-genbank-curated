@@ -5,7 +5,25 @@
 build citable: a build manifest naming its inputs and its coverage, and a file manifest hashing
 every artifact, so a consumer can tell one build from another without diffing gigabytes.
 
-## The version is 5.4.0
+## The version is 5.5.0
+
+Release 5.5.0 adds exhaustive VDPV emergence and longitudinal patient lineage-group annotations
+across all non-engineered poliovirus VDPV records (`vdpv_lineage_group` and
+`vdpv_lineage_group_status`, appended as columns 27-28 of the canonical table under `R-LINEAGE-1`
+and `R-LINEAGE-STATUS-1`), backed by schema-validated `registry/vdpv_lineage_groups.tsv` (357
+active groups) and `registry/vdpv_lineage_reconciliation.tsv` (2,752 reconciled Stage 1 + Stage 2
+VDPV records: 2,523 grouped, 220 singleton, and 9 honestly unresolved — 8 non-VP1/<250-nt fragments
+plus 1 verified deposit-swap anomaly `KX162715`),
+plus their exported `audit/vdpv_lineage_groups.tsv.gz` and
+`audit/vdpv_lineage_reconciliation.tsv.gz` views. It also lands `R-DATE-2` /
+`R-DATE-PRECISION-2` 1.1.0 (enforcing GenBank `Direct Submission` year ceilings, `city_case_year`,
+and false-positive token/note guards across 129 collection-date transitions, including 4 Amish
+community `2005` overrides and 1 Israel `OR537386` `2022` typo fix) and 461 curated classification/
+construct hygiene and peer-reviewed promotion overrides (with 21 conflicting prior ledger overrides
+explicitly superseded). No new GenBank sequences are pulled and the carried MSA alignment artifacts
+are unchanged.
+
+## Release 5.4.0 history
 
 Release 5.4.0 closes the 3.0.0/4.0.0 poliovirus `virus_type` regression (`R-TYPE-2` 1.0.0 → 1.1.0).
 `R-MEMBERSHIP-AA-1` already identified the poliovirus Sabin serotype by capsid amino-acid distance
@@ -179,6 +197,8 @@ from pathlib import Path
 from enterovirus_genbank_curated.contracts import (
     CANONICAL_COLUMNS,
     DECISIONS_LEDGER_PATH,
+    LINEAGE_GROUPS_PATH,
+    LINEAGE_RECONCILIATION_PATH,
     ContractError,
     sha256_file,
 )
@@ -186,7 +206,7 @@ from enterovirus_genbank_curated.derive.metadata import PENDING_COLUMNS, TRANSPO
 from enterovirus_genbank_curated.export.source import deterministic_text_writer, write_tsv
 from enterovirus_genbank_curated.registry.rules import RULES_CATALOG_PATH
 
-RELEASE_VERSION = "5.4.0"
+RELEASE_VERSION = "5.5.0"
 SCHEMA_VERSION = "2.4.1"
 BASELINE_RELEASE = "2.4.1"
 
@@ -210,6 +230,8 @@ BUILD_ARTIFACT_RELATIVES = (
     "audit/projection_provenance.tsv.gz",
     "audit/record_disposition.tsv.gz",
     "audit/rules.tsv.gz",
+    "audit/vdpv_lineage_groups.tsv.gz",
+    "audit/vdpv_lineage_reconciliation.tsv.gz",
     "canonical/metadata_transport_coverage.json",
     "canonical/sequence_metadata.tsv.gz",
     "canonical/sequence_metadata_transport.tsv.gz",
@@ -334,6 +356,10 @@ def write_release_manifests(
             "raw_record_count": raw_input["record_count"],
             "decisions_sha256": sha256_file(repository_root / DECISIONS_LEDGER_PATH),
             "rules_sha256": sha256_file(repository_root / RULES_CATALOG_PATH),
+            "vdpv_lineage_groups_sha256": sha256_file(repository_root / LINEAGE_GROUPS_PATH),
+            "vdpv_lineage_reconciliation_sha256": sha256_file(
+                repository_root / LINEAGE_RECONCILIATION_PATH
+            ),
         },
         "row_counts": dict(row_counts),
         "decision_applications": dict(application_tally),

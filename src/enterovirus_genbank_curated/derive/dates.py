@@ -85,7 +85,12 @@ BASIS_NO_DATE = "no_date_deposited"
 BASIS_PRECISION_PROJECTION = "canonical_projection"
 BASIS_IDENTIFIER_YEAR = "surveillance_identifier_year"
 
-IDENTIFIER_PARAMETERS = ("minimum_inferred_year", "maximum_inferred_year", "two_digit_year_pivot")
+IDENTIFIER_PARAMETERS = (
+    "minimum_inferred_year",
+    "maximum_inferred_year",
+    "two_digit_year_pivot",
+    "enforce_submission_year_ceiling",
+)
 # `source_field` on an identifier-inferred row names the convention that read the year, so the
 # 1,761 recoveries are attributable per convention from the shipped provenance alone.
 IDENTIFIER_SOURCE_PREFIX = "surveillance_identifier:"
@@ -195,9 +200,16 @@ def _resolved_date(parameters: Mapping[str, Any], view: RecordView) -> _Resolved
         return deposited
     if resolved_partition(view) != POLIOVIRUS:
         return deposited
+    enforce_ceiling = parameters["enforce_submission_year_ceiling"]
+    if enforce_ceiling not in {"true", "false"}:
+        raise ValueError(
+            f"enforce_submission_year_ceiling must be 'true' or 'false', got {enforce_ceiling!r}"
+        )
+    ceiling = view.submission_year if enforce_ceiling == "true" else None
     window = {
         "minimum": int(parameters["minimum_inferred_year"]),
         "maximum": int(parameters["maximum_inferred_year"]),
+        "submission_year": ceiling,
     }
     year, _convention_or_suppressor, token = identifier_year(
         view, pivot=int(parameters["two_digit_year_pivot"]), **window

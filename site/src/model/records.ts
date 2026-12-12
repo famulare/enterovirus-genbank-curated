@@ -28,6 +28,7 @@ export class Records {
   private readonly table: RecordTable;
   private readonly decided: Set<number>;
   private readonly derivedFields: Set<string>;
+  private accessionIndex: Map<string, number> | null = null;
 
   constructor(table: RecordTable) {
     if (table.schema !== RECORDS_SCHEMA) {
@@ -55,6 +56,20 @@ export class Records {
 
   accession(row: number): string {
     return this.table.accession[row] ?? "";
+  }
+
+  /** Canonical row index for an accession, or `-1` when absent from the release. */
+  rowOf(accession: string): number {
+    if (!accession) return -1;
+    if (!this.accessionIndex) {
+      const map = new Map<string, number>();
+      for (let i = 0; i < this.table.accession.length; i++) {
+        const acc = this.table.accession[i];
+        if (acc) map.set(acc, i);
+      }
+      this.accessionIndex = map;
+    }
+    return this.accessionIndex.get(accession) ?? -1;
   }
 
   hasManualDecision(row: number): boolean {

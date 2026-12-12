@@ -170,7 +170,7 @@ function traitNote(summary: Summary, view: View): string {
     parts.push(
       `${num(trait.n_distinct)} values on ${num(trait.n_present ?? 0)} records` +
         (trait.n_distinct > summary.thresholds.max_discrete_categories
-          ? `; top ${summary.thresholds.max_discrete_categories} get a color.`
+          ? `; top ${summary.thresholds.max_discrete_categories} in legend, rest get deterministic hashed hues.`
           : "."),
     );
   } else if (trait.n_present !== undefined) {

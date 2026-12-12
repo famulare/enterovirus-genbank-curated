@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/famulare/enterovirus-genbank-curated/raw/main/registry/schemas/vdpv_lineage_groups.schema.json",
+  "title": "VDPV lineage group catalog record",
+  "description": "One cataloged VDPV emergence or longitudinal immunodeficient-patient lineage group.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "lineage_group_id",
+    "serotype",
+    "status",
+    "superseded_by",
+    "event_type",
+    "gpln_emergence_group",
+    "primary_country",
+    "countries_spanned",
+    "event_first_year",
+    "event_last_year",
+    "display_label",
+    "key_evidence_references",
+    "phylogenetic_basis",
+    "notes"
+  ],
+  "properties": {
+    "lineage_group_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^PV[123]-[A-Z0-9]+(-[A-Z0-9]+)+$",
+      "description": "Immutable, classification-neutral emergence or patient lineage identifier."
+    },
+    "serotype": {
+      "type": "string",
+      "enum": ["PV1", "PV2", "PV3"],
+      "description": "Poliovirus serotype of the lineage group."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "retired", "merged"],
+      "description": "Lifecycle state of the cataloged lineage group."
+    },
+    "superseded_by": {
+      "type": "string",
+      "pattern": "^(|PV[123]-[A-Z0-9]+(-[A-Z0-9]+)+)$",
+      "description": "Replacement lineage_group_id when status is merged or retired; blank when active."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "cVDPV_emergence",
+        "cVDPV_n_emergence",
+        "iVDPV_patient",
+        "mixed_iVDPV_cVDPV",
+        "unclassified_vdpv_cluster"
+      ],
+      "description": "Epidemiological event class of the lineage group."
+    },
+    "gpln_emergence_group": {
+      "type": "string",
+      "description": "Official GPLN emergence code when published; blank otherwise."
+    },
+    "primary_country": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Emergence or index-detection country."
+    },
+    "countries_spanned": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Semicolon-separated sorted epidemiological countries/territories spanned by the documented event (may differ from countries_observed when deposited GenBank geo_loc_name is blank or batch-mislabeled)."
+    },
+    "event_first_year": {
+      "type": "string",
+      "pattern": "^(|(19|20)[0-9]{2})$",
+      "description": "Earliest documented year of the epidemiological event; blank when collection year is undocumented."
+    },
+    "event_last_year": {
+      "type": "string",
+      "pattern": "^(|(19|20)[0-9]{2})$",
+      "description": "Latest documented year of the epidemiological event; blank when collection year is undocumented."
+    },
+    "display_label": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable label for tables and visualizations."
+    },
+    "key_evidence_references": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Semicolon-separated verified PMID, PMC, WHO WER, or GenBank submission references."
+    },
+    "phylogenetic_basis": {
+      "type": "string",
+      "enum": [
+        "phylo_and_literature",
+        "phylo_only",
+        "literature_only"
+      ],
+      "description": "Primary evidentiary basis supporting the lineage group."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Concise epidemiological, phylogenetic, and nomenclature notes."
+    }
+  }
+}

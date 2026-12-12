@@ -151,6 +151,20 @@ function drawLinks(
   context.restore();
 }
 
+/** Size a canvas backing store to the plot dimensions at the current DPR.
+ *
+ *  Called once on full panel render — never on `pointermove`, because mutating
+ *  `canvas.width`/`canvas.height` reallocates the GPU backing store every frame. */
+export function sizeCanvas(canvas: HTMLCanvasElement, plot: Plot): void {
+  const ratio = window.devicePixelRatio || 1;
+  const targetW = Math.round(plot.width * ratio);
+  const targetH = Math.round(plot.height * ratio);
+  if (canvas.width !== targetW) canvas.width = targetW;
+  if (canvas.height !== targetH) canvas.height = targetH;
+  canvas.style.width = "100%";
+  canvas.style.height = "auto";
+}
+
 export function drawMarks(
   canvas: HTMLCanvasElement,
   frame: Frame,
@@ -159,10 +173,7 @@ export function drawMarks(
   options: DrawOptions,
 ): void {
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = Math.round(frame.plot.width * ratio);
-  canvas.height = Math.round(frame.plot.height * ratio);
-  canvas.style.width = "100%";
-  canvas.style.height = "auto";
+  sizeCanvas(canvas, frame.plot);
 
   const context = canvas.getContext("2d");
   if (!context) return;
@@ -211,6 +222,77 @@ export function drawMarks(
     }
   }
   context.globalAlpha = 1;
+}
+
+/** Stacked transparent cohort overlay painted on hover/pin without ever repainting the
+ *  base mark canvas or reallocating the backing store. */
+export function drawCohortHighlight(
+  canvas: HTMLCanvasElement,
+  frame: Frame,
+  cohortMarks: readonly Mark[] | null,
+  styleOf: (mark: Mark) => MarkStyle,
+  options: { radius: number; markFlagged: boolean },
+): void {
+  const ratio = window.devicePixelRatio || 1;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, frame.plot.width, frame.plot.height);
+  if (!cohortMarks || cohortMarks.length === 0) return;
+
+  const { w, h } = inner(frame.plot);
+  context.save();
+  context.beginPath();
+  context.rect(frame.plot.left, frame.plot.top, w, h);
+  context.clip();
+
+  // Gently recede non-matching background marks under a translucent parchment veil.
+  context.fillStyle = "rgba(245, 243, 237, 0.58)";
+  context.fillRect(frame.plot.left, frame.plot.top, w, h);
+
+  // Redraw ONLY the matching cohort's in-frame marks at full alpha 1.0 with an ink halo.
+  context.globalAlpha = 1;
+  for (const mark of cohortMarks) {
+    if (!within(frame, mark.x, mark.y)) continue;
+    const [sx, sy] = toScreen(frame, mark.x, mark.y);
+    const style = styleOf(mark);
+    const filled = palette.isFilled(style.glyph);
+    const r = Math.max(2.1, options.radius * mark.weight * 1.15);
+
+    if (filled) {
+      drawGlyph(context, style.glyph, sx, sy, r + 0.9);
+      context.strokeStyle = palette.INK;
+      context.lineWidth = 1.4;
+      context.stroke();
+
+      drawGlyph(context, style.glyph, sx, sy, r);
+      context.fillStyle = style.color;
+      context.fill();
+    } else {
+      drawGlyph(context, style.glyph, sx, sy, r + 1.1);
+      context.strokeStyle = palette.INK;
+      context.lineWidth = 1.0;
+      context.stroke();
+
+      drawGlyph(context, style.glyph, sx, sy, r);
+      context.strokeStyle = style.color;
+      context.lineWidth = 2.0;
+      context.stroke();
+    }
+
+    if (options.markFlagged && mark.flagged) {
+      const cr = r * 1.25;
+      context.strokeStyle = palette.INK;
+      context.lineWidth = 1.1;
+      context.beginPath();
+      context.moveTo(sx - cr, sy - cr);
+      context.lineTo(sx + cr, sy + cr);
+      context.moveTo(sx + cr, sy - cr);
+      context.lineTo(sx - cr, sy + cr);
+      context.stroke();
+    }
+  }
+  context.restore();
 }
 
 /** Axes, frame, ticks and labels. Returned as markup for `innerHTML`, matching the

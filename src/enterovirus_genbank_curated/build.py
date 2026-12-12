@@ -28,12 +28,23 @@ from pathlib import Path
 from enterovirus_genbank_curated.contracts import (
     DECISIONS_LEDGER_PATH,
     DECISIONS_SCHEMA_PATH,
+    LINEAGE_GROUPS_COLUMNS,
+    LINEAGE_GROUPS_PATH,
+    LINEAGE_GROUPS_SCHEMA_PATH,
+    LINEAGE_GROUPS_SCHEMA_TITLE,
+    LINEAGE_RECONCILIATION_COLUMNS,
+    LINEAGE_RECONCILIATION_PATH,
+    LINEAGE_RECONCILIATION_SCHEMA_PATH,
+    LINEAGE_RECONCILIATION_SCHEMA_TITLE,
     PARITY_SPEC_PATH,
     RULES_SCHEMA_PATH,
     ContractError,
     assert_raw_manifest_agrees,
     load_decision_contract,
+    load_table_contract,
     validate_decision_ledger,
+    validate_lineage_groups,
+    validate_lineage_reconciliation,
     validate_parity_spec,
     verify_raw_input,
 )
@@ -52,6 +63,7 @@ from enterovirus_genbank_curated.derive.evidence import (
     measure_sequence_evidence,
 )
 from enterovirus_genbank_curated.derive.isolate_linkage import apply_isolate_linked_inference
+from enterovirus_genbank_curated.derive.lineage import apply_vdpv_lineage_projection
 from enterovirus_genbank_curated.derive.metadata import transport_metadata
 from enterovirus_genbank_curated.derive.partition import resolved_partition
 from enterovirus_genbank_curated.export.audit import (
@@ -62,6 +74,8 @@ from enterovirus_genbank_curated.export.audit import (
     write_record_disposition,
     write_reference_regions,
     write_rules_view,
+    write_vdpv_lineage_groups,
+    write_vdpv_lineage_reconciliation,
 )
 from enterovirus_genbank_curated.export.canonical import (
     assemble_canonical_rows,
@@ -99,6 +113,7 @@ from enterovirus_genbank_curated.validation.invariants import (
     assert_date_precision_invariant,
     assert_every_basis_is_declared,
     assert_locality_basis_invariant,
+    assert_vdpv_lineage_invariant,
 )
 
 # `final/` was here until 2026-08-01, when the pipeline's own output was promoted into it. It is a
@@ -233,6 +248,23 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     validate_decision_ledger(ledger_path, contract)
     excluded = load_excluded_accessions(ledger_path)
 
+    lineage_groups_contract = load_table_contract(
+        repository_root / LINEAGE_GROUPS_SCHEMA_PATH,
+        required_title=LINEAGE_GROUPS_SCHEMA_TITLE,
+        expected_columns=LINEAGE_GROUPS_COLUMNS,
+    )
+    lineage_catalog = validate_lineage_groups(
+        repository_root / LINEAGE_GROUPS_PATH, lineage_groups_contract
+    )
+    lineage_rec_contract = load_table_contract(
+        repository_root / LINEAGE_RECONCILIATION_SCHEMA_PATH,
+        required_title=LINEAGE_RECONCILIATION_SCHEMA_TITLE,
+        expected_columns=LINEAGE_RECONCILIATION_COLUMNS,
+    )
+    lineage_reconciliation = validate_lineage_reconciliation(
+        repository_root / LINEAGE_RECONCILIATION_PATH, lineage_rec_contract, lineage_catalog
+    )
+
     tables = parse_authenticated_source(repository_root)
 
     load_rule_implementations()
@@ -307,6 +339,14 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # table are assembled from `provenance` (so a newly-resolved cell reaches both).
     provenance = apply_isolate_linked_inference(views, provenance)
 
+    # Unified VDPV lineage finalization pass (`R-LINEAGE-1` & `R-LINEAGE-STATUS-1`): runs after
+    # isolate-linked classification inference so lineage scope sees final classifications, validates
+    # all active `vdpv_lineage_group` assertions fail-closed, propagates unanimously from curated
+    # >=250 nt VP1 donors to exact same-isolate siblings, and computes carved-corpus status.
+    provenance = apply_vdpv_lineage_projection(
+        views, provenance, lineage_catalog, bound, validate_catalog_usage=True
+    )
+
     # Cross-column invariants, before anything is written. A rule can be individually right and the
     # table still incoherent, and no single rule can see two columns.
     not_applicable_dates = assert_date_precision_invariant(provenance)
@@ -353,10 +393,17 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         "decision_applications": len(applications),
         "curation_queue_records": sum(len(group.versions) for group in queue),
     }
-    # The canonical table itself: all 26 columns, transported plus projected, one row per carved
+    # The canonical table itself: all 28 columns, transported plus projected, one row per carved
     # record. This is the artifact a consumer wants; the transport and provenance beside it are how
     # the artifact is checked.
     canonical = assemble_canonical_rows(transport.rows, provenance)
+    lineage_status_counts = assert_vdpv_lineage_invariant(
+        canonical, lineage_catalog, lineage_reconciliation
+    )
+    row_counts["vdpv_lineage_grouped"] = lineage_status_counts.get("grouped", 0)
+    row_counts["vdpv_lineage_singleton"] = lineage_status_counts.get("singleton", 0)
+    row_counts["vdpv_lineage_unresolved"] = lineage_status_counts.get("unresolved", 0)
+    row_counts["vdpv_lineage_not_applicable"] = lineage_status_counts.get("not_applicable", 0)
     row_counts.update(write_canonical_table(output_dir, canonical, sequences))
 
     # Two audit views the pipeline could already produce and no build wrote, so every release so far
@@ -375,6 +422,12 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # rows too, so a count still named for one basis would describe only most of what it counts.
     row_counts["classification_divergence_rows"] = write_classification_divergence(
         output_dir, evidence
+    )
+    row_counts["vdpv_lineage_groups_rows"] = write_vdpv_lineage_groups(
+        output_dir, lineage_catalog, canonical
+    )
+    row_counts["vdpv_lineage_reconciliation_rows"] = write_vdpv_lineage_reconciliation(
+        output_dir, lineage_reconciliation
     )
 
     # Both counts go in before this call, because `write_metadata_transport` snapshots `row_counts`
