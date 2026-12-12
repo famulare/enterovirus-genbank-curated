@@ -296,10 +296,21 @@ VDPV_LINEAGE_GROUPS_AUDIT_COLUMNS = (
     *LINEAGE_GROUPS_COLUMNS,
     "carved_record_count",
     "classifications_observed",
+    "countries_observed",
     "represented_first_year",
     "represented_last_year",
 )
 VDPV_LINEAGE_RECONCILIATION_RELATIVE = "audit/vdpv_lineage_reconciliation.tsv.gz"
+
+
+def _member_year_bound(member: Mapping[str, str], bound_field: str) -> str:
+    bound = member.get(bound_field, "")
+    if len(bound) == 4 and bound.isdigit():
+        return bound
+    cdate = member.get("collection_date", "")
+    if len(cdate) >= 4 and cdate[:4].isdigit():
+        return cdate[:4]
+    return ""
 
 
 def write_vdpv_lineage_groups(
@@ -321,11 +332,19 @@ def write_vdpv_lineage_groups(
         classes = sorted(
             {m["poliovirus_classification"] for m in members if m.get("poliovirus_classification")}
         )
-        years = sorted(
+        countries = sorted({m["country"] for m in members if m.get("country")})
+        first_years = sorted(
             {
-                m["collection_date"][:4]
+                yr
                 for m in members
-                if len(m.get("collection_date", "")) >= 4 and m["collection_date"][:4].isdigit()
+                if (yr := _member_year_bound(m, "collection_year_earliest"))
+            }
+        )
+        last_years = sorted(
+            {
+                yr
+                for m in members
+                if (yr := _member_year_bound(m, "collection_year_latest"))
             }
         )
         rows.append(
@@ -333,8 +352,9 @@ def write_vdpv_lineage_groups(
                 **{col: entry[col] for col in LINEAGE_GROUPS_COLUMNS},
                 "carved_record_count": str(len(members)),
                 "classifications_observed": ";".join(classes),
-                "represented_first_year": years[0] if years else "",
-                "represented_last_year": years[-1] if years else "",
+                "countries_observed": ";".join(countries),
+                "represented_first_year": first_years[0] if first_years else "",
+                "represented_last_year": last_years[-1] if last_years else "",
             }
         )
     return write_tsv(

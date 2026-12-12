@@ -8,7 +8,7 @@ views and must never be edited by hand.
 ## What the row count does and does not mean
 
 At the 2.4.1 resync the ledger had **3,164 rows**; this section describes it at that point. It has
-since grown to **7,900** (7,648 `active`, 210 `retired`, 42 `superseded`) through release 5.5.0
+since grown to **7,901** (7,649 `active`, 210 `retired`, 42 `superseded`) through release 5.5.0
 (adding exhaustive Stage 1 + Stage 2 VDPV lineage assignments, classification/construct hygiene and
 promotion overrides, and date overrides alongside schema-validated `vdpv_lineage_groups.tsv` and
 `vdpv_lineage_reconciliation.tsv`); see [`docs/reproducibility.md`](../docs/reproducibility.md).

@@ -343,26 +343,30 @@ def test_the_documented_date_break_is_the_declared_one(
     quietly reappearing in this contract is the regression to catch. What remains is the vocabulary
     break: 2,800 dateless records whose precision was `unknown` and is now `NA`.
     """
-    # Release 5.5.0 (`R-DATE-2` 1.1.0 + 4 Amish + 1 Israel `OR537386` `date_override` rows):
-    # 129 date fixes vs 2.4.1 (128 identifier/Amish fixes + `OR537386` `2002-08-02` -> `2022`).
+    # Release 5.5.0 (`R-DATE-2` 1.1.0 + 4 Amish + `OR537386` + `KU198435` `date_override` rows):
+    # 131 date fixes vs 2.4.1 (129 identifier/Amish fixes incl. `JX913618` `1980 -> ""`,
+    # `OR537386` `2002-08-02 -> 2022`, and `KU198435` `2015-01 -> 2014`).
     dates = DECLARED_TRANSITIONS["collection_date"]
-    assert sum(dates.values()) == 129
+    assert sum(dates.values()) == 131
     assert dates[("", "1998")] == 12
+    assert dates[("1980", "")] == 1
     assert dates[("2010", "2005")] == 4
     assert dates[("2002-08-02", "2022")] == 1
+    assert dates[("2015-01", "2014")] == 1
 
     precision = DECLARED_TRANSITIONS["collection_date_precision"]
     assert precision == {
         ("day", "year"): 1,
+        ("month", "year"): 1,
         ("unknown", "NA"): 2788,
         ("unknown", "year"): 12,
-        ("year", "NA"): 96,
+        ("year", "NA"): 97,
     }
 
     shared = set(baseline) & set(built)
     assert (
         sum(1 for v in shared if baseline[v]["collection_date"] != built[v]["collection_date"])
-        == 129
+        == 131
     )
 
     # The date/precision invariant still holds unconditionally across every shared row.

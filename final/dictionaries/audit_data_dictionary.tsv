@@ -17,14 +17,14 @@ projection_provenance	winning_rule_id	Rule id (FK -> rules.rule_id) governing th
 projection_provenance	evidence_basis	Basis for the value (e.g. name_derived, sequence_derived_confident, canonical_projection).	string	string	FALSE		388880
 projection_provenance	manual_override	TRUE if any normalized human decision asserts a field aliasing to this canonical column for this accession (P2; DECISION_FIELD_TO_CANONICAL).	string	string	FALSE		388880
 projection_provenance	unresolved_reason	Why the rule declined this cell, when it did. Blank on a resolved cell. This is the column that makes a blank canonical value readable: the table cannot tell a value a rule chose to leave empty from one it could not decide, and this says which.	string	string	TRUE		388880
-decision_applications	decision_id	Content-stable id of the curation decision this row reports on (FK -> registry ledger).	string	string	FALSE	primary key (one row per decision per canonical field)	11809
-decision_applications	accession	Unversioned GenBank accession the decision concerns.	string	string	TRUE	join key (blank for accession-less decisions)	11809
-decision_applications	registry_field	The ledger's own field name, as written by the curator.	string	string	FALSE		11809
-decision_applications	canonical_field	Canonical column the ledger field maps to, or blank when it maps to none.	string	string	TRUE		11809
-decision_applications	asserted_value	Value the decision asserts.	string	string	FALSE		11809
-decision_applications	value_without_decision	What the rules alone reach for this cell, measured by projecting the corpus with the whole ledger withheld. Blank means the rules decline.	string	string	TRUE		11809
-decision_applications	final_value	Value actually shipped in the canonical column.	string	string	TRUE		11809
-decision_applications	application_status	What became of the decision: applied_changed, applied_filled_unresolved, applied_unchanged (the rules now reach the same value unaided), applied_exclusion, not_in_force_retired, not_in_force_superseded, no_canonical_field, subject_outside_carve.	string	string	FALSE	FK -> controlled_vocabularies application_status	11809
+decision_applications	decision_id	Content-stable id of the curation decision this row reports on (FK -> registry ledger).	string	string	FALSE	primary key (one row per decision per canonical field)	11811
+decision_applications	accession	Unversioned GenBank accession the decision concerns.	string	string	TRUE	join key (blank for accession-less decisions)	11811
+decision_applications	registry_field	The ledger's own field name, as written by the curator.	string	string	FALSE		11811
+decision_applications	canonical_field	Canonical column the ledger field maps to, or blank when it maps to none.	string	string	TRUE		11811
+decision_applications	asserted_value	Value the decision asserts.	string	string	FALSE		11811
+decision_applications	value_without_decision	What the rules alone reach for this cell, measured by projecting the corpus with the whole ledger withheld. Blank means the rules decline.	string	string	TRUE		11811
+decision_applications	final_value	Value actually shipped in the canonical column.	string	string	TRUE		11811
+decision_applications	application_status	What became of the decision: applied_changed, applied_filled_unresolved, applied_unchanged (the rules now reach the same value unaided), applied_exclusion, not_in_force_retired, not_in_force_superseded, no_canonical_field, subject_outside_carve.	string	string	FALSE	FK -> controlled_vocabularies application_status	11811
 classification_divergence	accession	Unversioned GenBank accession the row concerns.	string	string	FALSE	join key	8344
 classification_divergence	version	accession.version the row concerns.	string	string	FALSE	primary key (one row per measured record)	8344
 classification_divergence	reference_serotype	Sabin serotype the divergence was measured against (1/2/3).	string	string	FALSE		8344
@@ -54,7 +54,7 @@ vdpv_lineage_groups	superseded_by	Replacement lineage_group_id when retired or m
 vdpv_lineage_groups	event_type	Epidemiological event class (cVDPV_emergence, cVDPV_n_emergence, iVDPV_patient, mixed_iVDPV_cVDPV, or unclassified_vdpv_cluster).	categorical	string	FALSE		357
 vdpv_lineage_groups	gpln_emergence_group	Official GPLN emergence code when published; blank otherwise.	identifier	string	TRUE		357
 vdpv_lineage_groups	primary_country	Emergence or index-detection country.	categorical	string	FALSE		357
-vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted countries/territories spanned by the documented event and its represented records.	text	string	FALSE		357
+vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted epidemiological countries/territories spanned by the documented event (may differ from countries_observed when deposited GenBank geo_loc_name is blank or batch-mislabeled).	text	string	FALSE		357
 vdpv_lineage_groups	event_first_year	Earliest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE		357
 vdpv_lineage_groups	event_last_year	Latest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE		357
 vdpv_lineage_groups	display_label	Human-readable label for tables and web explorer views.	text	string	FALSE		357
@@ -63,8 +63,9 @@ vdpv_lineage_groups	phylogenetic_basis	Primary evidentiary basis supporting the 
 vdpv_lineage_groups	notes	Concise epidemiological, phylogenetic, and nomenclature notes.	text	string	TRUE		357
 vdpv_lineage_groups	carved_record_count	Measured count of carved canonical records assigned to this lineage group in this release.	integer	string	FALSE		357
 vdpv_lineage_groups	classifications_observed	Semicolon-separated sorted canonical poliovirus_classification values observed among carved members in this release.	text	string	TRUE		357
-vdpv_lineage_groups	represented_first_year	Earliest collection year among dated carved records in this release, blank when none are dated.	integer	string	TRUE		357
-vdpv_lineage_groups	represented_last_year	Latest collection year among dated carved records in this release, blank when none are dated.	integer	string	TRUE		357
+vdpv_lineage_groups	countries_observed	Semicolon-separated sorted non-blank canonical country values observed among carved members in this release.	text	string	TRUE		357
+vdpv_lineage_groups	represented_first_year	Earliest collection year bound (collection_year_earliest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE		357
+vdpv_lineage_groups	represented_last_year	Latest collection year bound (collection_year_latest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE		357
 vdpv_lineage_reconciliation	accession	Unversioned GenBank accession.	identifier	string	FALSE	primary key	2752
 vdpv_lineage_reconciliation	version	Versioned GenBank accession.	identifier	string	FALSE	FK -> canonical.version	2752
 vdpv_lineage_reconciliation	serotype	Poliovirus serotype (PV1, PV2, or PV3).	categorical	string	FALSE		2752

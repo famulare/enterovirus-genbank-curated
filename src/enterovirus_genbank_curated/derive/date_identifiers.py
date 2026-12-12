@@ -154,17 +154,32 @@ def _needs_geography(_match: re.Match[str], _text: str, geography: str) -> bool:
 
 _BARE_SLASH_DATE = re.compile(r"^\d{2}/\d{2}$")
 _JAPAN_LAB_CODE = re.compile(r"^[GOS]\d{2}-\d{2}$")
+_NUMERIC_DASH_TAIL = re.compile(r"^(\d{3,})-(\d{2})$")
 _CITY_CASE_YEAR_PREFIX = re.compile(r"[A-Z]{2,}/\d{1,3}/\d{2}\b")
 
 
 def _geo_loc_year_guard(match: re.Match[str], text: str, geography: str) -> bool:
-    """Require geography, block fallthrough from `city_case_year`, and reject `MM/DD` & `G/O/S`."""
+    """Require geography, block `city_case_year` fallthrough, and reject non-year numeric pairs.
+
+    Rejects bare `MM/DD`, Japan `[GOS]##-##` lab codes, and hyphen-chained or consecutive numeric
+    range tails such as `SVK1491-7879-80` (samples 7879-7880, not year 1980), while preserving
+    standalone `case-YY` identifiers such as `5380-93` and `0255-06`.
+    """
     if not geography:
         return False
     if _CITY_CASE_YEAR_PREFIX.match(text, match.start()) is not None:
         return False
     token = match.group(0)
-    return not (_BARE_SLASH_DATE.fullmatch(token) or _JAPAN_LAB_CODE.fullmatch(token))
+    if _BARE_SLASH_DATE.fullmatch(token) or _JAPAN_LAB_CODE.fullmatch(token):
+        return False
+    numeric_tail = _NUMERIC_DASH_TAIL.fullmatch(token)
+    if numeric_tail is not None:
+        lhs, rhs = numeric_tail.group(1), numeric_tail.group(2)
+        preceded_by_hyphen = match.start() > 0 and text[match.start() - 1] == "-"
+        consecutive_range = (int(lhs[-2:]) + 1) % 100 == int(rhs)
+        if preceded_by_hyphen or consecutive_range:
+            return False
+    return True
 
 
 def _not_in_codes(match: re.Match[str], _text: str, _geo: str) -> bool:

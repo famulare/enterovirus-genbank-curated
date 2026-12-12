@@ -307,3 +307,170 @@ test("reconcileMarks clears filtered-out inspected marks so the valid pinned coh
   assert.equal(bothSurvive.held, recC);
   assert.equal(categories.activeMark(bothSurvive.inspected, bothSurvive.held), recA);
 });
+
+test("resolvePinRestore preserves alignment-only pins before and after Chapter 06 loads", () => {
+  const recs = syntheticRecords({ vdpv_lineage_group: ["PV2-A", "PV2-B"] });
+  assert.equal(recs.rowOf("AA000001"), 1);
+  assert.equal(recs.rowOf("ZZ999999"), -1);
+
+  // 1. No pin -> clear.
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: null,
+      chapterHit: null,
+      alignmentFresh: false,
+      alignmentHit: null,
+      knownRecord: -1,
+    }),
+    { kind: "clear" },
+  );
+
+  // 2. Alignment-only accession before Chapter 06 mounts -> defer (do NOT drop URL pin).
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: "AA000001",
+      chapterHit: null,
+      alignmentFresh: false,
+      alignmentHit: null,
+      knownRecord: recs.rowOf("AA000001"),
+    }),
+    { kind: "defer_to_alignment", record: 1 },
+  );
+
+  // 3. After Chapter 06 builds and confirms the row is visible -> restore alignment pin.
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: "AA000001",
+      chapterHit: null,
+      alignmentFresh: true,
+      alignmentHit: { rasterRow: 42, record: 1 },
+      knownRecord: recs.rowOf("AA000001"),
+    }),
+    { kind: "alignment", rasterRow: 42, record: 1 },
+  );
+
+  // 4. After Chapter 06 builds and confirms the row is filtered out -> drop pin cleanly.
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: "AA000001",
+      chapterHit: null,
+      alignmentFresh: true,
+      alignmentHit: null,
+      knownRecord: recs.rowOf("AA000001"),
+    }),
+    { kind: "drop" },
+  );
+
+  // 5. Unknown accession absent from records.json -> drop immediately without loading Chapter 06.
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: "ZZ999999",
+      chapterHit: null,
+      alignmentFresh: false,
+      alignmentHit: null,
+      knownRecord: recs.rowOf("ZZ999999"),
+    }),
+    { kind: "drop" },
+  );
+
+  // 6. Scatter/tree hit takes precedence even before Chapter 06 loads.
+  const mark = { record: 0 };
+  assert.deepEqual(
+    categories.resolvePinRestore({
+      pinned: "AA000000",
+      chapterHit: { chapterId: "divergence", mark },
+      alignmentFresh: false,
+      alignmentHit: null,
+      knownRecord: 0,
+    }),
+    { kind: "chapter", chapterId: "divergence", mark },
+  );
+});
+
+test("paintPinned binds the Clear button after alignment-only pin restoration", async () => {
+  // Verify the actual `paintPinned` + `applyAlignmentPin` declarations in `src/app.ts`
+  // keep a live `[data-unpin]` click handler after `applyAlignmentPin` re-renders `#record-detail`.
+  const ts = await import("typescript");
+  const vm = await import("node:vm");
+  const appSrc = readFileSync(new URL("../src/app.ts", import.meta.url), "utf8");
+  const ast = ts.createSourceFile("app.ts", appSrc, ts.ScriptTarget.Latest, true);
+  const extractFn = (name: string): string => {
+    const node = ast.statements.find(
+      (stmt) => ts.isFunctionDeclaration(stmt) && stmt.name?.text === name,
+    );
+    assert.ok(node, `expected function ${name} in src/app.ts`);
+    return ts.transpileModule(node.getText(ast), {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+    }).outputText;
+  };
+
+  let clearListeners: (() => void)[] = [];
+  const detailNode = {
+    querySelector(sel: string) {
+      assert.equal(sel, "[data-unpin]");
+      return {
+        addEventListener(event: string, fn: () => void) {
+          assert.equal(event, "click");
+          clearListeners.push(fn);
+        },
+      };
+    },
+  };
+  let hashWrites = 0;
+  let cleared = 0;
+  const chapterMap = new Map([
+    [
+      "divergence",
+      {
+        state: { region: "P1", visibleMarks: [], held: null, heldRecord: null },
+        heldRecord: null,
+      },
+    ],
+  ]);
+  const ctx: Record<string, unknown> = {
+    SPECS: [{ id: "divergence", title: "Divergence", measured: () => [] }],
+    slot: (id: string) => chapterMap.get(id),
+    summary: { regions: [], traits: [] },
+    records: syntheticRecords({ vdpv_lineage_group: ["PV2-A", "PV2-B"] }),
+    view: { pinned: "AA000001", trait: "vdpv_lineage_group" },
+    chapters: chapterMap,
+    alignmentState: { held: null, region: "P1", block: { rowForRecord: () => 42 } },
+    alignmentHeld: null,
+    chapter: {
+      renderHighlight() {},
+      currentSet: () => ({ marks: [] }),
+      concordanceValue: () => null,
+    },
+    alignmentChapter: { renderHighlight() {}, measured: () => [] },
+    byId(id: string) {
+      assert.equal(id, "record-detail");
+      return detailNode;
+    },
+    renderPinned(_recs: unknown, row: number | null) {
+      // Simulate replacing `#record-detail` innerHTML on every renderPinned call.
+      clearListeners = [];
+      if (row === null) return;
+    },
+    paintInspection() {
+      (ctx.paintPinned as () => void)();
+    },
+    refreshAlignmentReadout() {},
+    writeHash() {
+      hashWrites += 1;
+    },
+    clearAllPins() {
+      cleared += 1;
+      ctx.alignmentHeld = null;
+    },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(extractFn("paintPinned"), ctx);
+  vm.runInContext(extractFn("applyAlignmentPin"), ctx);
+
+  (ctx.applyAlignmentPin as (rasterRow: number, record: number) => void)(42, 1);
+  assert.equal(clearListeners.length, 1, "final paintPinned leaves exactly one live Clear handler");
+  clearListeners[0]!();
+  assert.equal((ctx.view as { pinned: string | null }).pinned, null);
+  assert.equal(hashWrites, 1);
+  assert.equal(cleared, 1);
+});

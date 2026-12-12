@@ -54,7 +54,7 @@ vdpv_lineage_groups	superseded_by	Replacement lineage_group_id when retired or m
 vdpv_lineage_groups	event_type	Epidemiological event class (cVDPV_emergence, cVDPV_n_emergence, iVDPV_patient, mixed_iVDPV_cVDPV, or unclassified_vdpv_cluster).	categorical	string	FALSE	
 vdpv_lineage_groups	gpln_emergence_group	Official GPLN emergence code when published; blank otherwise.	identifier	string	TRUE	
 vdpv_lineage_groups	primary_country	Emergence or index-detection country.	categorical	string	FALSE	
-vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted countries/territories spanned by the documented event and its represented records.	text	string	FALSE	
+vdpv_lineage_groups	countries_spanned	Semicolon-separated sorted epidemiological countries/territories spanned by the documented event (may differ from countries_observed when deposited GenBank geo_loc_name is blank or batch-mislabeled).	text	string	FALSE	
 vdpv_lineage_groups	event_first_year	Earliest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE	
 vdpv_lineage_groups	event_last_year	Latest documented year of the epidemiological event; blank when collection year is undocumented.	integer	string	TRUE	
 vdpv_lineage_groups	display_label	Human-readable label for tables and web explorer views.	text	string	FALSE	
@@ -63,8 +63,9 @@ vdpv_lineage_groups	phylogenetic_basis	Primary evidentiary basis supporting the 
 vdpv_lineage_groups	notes	Concise epidemiological, phylogenetic, and nomenclature notes.	text	string	TRUE	
 vdpv_lineage_groups	carved_record_count	Measured count of carved canonical records assigned to this lineage group in this release.	integer	string	FALSE	
 vdpv_lineage_groups	classifications_observed	Semicolon-separated sorted canonical poliovirus_classification values observed among carved members in this release.	text	string	TRUE	
-vdpv_lineage_groups	represented_first_year	Earliest collection year among dated carved records in this release, blank when none are dated.	integer	string	TRUE	
-vdpv_lineage_groups	represented_last_year	Latest collection year among dated carved records in this release, blank when none are dated.	integer	string	TRUE	
+vdpv_lineage_groups	countries_observed	Semicolon-separated sorted non-blank canonical country values observed among carved members in this release.	text	string	TRUE	
+vdpv_lineage_groups	represented_first_year	Earliest collection year bound (collection_year_earliest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE	
+vdpv_lineage_groups	represented_last_year	Latest collection year bound (collection_year_latest) among dated carved records in this release, preserving interval uncertainty; blank when none are dated.	integer	string	TRUE	
 vdpv_lineage_reconciliation	accession	Unversioned GenBank accession.	identifier	string	FALSE	primary key
 vdpv_lineage_reconciliation	version	Versioned GenBank accession.	identifier	string	FALSE	FK -> canonical.version
 vdpv_lineage_reconciliation	serotype	Poliovirus serotype (PV1, PV2, or PV3).	categorical	string	FALSE	

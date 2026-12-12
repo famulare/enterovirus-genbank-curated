@@ -401,3 +401,49 @@ export function legendEntries(scale: Scale): Category[] {
   }
   return entries;
 }
+
+export type PinRestorePlan<TMark> =
+  | { kind: "clear" }
+  | { kind: "chapter"; chapterId: string; mark: TMark }
+  | { kind: "alignment"; rasterRow: number; record: number }
+  | { kind: "defer_to_alignment"; record: number }
+  | { kind: "drop" };
+
+/** Decide how to restore a URL-pinned accession across the five scatter/tree chapters
+ *  and the lazily loaded alignment raster (Chapter 06).
+ *
+ *  Searching only the five scatter/tree panels would drop valid alignment-only pins
+ *  before Chapter 06 mounts or on hash navigation. When the accession exists in the
+ *  release (`knownRecord >= 0`) and the alignment state for the active view is not yet
+ *  fresh, restoration defers until Chapter 06 finishes building and then either pins
+ *  the alignment row or drops the stale hash pin if absent there too. */
+export function resolvePinRestore<TMark>(params: {
+  pinned: string | null;
+  chapterHit: { chapterId: string; mark: TMark } | null;
+  alignmentFresh: boolean;
+  alignmentHit: { rasterRow: number; record: number } | null;
+  knownRecord: number;
+}): PinRestorePlan<TMark> {
+  if (!params.pinned) return { kind: "clear" };
+  if (params.chapterHit) {
+    return {
+      kind: "chapter",
+      chapterId: params.chapterHit.chapterId,
+      mark: params.chapterHit.mark,
+    };
+  }
+  if (params.alignmentFresh) {
+    if (params.alignmentHit) {
+      return {
+        kind: "alignment",
+        rasterRow: params.alignmentHit.rasterRow,
+        record: params.alignmentHit.record,
+      };
+    }
+    return { kind: "drop" };
+  }
+  if (params.knownRecord >= 0) {
+    return { kind: "defer_to_alignment", record: params.knownRecord };
+  }
+  return { kind: "drop" };
+}

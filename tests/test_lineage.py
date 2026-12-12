@@ -703,3 +703,198 @@ def test_shipped_release_vdpv_lineage_census_and_hygiene(repository_root: Path) 
             and group_notes[gid].startswith(note)
             and len(note) < len(group_notes[gid])
         ), f"Truncated reconciliation note on {row['accession']}: {note!r}"
+
+    # Regression checks for PR #10 review Findings 1-5:
+    canon_by_acc = {r["accession"]: r for r in canonical}
+    rec_by_acc = {r["accession"]: r for r in audit_rec}
+    audit_by_gid = {r["lineage_group_id"]: r for r in audit_groups}
+
+    # Finding 1: No non-generic isolate_name within a lineage group may split across distinct
+    # specimen_replicate_group IDs (RDC-10-2807 unified in TECH-PV2-COD-2010-2-13243;
+    # RDC-10-0153 unified in ISO-PV2-COD-2010-3-9c8407).
+    assert {
+        rec_by_acc[a]["specimen_replicate_group"]
+        for a in ("JQ691410", "MK311011", "MK310614", "MK310694", "MK310761")
+    } == {"TECH-PV2-COD-2010-2-13243"}
+    assert len(
+        {
+            rec_by_acc[a]["specimen_replicate_group"]
+            for a in ("MK311001", "MK310604", "MK310693", "MK310724")
+        }
+    ) == 1
+    assert rec_by_acc["MK311001"]["specimen_replicate_group"].startswith("ISO-PV2-COD-2010-3-")
+    iso_to_reps: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for r in audit_rec:
+        gid = r["vdpv_lineage_group"]
+        if not gid:
+            continue
+        iso = canon_by_acc[r["accession"]]["isolate_name"].strip().lower()
+        if iso and iso not in generic:
+            rep = r["specimen_replicate_group"]
+            if rep.startswith("CLONE-"):
+                continue
+            iso_to_reps[(gid, iso)].add(rep)
+    split_isos = {k: sorted(v) for k, v in iso_to_reps.items() if len(v) > 1}
+    assert not split_isos, f"Same-isolate siblings split across replicate IDs: {split_isos}"
+
+    # Finding 2: Zero replicate groups may span disjoint canonical collection years except
+    # explicitly documented cross-deposition archive exceptions (`TECH-PV2-UKR-1999-12209`).
+    # Use the same earliest/latest -> `collection_date[:4]` fallback as production so ordinary
+    # single-year/month/day deposits (where interval-bound columns are blank) are all checked.
+    documented_cross_year_replicates = {"TECH-PV2-UKR-1999-12209"}
+    assert canon_by_acc["KU198435"]["collection_date"] == "2014"
+    assert rec_by_acc["KX162715"]["specimen_replicate_group"] == ""
+    assert rec_by_acc["KU763188"]["specimen_replicate_group"] == ""
+    assert rec_by_acc["PP348558"]["specimen_replicate_group"] == ""
+
+    def _canon_year_bounds(c: dict[str, str]) -> tuple[int, int] | None:
+        lo_s, hi_s = c["collection_year_earliest"], c["collection_year_latest"]
+        if lo_s.isdigit() and hi_s.isdigit():
+            return (int(lo_s), int(hi_s))
+        cdate = c["collection_date"]
+        if len(cdate) >= 4 and cdate[:4].isdigit():
+            yr = int(cdate[:4])
+            return (yr, yr)
+        return None
+
+    by_rep: dict[str, list[str]] = defaultdict(list)
+    for r in audit_rec:
+        if r["specimen_replicate_group"]:
+            by_rep[r["specimen_replicate_group"]].append(r["accession"])
+    dated_multi_reps = 0
+    all_year_conflicts: dict[str, list[str]] = {}
+    for rep, accs in sorted(by_rep.items()):
+        bounds = [b for a in accs if (b := _canon_year_bounds(canon_by_acc[a])) is not None]
+        if len(bounds) >= 2:
+            dated_multi_reps += 1
+        if any(b1[1] < b2[0] or b2[1] < b1[0] for b1 in bounds for b2 in bounds):
+            all_year_conflicts[rep] = sorted(
+                {
+                    canon_by_acc[a]["collection_date"]
+                    for a in accs
+                    if canon_by_acc[a]["collection_date"]
+                }
+            )
+    # Non-vacuity guard: confirm ordinary-dated replicate groups were actually checked and that
+    # the sole allowlisted cross-year archive replicate (`TECH-PV2-UKR-1999-12209`) fires.
+    assert dated_multi_reps > 100
+    assert all_year_conflicts == {"TECH-PV2-UKR-1999-12209": ["1999", "2001"]}
+    unexpected_conflicts = {
+        k: v for k, v in all_year_conflicts.items() if k not in documented_cross_year_replicates
+    }
+    assert not unexpected_conflicts, (
+        f"Replicate groups with disjoint collection years: {unexpected_conflicts}"
+    )
+
+    # Finding 3: Slovakia `JX913618` (`SVK1491-7879-80`) is undated (not 1980).
+    assert canon_by_acc["JX913618"]["collection_date"] == ""
+    svk = audit_by_gid["PV2-SVK-2003-1"]
+    assert (svk["event_first_year"], svk["event_last_year"]) == ("2003", "2005")
+    assert (svk["represented_first_year"], svk["represented_last_year"]) == ("", "")
+
+    # Finding 4: Group date aggregation preserves canonical interval uncertainty (`OR129566`).
+    caf = audit_by_gid["PV2-CAF-2020-1"]
+    assert (caf["event_first_year"], caf["event_last_year"]) == ("2020", "2021")
+    assert (caf["represented_first_year"], caf["represented_last_year"]) == ("2020", "2021")
+
+    # Finding 5: `countries_observed` matches canonical countries across all 357 groups, and any
+    # deposited country absent from epidemiological `countries_spanned` is limited strictly to
+    # the documented NICD 2010 batch-mislabeled comparator accessions (`HM134118-120`).
+    documented_mislabeled_country_accs = {"HM134118", "HM134119", "HM134120"}
+    for gid, ag in audit_by_gid.items():
+        mems = [r["accession"] for r in audit_rec if r["vdpv_lineage_group"] == gid]
+        obs = sorted({canon_by_acc[a]["country"] for a in mems if canon_by_acc[a]["country"]})
+        assert ag["countries_observed"] == ";".join(obs), gid
+        spanned = {c.strip() for c in ag["countries_spanned"].split(";") if c.strip()}
+        unspanned_accs = {
+            a
+            for a in mems
+            if canon_by_acc[a]["country"] and canon_by_acc[a]["country"] not in spanned
+        }
+        assert unspanned_accs <= documented_mislabeled_country_accs, (gid, unspanned_accs)
+
+
+def test_compute_specimen_replicate_groups_absorbs_tech_siblings_and_guards_years() -> None:
+    """Synthetic unit tests for Pass 1.5 absorption and disjoint-year guard in ISO-*."""
+    import importlib.util
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts/reconcile_vdpv_lineages.py"
+    spec = importlib.util.spec_from_file_location("reconcile_vdpv_lineages", script_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    rec_rows = [
+        {"accession": "A1", "vdpv_lineage_group": "PV2-TST-1"},
+        {"accession": "A2", "vdpv_lineage_group": "PV2-TST-1"},
+        {"accession": "A3", "vdpv_lineage_group": "PV2-TST-1"},
+        {"accession": "B1", "vdpv_lineage_group": "PV2-TST-2"},
+        {"accession": "B2", "vdpv_lineage_group": "PV2-TST-2"},
+    ]
+
+    def _c(iso: str, yr: str, *, use_bounds: bool = False) -> dict[str, str]:
+        return {
+            "isolate_name": iso,
+            "strain_name": "",
+            "collection_date": yr,
+            "collection_year_earliest": yr if use_bounds else "",
+            "collection_year_latest": yr if use_bounds else "",
+        }
+
+    canon = {
+        "A1": _c("CDC-1", "2010"),
+        "A2": _c("CPC-1", "2010"),
+        "A3": _c("CPC-1", "2010"),
+        "B1": _c("ISO-X", "1999"),
+        "B2": _c("ISO-X", "2001"),
+    }
+    partitions = {"technical_replicates": {"TECH-PV2-TST-1": ["A1", "A2"]}}
+    vp1 = {"A1": "A" * 100, "A2": "A" * 100, "A3": "", "B1": "A" * 100, "B2": "A" * 100}
+    out = mod.compute_specimen_replicate_groups(rec_rows, canon, partitions, vp1)
+    assert out["A1"] == out["A2"] == out["A3"] == "TECH-PV2-TST-1"
+    assert "B1" not in out and "B2" not in out
+
+
+def test_write_vdpv_lineage_groups_preserves_interval_uncertainty_and_countries(
+    tmp_path: Path,
+) -> None:
+    """`write_vdpv_lineage_groups` uses earliest/latest bounds rather than midpoint year."""
+    from enterovirus_genbank_curated.export.audit import (
+        VDPV_LINEAGE_GROUPS_RELATIVE,
+        write_vdpv_lineage_groups,
+    )
+
+    catalog = {
+        "PV2-TST-1": {
+            "lineage_group_id": "PV2-TST-1",
+            "serotype": "PV2",
+            "status": "active",
+            "superseded_by": "",
+            "event_type": "unclassified_vdpv_cluster",
+            "gpln_emergence_group": "",
+            "primary_country": "Central African Republic",
+            "countries_spanned": "Central African Republic",
+            "event_first_year": "2020",
+            "event_last_year": "2021",
+            "display_label": "Test",
+            "key_evidence_references": "GenBank:TEST1",
+            "phylogenetic_basis": "phylo_only",
+            "notes": "",
+        }
+    }
+    canonical = [
+        {
+            "vdpv_lineage_group": "PV2-TST-1",
+            "poliovirus_classification": "VDPV",
+            "country": "Central African Republic",
+            "collection_date": "2020",
+            "collection_year_earliest": "2020",
+            "collection_year_latest": "2021",
+        }
+    ]
+    write_vdpv_lineage_groups(tmp_path, catalog, canonical)
+    with gzip.open(tmp_path / VDPV_LINEAGE_GROUPS_RELATIVE, "rt", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh, delimiter="\t"))
+    assert len(rows) == 1
+    assert rows[0]["countries_observed"] == "Central African Republic"
+    assert (rows[0]["represented_first_year"], rows[0]["represented_last_year"]) == ("2020", "2021")

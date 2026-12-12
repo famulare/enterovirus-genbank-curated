@@ -16,7 +16,7 @@ import {
   type View,
   type Zoom,
 } from "./model/view.js";
-import { activeMark } from "./model/categories.js";
+import { activeMark, resolvePinRestore } from "./model/categories.js";
 import { Records, type RecordTable } from "./model/records.js";
 import type { Mark } from "./model/mark.js";
 import {
@@ -90,6 +90,7 @@ let alignmentHeld: number | null = null;
 let alignmentMounted = false;
 let alignmentPending = false;
 let alignmentQueued = false;
+let alignmentStateFresh = false;
 /** Set once a reader on a narrow viewport has accepted the download. */
 let alignmentAccepted = false;
 
@@ -186,7 +187,9 @@ function paintInspection(id: string): void {
  *  the color control can paint by both, but neither is a recorded field, so without
  *  this the reader could see a color they could not look up. */
 function paintPinned(): void {
-  const row = [...chapters.values()].find((entry) => entry.heldRecord !== null)?.heldRecord ?? null;
+  const row =
+    [...chapters.values()].find((entry) => entry.heldRecord !== null)?.heldRecord ??
+    alignmentHeld;
   if (row === null) {
     renderPinned(records, null, [], []);
     return;
@@ -237,14 +240,18 @@ function paintPinned(): void {
   }
 
   renderPinned(records, row, panels, derived);
+  byId("record-detail")
+    .querySelector<HTMLButtonElement>("[data-unpin]")
+    ?.addEventListener("click", () => {
+      view.pinned = null;
+      writeHash();
+      clearAllPins();
+    });
 }
 
 /** Buttons that live inside re-rendered markup need rebinding, not one listener at
  *  mount. */
 function wireRenderedControls(id: string): void {
-  byId("record-detail")
-    .querySelector<HTMLButtonElement>("[data-unpin]")
-    ?.addEventListener("click", () => setHeld(id, null));
   byId(`${id}-note`)
     .querySelector<HTMLButtonElement>("[data-reset-zoom]")
     ?.addEventListener("click", () => {
@@ -332,8 +339,10 @@ async function rebuildAlignment(): Promise<void> {
       },
     );
     alignmentChapter.render(alignmentState);
+    alignmentStateFresh = true;
     wireAlignmentControls();
     refreshAlignmentReadout();
+    if (view.pinned) restorePinnedFromView();
   } catch (error) {
     byId(`${alignmentChapter.ID}-note`).textContent =
       `Could not load the alignment: ${error instanceof Error ? error.message : String(error)}`;
@@ -450,6 +459,7 @@ function commit(next: View, { reload }: { reload: boolean }): void {
   }
   // Always a rebuild, never a redraw: a region change means different cells, and the
   // ordering, the filters and the handed-over set are all resolved during the build.
+  alignmentStateFresh = false;
   void rebuildAlignment();
 }
 
@@ -506,25 +516,79 @@ function clearAllPins(): void {
   paintPinned();
 }
 
-function restorePinnedFromView(): void {
-  if (!view.pinned) {
-    clearAllPins();
-    return;
+function applyAlignmentPin(rasterRow: number, record: number): void {
+  if (!alignmentState) return;
+  alignmentState.held = rasterRow;
+  alignmentHeld = record;
+  for (const [id, entry] of chapters) {
+    if (!entry.state) continue;
+    entry.heldRecord = record;
+    entry.state.heldRecord = record;
+    entry.state.held =
+      entry.state.visibleMarks.find((m) => m.record === record) ?? null;
+    chapter.renderHighlight(entry.state);
+    paintInspection(id);
   }
-  for (const spec of SPECS) {
-    const state = slot(spec.id).state;
-    const target = state?.visibleMarks.find(
-      (mark) => records.accession(mark.record) === view.pinned,
-    );
-    if (target) {
-      setHeld(spec.id, target);
-      return;
+  alignmentChapter.renderHighlight(alignmentState);
+  refreshAlignmentReadout();
+  paintPinned();
+}
+
+function restorePinnedFromView(): void {
+  let chapterHit: { chapterId: string; mark: Mark } | null = null;
+  if (view.pinned) {
+    for (const spec of SPECS) {
+      const state = slot(spec.id).state;
+      const target = state?.visibleMarks.find(
+        (mark) => records.accession(mark.record) === view.pinned,
+      );
+      if (target) {
+        chapterHit = { chapterId: spec.id, mark: target };
+        break;
+      }
     }
   }
-  // Pinned accession is not visible in any figure under the current view/filters.
-  view.pinned = null;
-  writeHash();
-  clearAllPins();
+
+  let alignmentHit: { rasterRow: number; record: number } | null = null;
+  if (view.pinned && alignmentStateFresh && alignmentState) {
+    const rec = records.rowOf(view.pinned);
+    if (rec >= 0) {
+      const rasterRow = alignmentState.block.rowForRecord(rec);
+      if (rasterRow >= 0 && alignmentState.visible.includes(rasterRow)) {
+        alignmentHit = { rasterRow, record: rec };
+      }
+    }
+  }
+
+  const plan = resolvePinRestore({
+    pinned: view.pinned,
+    chapterHit,
+    alignmentFresh: alignmentStateFresh,
+    alignmentHit,
+    knownRecord: view.pinned ? records.rowOf(view.pinned) : -1,
+  });
+
+  switch (plan.kind) {
+    case "clear":
+      clearAllPins();
+      return;
+    case "chapter":
+      setHeld(plan.chapterId, plan.mark);
+      return;
+    case "alignment":
+      applyAlignmentPin(plan.rasterRow, plan.record);
+      return;
+    case "defer_to_alignment":
+      // Preserve view.pinned while Chapter 06 loads (respecting the narrow-viewport download
+      // prompt via offerAlignment) to verify visibility in the alignment raster.
+      offerAlignment();
+      return;
+    case "drop":
+      view.pinned = null;
+      writeHash();
+      clearAllPins();
+      return;
+  }
 }
 
 async function handleHashChange(): Promise<void> {
@@ -537,6 +601,7 @@ async function handleHashChange(): Promise<void> {
     entry.heldRecord = null;
   }
   alignmentHeld = null;
+  alignmentStateFresh = false;
   if (alignmentState) {
     alignmentState.held = null;
     alignmentChapter.renderHighlight(alignmentState);
@@ -544,8 +609,8 @@ async function handleHashChange(): Promise<void> {
   refreshChrome();
   await Promise.all(SPECS.map((spec) => rebuild(spec)));
   restorePinnedFromView();
-  if (view.restrict) requestAlignment();
-  else void rebuildAlignment();
+  if (view.restrict && !alignmentPending) requestAlignment();
+  else if (alignmentMounted && !alignmentPending) void rebuildAlignment();
 }
 
 function setInspected(id: string, mark: Mark | null): void {

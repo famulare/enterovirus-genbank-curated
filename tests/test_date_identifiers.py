@@ -62,7 +62,7 @@ CORPUS_COUNTS = {
     "case_country_year": 427,
     "country_year_optional_case": 207,
     "gpei_epid_country_admin_year_case": 205,
-    "geo_loc_slash_or_dash_year": 175,
+    "geo_loc_slash_or_dash_year": 174,
     "country_year_case": 169,
     "country_year_environment_version": 139,
     "country_admin_slash_year": 119,
@@ -77,7 +77,7 @@ CORPUS_COUNTS = {
     "pv_lab_country_year": 6,
     "country_lab_slash_year": 1,
 }
-RECOVERED_ROWS = 1673
+RECOVERED_ROWS = 1672
 
 # Ported, unit-tested here, and matched by nothing in this corpus. Not dead code: see the module
 # docstring. `SUPPRESSED_CONVENTION` is absent for a different reason — it fires and refuses.
@@ -319,6 +319,23 @@ def test_r_date_2_1_1_0_submission_ceiling_and_gate0_counterexamples() -> None:
         submission_year=2012,
     ) == ("", "")
     assert year_of(isolate="PAK08123", submission_year=2010) == ("2008", "country_year_case")
+
+    # 7. Hyphen-chained / consecutive numeric range tails (`SVK1491-7879-80` = samples 7879-7880,
+    #    not year 1980) are rejected by `geo_loc_slash_or_dash_year`, while standalone `case-YY`
+    #    tokens (`5380-93`, `0255-06`) continue to parse cleanly.
+    assert year_of(isolate="SVK1491-7879-80", geography="Slovakia", submission_year=2012) == (
+        "",
+        "",
+    )
+    assert year_of(isolate="7879-80", geography="Slovakia", submission_year=2012) == ("", "")
+    assert year_of(isolate="5380-93", geography="Philippines", submission_year=2004) == (
+        "1993",
+        "geo_loc_slash_or_dash_year",
+    )
+    assert year_of(isolate="0255-06", geography="Tunisia", submission_year=2006) == (
+        "2006",
+        "geo_loc_slash_or_dash_year",
+    )
 
 
 def test_build_record_views_extracts_earliest_direct_submission_year_only() -> None:

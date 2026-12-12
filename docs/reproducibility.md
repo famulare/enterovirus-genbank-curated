@@ -28,12 +28,13 @@ one, and it was unwritten for the wrong reason — its determinant is a record's
 coverage geometry, and read that way it reproduces 2.4.1 on every one of the 24,296 rows both
 tables carry.
 
-Against the baseline's 26 shared columns, 37,089 cells differ across eleven columns, all declared.
+Against the baseline's 26 shared columns, 37,093 cells differ across eleven columns, all declared.
 What is left is not a backlog of unreached values: `specimen_type`'s 6,131 are the `default_stool`
 assumption this pipeline declines to inherit, `sample_origin`'s 14,953 reflect `/host` and origin
-differences, `collection_date`'s 129 reflect `R-DATE-2` 1.1.0's Direct Submission year ceiling,
-`city_case_year` recovery, 4 Amish community `2005` overrides, and `OR537386` (`2002-08-02` →
-`2022`), `virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass,
+differences, `collection_date`'s 131 reflect `R-DATE-2` 1.1.0's Direct Submission year ceiling,
+`city_case_year` recovery, numeric-range guard (`JX913618` `1980` → blank), 4 Amish community
+`2005` overrides, `OR537386` (`2002-08-02` → `2022`), and `KU198435` (`2015-01` → `2014`),
+`virus_type`'s 566 (548 non-polio records waiting on the deferred EV reference-panel pass,
 13 capsid-free poliovirus fragments, and 5 records typed here that 2.4.1 left blank), and
 `poliovirus_classification`'s 963 include release 5.5.0 Stage 1 + Stage 2 hygiene exclusions and
 peer-reviewed/phylogenetic promotions alongside declines needing a sequence stage or a paper.

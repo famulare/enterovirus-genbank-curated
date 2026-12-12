@@ -357,20 +357,23 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
     # What is left below is the vocabulary break and nothing else: 2,800 records that deposited no
     # date and whose identifier carries no year either. 2.4.1 called their precision `unknown`; a
     # record with no date has no precision, so this pipeline calls it `NA`.
-    # Release 5.5.0 (2026-12-12, `R-DATE-2` 1.1.0 + 4 Amish `date_override` rows): enforces the
+    # Release 5.5.0 (2026-12-12, `R-DATE-2` 1.1.0 + 6 `date_override` rows): enforces the
     # GenBank `Direct Submission` year ceiling, adds `city_case_year` above
-    # `geo_loc_slash_or_dash_year`, guards bare `MM/DD` and Japan `[GOS]##-##` lab codes, and
-    # excludes `/note` from `country_year_case`. Across the shared 24,296 rows this fixes
-    # 128 identifier dates:
-    # 96 false positives blanked (`year -> NA`), 12 previously blank Turkish `AB11` records newly
-    # dated to `1998` (`unknown -> year`), 16 Turkish `AB11` records corrected to `1996`/`1997`/
-    # `1998`, and 4 Amish community contacts (`EF682343`/`44`/`45`/`55`) curated to `2005`.
+    # `geo_loc_slash_or_dash_year`, guards bare `MM/DD`, Japan `[GOS]##-##` lab codes, and
+    # hyphen-chained/consecutive numeric range tails (`SVK1491-7879-80`), and excludes `/note`
+    # from `country_year_case`. Across the shared 24,296 rows this fixes 131 dates:
+    # 97 false positives blanked (`year -> NA`, incl. `JX913618` `1980 -> ""`), 12 previously
+    # blank Turkish `AB11` records newly dated to `1998` (`unknown -> year`), 16 Turkish `AB11`
+    # records corrected to `1996`/`1997`/`1998`, 4 Amish community contacts (`EF682343`/`44`/
+    # `45`/`55`) curated to `2005`, Israel `OR537386` curated `2002-08-02 -> 2022`, and Brazil
+    # `KU198435` curated `2015-01 -> 2014` (`PMID:27019095`).
     "collection_date": {
         ('', '1998'): 12,
         ('1952', '1998'): 2,
         ('1953', '1998'): 2,
         ('1973', '1998'): 2,
         ('1976', '1998'): 2,
+        ('1980', ''): 1,
         ('2001', ''): 4,
         ('2002', ''): 8,
         ('2002-08-02', '2022'): 1,
@@ -388,6 +391,7 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
         ('2013', ''): 3,
         ('2014', ''): 2,
         ('2015', ''): 6,
+        ('2015-01', '2014'): 1,
         ('2016', ''): 3,
         ('2017', ''): 2,
         ('2018', ''): 1,
@@ -403,9 +407,10 @@ DECLARED_TRANSITIONS: dict[str, dict[tuple[str, str], int]] = {
     },
     "collection_date_precision": {
         ('day', 'year'): 1,
+        ('month', 'year'): 1,
         ('unknown', 'NA'): 2788,
         ('unknown', 'year'): 12,
-        ('year', 'NA'): 96,
+        ('year', 'NA'): 97,
     },
     # 502 until 2026-08-16 (`DQ205099` restored to TRUE), 501 until 2026-12-12 (Release 5.5.0
     # Stage 2 hygiene: Japanese patent plasmid construct `E00768` restored to TRUE).

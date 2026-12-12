@@ -417,12 +417,13 @@ CAVA_UNKNOWN_SEROTYPE_EXPECTED = {
 #          superseding 21 conflicting prior rows; Stage 2: 140 hygiene exclusions [81 wild,
 #          58 Sabin-like, 1 patent plasmid construct `E00768`] + 280 peer-reviewed/phylogenetic
 #          promotions [217 cVDPV, 63 iVDPV])
-#       5  active `date_override` (`collection_year_curated`) rows (4 Amish community contacts
-#          `EF682343`/`44`/`45`/`55` -> `2005`; 1 Israel IUUC-2022 typo `OR537386` -> `2022`)
+#       6  active `date_override` (`collection_year_curated`) rows (4 Amish community contacts
+#          `EF682343`/`44`/`45`/`55` -> `2005`; Israel IUUC-2022 typo `OR537386` -> `2022`;
+#          Brazil seawater aVDPV2 typo `KU198435` -> `2014`)
 VDPV_LINEAGE_CURATION_SOURCE = "vdpv_lineage_curation_2026-12-12"
 VDPV_LINEAGE_ASSIGNMENT_ROWS = 1814 + 681
 VDPV_LINEAGE_HYGIENE_ROWS = 41 + 140 + 280
-VDPV_LINEAGE_DATE_OVERRIDE_ROWS = 4 + 1
+VDPV_LINEAGE_DATE_OVERRIDE_ROWS = 4 + 2
 EXPECTED_VDPV_LINEAGE_CURATION_ROWS = (
     VDPV_LINEAGE_ASSIGNMENT_ROWS + VDPV_LINEAGE_HYGIENE_ROWS + VDPV_LINEAGE_DATE_OVERRIDE_ROWS
 )

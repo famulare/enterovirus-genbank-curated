@@ -465,6 +465,23 @@ def _vp1_overlap_diff(seq_a: str, seq_b: str) -> tuple[int, int]:
     return (overlap, diffs)
 
 
+def _year_bounds(canon: dict[str, str]) -> tuple[int, int] | None:
+    """Return canonical `(earliest, latest)` collection-year bounds, or `None` when undated."""
+    lo_s = canon.get("collection_year_earliest", "")
+    hi_s = canon.get("collection_year_latest", "")
+    if lo_s.isdigit() and hi_s.isdigit():
+        return (int(lo_s), int(hi_s))
+    cdate = canon.get("collection_date", "")
+    if len(cdate) >= 4 and cdate[:4].isdigit():
+        yr = int(cdate[:4])
+        return (yr, yr)
+    return None
+
+
+def _years_disjoint(a: tuple[int, int] | None, b: tuple[int, int] | None) -> bool:
+    return bool(a and b and (a[1] < b[0] or b[1] < a[0]))
+
+
 def compute_specimen_replicate_groups(
     rec_rows: list[dict[str, str]],
     canonical_by_acc: dict[str, dict[str, str]],
@@ -473,22 +490,28 @@ def compute_specimen_replicate_groups(
 ) -> dict[str, str]:
     """Recompute deterministic `specimen_replicate_group` labels from metadata + partition spec.
 
-    Three explicit tiers precede automatic `ISO-*` matching:
-      1. `technical_replicates` (`TECH-*` / `REP-*`) — curated cross-submission replicates.
+    Explicit tiers precede automatic `ISO-*` matching:
+      1. `technical_replicates` (`TECH-*` / `REP-*`) — curated cross-submission replicates,
+         absorbing any compatible same-lineage-group unassigned sibling sharing a normalized
+         non-generic isolate/strain token with a single explicit `TECH-*`/`REP-*` group (so a
+         multi-fragment isolate like `RDC-10-2807` never splits across `TECH-*` and `ISO-*`).
       2. `clone_groups` (`CLONE-*`) — curated multi-clone / divergent intrahost co-variants.
       3. `clone_day_groups` (`CLONE-*`) — regex-matched same-day intrahost clone sets.
       4. Automatic `ISO-*` — same-lineage-group records sharing a normalized non-generic
-         isolate/strain token, guarded by (a) non-conflicting non-empty `isolate_name`s and
-         (b) complete-linkage VP1 sequence distance `<= ISO_MAX_VP1_DIFF_NT` (2 nt) across any
-         pair sharing `>= ISO_MIN_VP1_OVERLAP_NT` (50) unambiguous VP1 sites.
+         isolate/strain token, guarded by (a) non-conflicting non-empty `isolate_name`s,
+         (b) non-disjoint canonical collection years, and (c) complete-linkage VP1 sequence
+         distance `<= ISO_MAX_VP1_DIFF_NT` (2 nt) across any pair sharing
+         `>= ISO_MIN_VP1_OVERLAP_NT` (50) unambiguous VP1 sites.
     """
     spec_rep: dict[str, str] = {}
+    tech_rep_members: dict[str, set[str]] = defaultdict(set)
     tech_reps: dict[str, list[str]] = partitions.get("technical_replicates", {})  # type: ignore[assignment]
     for rep_id, accs in sorted(tech_reps.items()):
         for acc in accs:
             if acc in spec_rep:
                 raise ValueError(f"Duplicate explicit replicate assignment for {acc}: {rep_id}")
             spec_rep[acc] = rep_id
+            tech_rep_members[rep_id].add(acc)
 
     clone_groups: dict[str, list[str]] = partitions.get("clone_groups", {})  # type: ignore[assignment]
     for clone_id, accs in sorted(clone_groups.items()):
@@ -525,7 +548,69 @@ def compute_specimen_replicate_groups(
                         )
                     spec_rep[acc] = cid
 
-    iso_tok: dict[str, str] = {}
+    all_iso_tok: dict[str, str] = {}
+    all_tokens: dict[str, set[str]] = {}
+    year_bounds: dict[str, tuple[int, int] | None] = {}
+    gid_by_acc: dict[str, str] = {}
+    for row in rec_rows:
+        acc = row["accession"]
+        gid_by_acc[acc] = row["vdpv_lineage_group"]
+        canon = canonical_by_acc.get(acc, {})
+        t_iso = _normalize_isolate_token(canon.get("isolate_name", ""))
+        t_str = _normalize_isolate_token(canon.get("strain_name", ""))
+        all_iso_tok[acc] = t_iso
+        all_tokens[acc] = {t_iso, t_str} - {""}
+        year_bounds[acc] = _year_bounds(canon)
+
+    def _vp1_and_year_compatible(a: str, b: str) -> bool:
+        if _years_disjoint(year_bounds.get(a), year_bounds.get(b)):
+            return False
+        overlap, diffs = _vp1_overlap_diff(vp1_seqs.get(a, ""), vp1_seqs.get(b, ""))
+        return not (overlap >= ISO_MIN_VP1_OVERLAP_NT and diffs > ISO_MAX_VP1_DIFF_NT)
+
+    # Pass 1.5: Absorb compatible unassigned same-isolate siblings into explicit `TECH-*`/`REP-*`
+    # groups so multi-fragment deposits of an isolate cannot split across `TECH-*` and `ISO-*`.
+    changed = True
+    while changed:
+        changed = False
+        tech_by_token: dict[tuple[str, str], set[str]] = defaultdict(set)
+        for rep_id, mems in sorted(tech_rep_members.items()):
+            for acc in mems:
+                gid = gid_by_acc.get(acc, "")
+                if not gid:
+                    continue
+                for tok in all_tokens.get(acc, set()):
+                    tech_by_token[(gid, tok)].add(rep_id)
+        for row in sorted(rec_rows, key=lambda r: r["accession"]):
+            acc = row["accession"]
+            gid = row["vdpv_lineage_group"]
+            if not gid or acc in spec_rep or acc in exclusions:
+                continue
+            matched_reps: set[str] = set()
+            matched_tokens: set[str] = set()
+            for tok in all_tokens.get(acc, set()):
+                reps_for_tok = tech_by_token.get((gid, tok), set())
+                if reps_for_tok:
+                    matched_reps |= reps_for_tok
+                    matched_tokens.add(tok)
+            if len(matched_reps) != 1:
+                continue
+            target_rep = next(iter(matched_reps))
+            anchors = [
+                mem
+                for mem in tech_rep_members[target_rep]
+                if all_tokens.get(mem, set()) & matched_tokens
+            ]
+            if any(
+                all_iso_tok[acc] and all_iso_tok[anc] and all_iso_tok[acc] != all_iso_tok[anc]
+                for anc in anchors
+            ):
+                continue
+            if all(_vp1_and_year_compatible(acc, mem) for mem in tech_rep_members[target_rep]):
+                spec_rep[acc] = target_rep
+                tech_rep_members[target_rep].add(acc)
+                changed = True
+
     by_token_grp: dict[tuple[str, str], set[str]] = defaultdict(set)
     members_by_group: dict[str, list[str]] = defaultdict(list)
     for row in rec_rows:
@@ -534,18 +619,13 @@ def compute_specimen_replicate_groups(
         if not gid or acc in spec_rep or acc in exclusions:
             continue
         members_by_group[gid].append(acc)
-        canon = canonical_by_acc.get(acc, {})
-        t_iso = _normalize_isolate_token(canon.get("isolate_name", ""))
-        t_str = _normalize_isolate_token(canon.get("strain_name", ""))
-        iso_tok[acc] = t_iso
-        for tok in {t_iso, t_str} - {""}:
+        for tok in all_tokens[acc]:
             by_token_grp[(gid, tok)].add(acc)
 
     def _compatible(a: str, b: str) -> bool:
-        if iso_tok[a] and iso_tok[b] and iso_tok[a] != iso_tok[b]:
+        if all_iso_tok[a] and all_iso_tok[b] and all_iso_tok[a] != all_iso_tok[b]:
             return False
-        overlap, diffs = _vp1_overlap_diff(vp1_seqs.get(a, ""), vp1_seqs.get(b, ""))
-        return not (overlap >= ISO_MIN_VP1_OVERLAP_NT and diffs > ISO_MAX_VP1_DIFF_NT)
+        return _vp1_and_year_compatible(a, b)
 
     # Deterministic greedy complete-linkage pass ordered by sorted (group, token, accession);
     # if A-B and B-C are each compatible while A-C is incompatible, sorted accession order

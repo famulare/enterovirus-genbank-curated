@@ -172,7 +172,7 @@ reproduce the answer it is being compared against. And a blank cell is never a c
 many were declined.
 
 Every curation decision also gets a recorded outcome. `audit/decision_applications.tsv.gz` says what
-became of each of the 7,900 ledger rows — applied and changed something, applied and made no
+became of each of the 7,901 ledger rows — applied and changed something, applied and made no
 difference, filled a cell a rule declined, withdrawn, or reaching no canonical column — and a decision
 with *no* row is a build failure. That is the D2 lesson as an artifact: the failure it prevents is an
 assertion sitting in the ledger for two releases while the pipeline quietly recomputed the value. As
@@ -207,20 +207,25 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
   (**5** `unresolved_non_vp1_3d_recombination_risk`: Nigeria 2012 `KM233675`, `KM235192`, `KM235193`
   and Greece `EU598488`, `EU715814`; **3** `unresolved_non_vp1_unlinked`: `AF380621`, `AY320423`,
   `KY079155`), surfaced across 6 buckets in `final/curation/curation_queue.tsv`.
-- **Replicate / clone hygiene (`specimen_replicate_group`)**: 584 records linked across 215
+- **Replicate / clone hygiene (`specimen_replicate_group`)**: 581 records linked across 213
   deterministic replicate/clone groups (`TECH-*`/`REP-*`, `CLONE-*`, and `ISO-*`), with generic
-  token exclusion, non-conflicting `isolate_name` guard, and complete-linkage `<= 2 nt` VP1 distance
-  guard (`max pairwise VP1 diff across all ISO-* groups = 1 nt`), separating intrahost co-variants
-  (`AF083931`–`32`, `DQ411554`–`69`) into `CLONE-*`.
+  token exclusion, Pass 1.5 absorption of compatible same-isolate siblings into `TECH-*`/`REP-*`,
+  non-conflicting `isolate_name` guard, disjoint collection-year guard, and complete-linkage
+  `<= 2 nt` VP1 distance guard (`max pairwise VP1 diff across all ISO-* groups = 1 nt`),
+  separating intrahost co-variants (`AF083931`–`32`, `DQ411554`–`69`) into `CLONE-*`.
 - **Date hygiene (`R-DATE-2` / `R-DATE-PRECISION-2` 1.1.0)**: Enforces each record's earliest
   GenBank `Direct Submission` year as an upper ceiling on identifier-derived years, adds
-  `city_case_year` with fall-through protection, rejects bare `MM/DD` and Japan `[GOS]##-##` lab
-  codes, and restricts `country_year_case` to header fields (excluding `/note` parental-strain
-  prose) — producing **129** declared `collection_date` transitions vs 2.4.1 (96 impossible/false
-  years blanked, 16 Turkish dates corrected, 12 previously blank Turkish 1998 dates recovered, 4 USA
-  2005 Amish community contact `date_override` rows while leaving the 13 longitudinal SCID infant
-  isolates honestly blank/`NA`, and 1 Israel `IUUC-2022` date typo `OR537386` fixed from
-  `2002-08-02` to `2022`).
+  `city_case_year` with fall-through protection, rejects bare `MM/DD`, Japan `[GOS]##-##` lab
+  codes, and hyphen-chained/consecutive numeric range tails (`SVK1491-7879-80`), and restricts
+  `country_year_case` to header fields (excluding `/note` parental-strain prose) — producing
+  **131** declared `collection_date` transitions vs 2.4.1 (97 impossible/false years blanked, 16
+  Turkish dates corrected, 12 previously blank Turkish 1998 dates recovered, 4 USA 2005 Amish
+  community contact `date_override` rows while leaving the 13 longitudinal SCID infant isolates
+  honestly blank/`NA`, Israel `IUUC-2022` typo `OR537386` fixed from `2002-08-02` to `2022`, and
+  Brazil seawater aVDPV2 typo `KU198435` fixed from `2015-01` to `2014` per `PMID:27019095`).
+  Group audit `represented_first_year`/`represented_last_year` preserve canonical interval bounds
+  (`collection_year_earliest`/`collection_year_latest`) and `countries_observed` exposes deposited
+  countries alongside epidemiological `countries_spanned`.
 - **Classification & construct hygiene**: **461** curated `manual_override` decisions under
   `vdpv_lineage_curation_2026-12-12` (explicitly superseding 21 conflicting prior ledger rows):
   41 Stage 1 cross-field hygiene overrides, 140 Stage 2 upstream hygiene exclusions (`81` Gavrilin
@@ -231,7 +236,7 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
   and 280 peer-reviewed/phylogenetic promotions (`80` Stage 1 nested attachments + `200` records across
   7 official cVDPV/iVDPV groups including `PV2-IUUC-2022`, `PV2-YEM-TAI-1`, `PV2-SUD-RED-1`,
   `PV1-ISR-2024-1`, `PV2-IRN-2017-1`, `PV1-GBR-2019-1`, and `PV3-GBR-2019-1`). Ledger totals
-  **7,900 rows** (`7,648` active, `210` retired, `42` superseded; `11,809` decision applications).
+  **7,901 rows** (`7,649` active, `210` retired, `42` superseded; `11,811` decision applications).
 - **Alignments unchanged & explorer updated**: No new GenBank sequences were pulled and the
   sequence/serotype partitions did not move, so `final/alignments/` was not rebuilt (`evgc
   alignment-verify` passes 239/239 checks). The web explorer (`site/`) adds `vdpv_lineage_group` and

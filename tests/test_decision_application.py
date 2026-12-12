@@ -192,7 +192,7 @@ EXPECTED_TALLY = {
     # `apply_isolate_linked_inference` reach `Sabin-like` unaided via `AJ783796.1`, so the explicit
     # `Sabin-like` row lands in `applied_unchanged` (+1 -> 616).
     "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14 + 2473,
-    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2966,
+    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2968,
     "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86 + 1,
     "applied_exclusion": 173 + 3,
     "not_in_force_retired": 183 + 11 + 2 + 14,
