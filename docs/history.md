@@ -167,7 +167,7 @@ agent measurements stayed inert until he said which clause governed.
 | **Thresholds** | the published divergence bands | Rarely chosen here — the values are field convention. Agents contributed where a threshold has no right to be applied. |
 | **Membership and scope** | which records are in the carve at all | Mike, decisively, twice. |
 | **Record identity** | which records are the same material | Agents, by measurement. |
-| **Declining or guessing** | 24,727 declined cells instead of a rule that scores 97% | Shared. Agents declined for inputs they did not have; Mike declined for inferences the evidence did not license. |
+| **Declining or guessing** | 24,727 declined cells in release 5.4.0 instead of a rule that scores 97% | Shared. Agents declined for inputs they did not have; Mike declined for inferences the evidence did not license. |
 | **Curation or science** | whether a finding belongs in the data at all | Mike, explicitly and repeatedly. |
 
 ### Six decisions worth following

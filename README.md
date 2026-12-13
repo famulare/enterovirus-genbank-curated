@@ -251,8 +251,6 @@ P1 capsid, with reproducible 30-nt primer-end masks on 4 untrimmed CODEHOP parti
 
 ### Release 5.4.0
 
-`final/` **is** release 5.4.0 — the dataset this pipeline produces end to end from public inputs.
-
 5.4.0 closes the 3.0.0/4.0.0 poliovirus `virus_type` regression (`R-TYPE-2` 1.0.0 → 1.1.0).
 `R-MEMBERSHIP-AA-1` (`derive/evidence.py`) already identified the poliovirus Sabin serotype by capsid
 amino-acid p-distance (<8.0% over at least 50 compared capsid codons) and passed it to `R-CLASS-2`
@@ -282,8 +280,6 @@ and untyped `PV?` rows in `POLIO_unified` and `EV_unified` fall from 368 to 44. 
 untouched (zero non-polio records changed partition, type, or tier).
 
 ### Release 5.3.0
-
-`final/` **is** release 5.3.0 — the dataset this pipeline produces end to end from public inputs.
 
 5.3.0 lands the two records 5.2.0 held back. `M30213` and `M30219` move from the non-polio partition
 into the poliovirus partition, on the curator ruling of 2026-11-17. The row set and the column set
@@ -326,8 +322,6 @@ because it is better. No gate measures placement quality or residues removed.
 
 ### Release 5.2.0
 
-`final/` **is** release 5.2.0 — the dataset this pipeline produces end to end from public inputs.
-
 5.2.0 is a curation-only correction on top of 5.1.0, and unlike 5.1.0 it is not additive: it moves
 two cells a consumer already read. `M29182` and `M29183` go from `Sabin` to `defective-interfering
 particle`. The row set, the column set and every other cell are unchanged, so a minor bump.
@@ -359,8 +353,6 @@ populations and needs `POLIO_unified`, `NPEV_unified` and `EV_unified` rebuilt. 
 kept a two-cell change from waiting on a five-hour build. They land in 5.3.0, above.
 
 ### Release 5.1.0
-
-`final/` **is** release 5.1.0 — the dataset this pipeline produces end to end from public inputs.
 
 5.1.0 is a curation-only correction on top of 5.0.0, additive in the same sense as 3.1.0 and 3.2.0:
 it fills ten previously-blank cells and changes no value a consumer already read.
