@@ -1,31 +1,9 @@
-"""`poliovirus_classification` — Sabin-like, VDPV or wild, decided by VP1 divergence.
+"""`poliovirus_classification` — Sabin-like, VDPV or wild, decided by VP1 divergence and curation.
 
-`R-CLASS-1` projects `classification_reconciled`, a curated field reconciling a text call against a
-sequence call. Its evidence bases name the method — `group_B_sequence_tier`, `text_wild_override`,
-`group_A_text_owned` — and the sequence half of it is now computable here, because
-`derive/evidence.py` measures VP1 divergence from the matching Sabin reference.
-
-## The thresholds are the release's own, not fitted here
-
-They are published in the rule catalog as `R-TIER-SABINLIKE-1` and `R-TIER-WILD-1`: Sabin-like below
-1% divergence for PV1 and PV3 and below 0.6% for PV2, wild at or above 15%. Those are WHO's
-operational definitions, and they are declared data in `registry/rules.json` rather than numbers
-recovered by tuning against the shipped column.
-
-Measured independently against the release before those parameters were read, VP1 nt divergence
-separates the shipped classes almost exactly where they predict:
-
-| shipped class | n | 5th pct | median | 95th pct |
-|---|---|---|---|---|
-| `Sabin-like` | 3,476 | 0.000 | 0.111 | 0.662 |
-| `VDPV` | 687 | 0.664 | 1.435 | 14.618 |
-| `cVDPV` | 1,373 | 0.775 | 2.547 | 6.866 |
-| `iVDPV` | 177 | 0.886 | 2.215 | 13.621 |
-| `wild` | 2,102 | 18.433 | 20.530 | 22.778 |
-
-Every `Sabin-like` record sits below 1%; every `wild` record sits above 18%; the VDPV family fills
-the middle. Recovering a published threshold from the data is the strongest evidence available that
-the measurement is the right one.
+Implements `R-CLASS-2` using WHO operational thresholds declared in `registry/rules.json`
+(<1.0% VP1 divergence for PV1/PV3 and <0.6% for PV2 Sabin-like; >=15.0% wild), active ledger
+decisions, named wild reference strains, record-level text refinements, and isolate-linked
+sibling inference. Non-poliovirus records emit blank.
 
 ## What the sequence decides, and what it cannot
 
@@ -83,7 +61,16 @@ from collections.abc import Collection, Mapping
 from decimal import Decimal
 from typing import Any
 
-from enterovirus_genbank_curated.derive.outcome import RecordView, RuleOutcome
+from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
+    PREFIX_DERIVED,
+    PREFIX_EVIDENCE,
+    PREFIX_LEDGER,
+    PREFIX_QUALIFIER,
+    PREFIX_RECORD,
+    RecordView,
+    RuleOutcome,
+)
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS, resolved_partition
 from enterovirus_genbank_curated.derive.typing import serotype_from_name
 from enterovirus_genbank_curated.registry.rules import rule_implementation
@@ -269,8 +256,8 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
     if not partition:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=ORGANISM_FIELD,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=f"{PREFIX_DERIVED}virus_group",
             source_value=view.record.get(ORGANISM_FIELD, ""),
             unresolved_reason=UNRESOLVED_FOLLOWS_PARTITION,
         )
@@ -278,37 +265,19 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
         return RuleOutcome(
             value="",
             evidence_basis=BASIS_OUTSIDE_POLIOVIRUS,
-            source_field=ORGANISM_FIELD,
-            source_value=view.record.get(ORGANISM_FIELD, ""),
+            source_field=f"{PREFIX_DERIVED}virus_group",
+            source_value=partition,
         )
 
-    # Which value, when a record satisfies two of them? The vocabulary mixes two kinds of
-    # statement: a lineage tier (`Sabin`, `wild`, `cVDPV` — where the virus came from) and a
-    # particle type (`defective-interfering particle` — what the deposit is). A defective-
-    # interfering genome recovered from a Sabin 1 passage is both, and the column holds one value.
-    #
-    # The curator's rule, settled 2026-11-17 over the Kuge/Saito/Nomoto and Kitamura/Semler series:
-    # the particle type wins, because the lineage is recoverable from the sequence and the particle
-    # type is not. Those fragments are byte-identical to their range of Sabin 1 and lie wholly
-    # inside a retained segment, carrying no deletion junction — so `Sabin` would restate what any
-    # consumer can measure while discarding the one fact only the deposit's text supplies. The
-    # ordering is a curation convention, not a rule: it is expressed as ledger rows per accession,
-    # and nothing here enforces it.
     for field in LEDGER_FIELDS:
         asserted = view.decisions.get(field, "")
         if not asserted:
             continue
-        # A decision is authority over the *value*, not a licence to write anything into a
-        # controlled column. Three active rows fail this and the release masked all three by
-        # projecting a reconciled field instead of the ledger: `iVPDV` (a transposition of `iVDPV`),
-        # `engineered` (the vocabulary has only `engineered/lab`), and `CHAT` (the Koprowski strain
-        # name, which is a strain and not a classification tier). Declining sends each to the
-        # curation queue under its own reason instead of shipping it.
         if asserted not in parameters["controlled_values"]:
             return RuleOutcome(
                 value="",
-                evidence_basis="",
-                source_field=field,
+                evidence_basis=BASIS_UNRESOLVED,
+                source_field=f"{PREFIX_LEDGER}{field}",
                 source_value=asserted,
                 unresolved_reason=UNRESOLVED_UNCONTROLLED_VALUE,
                 manual_override=True,
@@ -316,51 +285,37 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
         return RuleOutcome(
             value=asserted,
             evidence_basis=BASIS_LEDGER,
-            source_field=field,
+            source_field=f"{PREFIX_LEDGER}{field}",
             source_value=asserted,
             manual_override=True,
         )
 
-    # The named wild parents, read before the divergence band, because the band cannot get them
-    # right and is not wrong to.
-    #
-    # Divergence from Sabin is **symmetric**; "vaccine-derived" is **directional**. Mahoney,
-    # Brunhilde, Lansing and Saukett are the wild strains Sabin was attenuated *from*, so they sit
-    # 1.6-13.4% from their own descendants and land squarely in a band defined as "not Sabin-like,
-    # not far enough to be wild". Twelve records, every one a reference strain by name, shipped as
-    # `VDPV` — which asserts that the ancestor was derived from its descendant.
-    #
-    # A rule and not twelve ledger rows, because the defect is generic: any deposit of a named wild
-    # parent hits it, and a curator would have to notice each one. Keyed on the strain and isolate
-    # names because that is where a reference strain announces itself, and placed *after* the ledger
-    # so a curator can still overrule it.
-    #
-    # Leon is in the list and changes nothing today — `K01392` and `M37321` already carry active
-    # `wild` decisions — which is the point of naming it rather than listing only what currently
-    # misbehaves.
-    named = " ".join((view.qualifier("strain"), view.qualifier("isolate"))).lower()
+    strain_val = view.qualifier(STRAIN_QUALIFIER)
+    isolate_val = view.qualifier(ISOLATE_QUALIFIER)
+    named = " ".join((strain_val, isolate_val)).lower()
     if any(strain in named for strain in parameters["wild_reference_strains"]):
+        matched_in_strain = any(
+            strain in strain_val.lower() for strain in parameters["wild_reference_strains"]
+        )
         return RuleOutcome(
             value=WILD,
             evidence_basis=BASIS_WILD_REFERENCE_STRAIN,
-            source_field="strain_name",
+            source_field=(
+                f"{PREFIX_QUALIFIER}{STRAIN_QUALIFIER}"
+                if matched_in_strain
+                else f"{PREFIX_QUALIFIER}{ISOLATE_QUALIFIER}"
+            ),
             source_value=named.strip(),
         )
 
-    # The name is not the only source of a serotype. A record whose organism name is one of
-    # `derive.partition.UNINFORMATIVE_ORGANISMS` has none to read here, but
-    # `derive.evidence.measure_sequence_evidence` may already have identified one from the same
-    # capsid-AA membership band that settled its `virus_group` — see that function's docstring. Only
-    # a genuine VP1/capsid-nt measurement reaches `view.evidence` this way, never a guess standing
-    # in for the declined name.
     serotype = serotype_from_name(view.record.get(ORGANISM_FIELD, "")) or view.evidence.get(
         EVIDENCE_REFERENCE_SEROTYPE, ""
     )
     if not serotype:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=ORGANISM_FIELD,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=f"{PREFIX_RECORD}{ORGANISM_FIELD}",
             source_value=view.record.get(ORGANISM_FIELD, ""),
             unresolved_reason=UNRESOLVED_NO_SEROTYPE,
         )
@@ -370,12 +325,6 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
     reference = view.evidence.get(EVIDENCE_REFERENCE, "")
     basis = view.evidence.get(EVIDENCE_BASIS, "")
     if not compared or not divergence:
-        # No sequence signal of any kind — not "measured, and a decision overrides it" (step 3
-        # already returned for that), and not "measured, and the record's own text names a finer
-        # refinement" (step 4, below, is the divergence band's business). The upstream text
-        # miner reaches for the cited paper's title here, and so does this: `reference_titles`
-        # is the one field genuinely absent from `_record_text`'s scope, because nowhere else
-        # does this rule read the study rather than the deposit.
         fallback_text = " ".join(
             (_record_text(view), view.record.get(ORGANISM_FIELD, ""), view.reference_titles)
         )
@@ -386,13 +335,13 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
             return RuleOutcome(
                 value=stated,
                 evidence_basis=BASIS_TEXT_FALLBACK,
-                source_field=REFERENCE_TITLES_FIELD,
+                source_field=f"{PREFIX_RECORD}references",
                 source_value=matched_text,
             )
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=EVIDENCE_COMPARED,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=f"{PREFIX_EVIDENCE}{EVIDENCE_COMPARED}" if compared else "",
             source_value=compared,
             unresolved_reason=UNRESOLVED_INSUFFICIENT_SEQUENCE,
         )
@@ -400,54 +349,40 @@ def poliovirus_classification(parameters: Mapping[str, Any], view: RecordView) -
     measured = Decimal(divergence)
     sabin_like_ceiling = Decimal(str(parameters["sabin_like_threshold_pct"][serotype[-1]]))
     wild_floor = Decimal(str(parameters["wild_threshold_pct"]))
-    # `basis` is VP1 on almost every row and P1_capsid only on the fallback ones, so it is worth
-    # naming in the audit trail even though the threshold logic below never reads it.
     evidence = f"{divergence}% over {compared} nt of {basis} vs {reference}"
 
     if measured < sabin_like_ceiling:
-        # A transmission or host attestation survives a Sabin-like measurement. `cVDPV` and `iVDPV`
-        # are claims the sequence cannot make — one says this isolate was linked to a transmission
-        # chain, the other that its host was immunodeficient — so a depositor stating either has
-        # told us something divergence does not know, and a low divergence does not contradict it.
-        # A cVDPV *can* be a handful of substitutions from Sabin; that is what an early-detected
-        # emergence looks like.
-        #
-        # Curator ruling, 2026-08-15, prompted by `compare_vp1` learning to skip ambiguous
-        # positions: that fix moved 12 records off the VDPV band, and without this branch each
-        # would have silently dropped its depositor's `cVDPV` for a bare `Sabin-like`. The bare
-        # `VDPV` refinement is deliberately *not* here — it asserts nothing beyond the band, so
-        # honouring it over a Sabin-like measurement would let text overrule sequence for free.
         attested = _stated_refinement(_record_text(view), parameters["controlled_values"])
         if attested in ATTESTED_OVER_SABIN_LIKE:
             return RuleOutcome(
                 value=attested,
                 evidence_basis=BASIS_TEXT_ATTESTATION,
-                source_field=DEFINITION_FIELD,
+                source_field=f"{PREFIX_RECORD}{DEFINITION_FIELD}",
                 source_value=evidence,
             )
         return RuleOutcome(
             value=SABIN_LIKE,
             evidence_basis=BASIS_SABIN_LIKE,
-            source_field=EVIDENCE_DIVERGENCE,
+            source_field=f"{PREFIX_EVIDENCE}{EVIDENCE_DIVERGENCE}",
             source_value=evidence,
         )
     if measured >= wild_floor:
         return RuleOutcome(
             value=WILD,
             evidence_basis=BASIS_WILD,
-            source_field=EVIDENCE_DIVERGENCE,
+            source_field=f"{PREFIX_EVIDENCE}{EVIDENCE_DIVERGENCE}",
             source_value=evidence,
         )
     if stated := _stated_refinement(_record_text(view), parameters["controlled_values"]):
         return RuleOutcome(
             value=stated,
             evidence_basis=BASIS_TEXT_REFINEMENT,
-            source_field=DEFINITION_FIELD,
+            source_field=f"{PREFIX_RECORD}{DEFINITION_FIELD}",
             source_value=evidence,
         )
     return RuleOutcome(
         value=VDPV,
         evidence_basis=BASIS_VDPV,
-        source_field=EVIDENCE_DIVERGENCE,
+        source_field=f"{PREFIX_EVIDENCE}{EVIDENCE_DIVERGENCE}",
         source_value=evidence,
     )

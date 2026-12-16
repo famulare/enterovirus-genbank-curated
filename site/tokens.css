@@ -156,7 +156,7 @@ select:focus-visible, input:focus-visible, svg:focus-visible {
 /* --- Header and no-JS nav ----------------------------------------------- */
 
 .site-header { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; justify-content: space-between; min-height: 54px; padding: 0 clamp(16px, 4vw, 58px); border-bottom: 1px solid var(--ink); background: var(--accent); }
-.wordmark { flex: 0 0 auto; white-space: nowrap; font-weight: 800; letter-spacing: .12em; text-decoration: none; font-size: var(--fs-body); }
+.wordmark { flex: 0 1 auto; min-width: 0; padding-block: 8px; font-weight: 800; text-decoration: none; font-size: var(--fs-body); line-height: 1.2; text-wrap: balance; }
 .site-header nav a { color: rgb(49 58 68 / 85%); text-decoration: none; }
 .site-header nav a:hover { color: var(--ink); }
 /* Desktop shows the plain inline nav; the <details> "Sections" disclosure is
@@ -406,11 +406,8 @@ figcaption strong { color: var(--ink); }
   .control-row > :first-child { grid-column: 1 / -1; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1250px) {
   .site-header { gap: 10px; padding-inline: 12px; }
-  /* The wordmark must yield to the Sections toggle: let it shrink and
-     ellipsize as a last resort so the header never overflows. */
-  .wordmark { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; letter-spacing: .05em; }
   .chapter-nav { display: none; }
   .section-nav { display: block; flex: 0 0 auto; }
   .section-nav > summary { display: block; list-style: none; padding: 6px 12px; border: 1px solid rgb(49 58 68 / 45%); font-weight: 800; font-size: var(--fs-body); cursor: pointer; }
@@ -420,6 +417,10 @@ figcaption strong { color: var(--ink); }
   .site-header .section-nav > nav { display: none; }
   .site-header .section-nav[open] > nav { display: flex; flex-direction: column; position: absolute; top: 100%; right: clamp(16px, 4vw, 58px); z-index: 25; min-width: 190px; margin-top: 1px; padding: 12px 18px; gap: 12px; background: var(--accent); border: 1px solid var(--ink); }
   .site-header .section-nav > nav a { white-space: nowrap; }
+}
+
+@media (max-width: 720px) {
+  .wordmark { font-size: .875rem; }
   .datum-row { grid-template-columns: 1fr; gap: 2px; }
   .summary-band { flex-direction: column; gap: 4px; }
   summary { flex-direction: column; gap: 6px; }

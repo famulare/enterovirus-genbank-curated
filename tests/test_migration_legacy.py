@@ -441,6 +441,18 @@ def test_the_pinned_baseline_matches_the_committed_ledger(
     # `OR537386` + Brazil `KU198435`) under `vdpv_lineage_curation_2026-12-12` (21 conflicting
     # prior rows superseded in place).
     vdpv_lineage_curation = 2494 + 460 + 6
+    # 2 more on 2026-12-15 (V6-4 and V6-5, issue #15): the collection-date review, which added the
+    # `collection_date_curated` ledger field and used it twice — Brazil `KU198435` `2014-01` at
+    # month precision, superseding the year-only row in place, and Senegal `ON604878`
+    # `2020-12-24` at day precision, which had no prior row. Neither generator produces them, and
+    # the nine year overrides the review left at year precision move no rows at all.
+    #
+    # 3 more on 2026-12-16 (V6-6 and V6-8): Israel `OR537386` `2022-08-02` at day precision,
+    # superseding its year-only row in place, plus its two submission-block siblings `OR537385`
+    # and `OR537392` carrying the identical `02-Aug-2002` / `2AUG22` century-digit typo (no prior
+    # row). The same follow-up corrected the provenance recorded for the nine remaining year
+    # overrides (V6-7), which adds no row.
+    date_precision_review = 2 + 3
     expected = (
         mig.EXPECTED_BASELINE_DECISIONS
         + len(mig.D2_ACCESSIONS)
@@ -457,6 +469,7 @@ def test_the_pinned_baseline_matches_the_committed_ledger(
         + low_synonymous_review
         + defective_interfering
         + vdpv_lineage_curation
+        + date_precision_review
     )
     assert len(rows) == expected, (
         f"registry/decisions.tsv holds {len(rows)} decisions but the two migrations are pinned to "

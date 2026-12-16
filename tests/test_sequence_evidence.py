@@ -1,16 +1,4 @@
-"""The classification divergence view: the measurement `poliovirus_classification` was decided from.
-
-R-CLASS-2 has compared Sabin divergence to the thresholds the rule catalog publishes since the
-sequence stage landed, and until now the number it compared was recomputed on every build and then
-dropped. The release shipped the verdicts and withheld the evidence behind them, which is the same
-shape of defect as a blank cell that cannot say whether a rule chose it or declined it.
-
-The view carries its own name rather than the shipped `sequence_evidence.tsv.gz`, and
-`test_the_shipped_sequence_evidence_is_a_different_table` is what keeps that decision from becoming
-folklore: it re-measures the schema mismatch that justifies the separate name on every run. If a
-later stage ever does produce the shipped twenty-one columns, that test fails and the name is
-reconsidered rather than inherited.
-"""
+"""Classification divergence view: measurements used by `poliovirus_classification`."""
 
 from __future__ import annotations
 
@@ -32,18 +20,13 @@ from enterovirus_genbank_curated.derive.evidence import (
     BASIS_VP1_BY_MEMBERSHIP_BAND,
     EVIDENCE_COLUMNS,
 )
+from enterovirus_genbank_curated.derive.outcome import PREFIX_EVIDENCE, PREFIX_RECORD
 from enterovirus_genbank_curated.export.audit import (
     CLASSIFICATION_DIVERGENCE_RELATIVE,
     write_classification_divergence,
 )
-from enterovirus_genbank_curated.oracle.parity import SHIPPED_SEQUENCE_EVIDENCE
 
 CLASSIFICATION_FIELD = "poliovirus_classification"
-
-# The only two columns the shipped table and this one have in common. Everything else about the two
-# differs, which is the whole argument for the separate filename.
-SHARED_WITH_SHIPPED = {"accession", "version"}
-SHIPPED_COLUMN_COUNT = 21
 
 # 7,728 by VP1 + 159 by the capsid fallback = 7,887.
 #
@@ -151,31 +134,6 @@ def test_the_writer_derives_the_accession_and_keeps_the_carves_row_order(tmp_pat
     assert rows[1]["divergence_pct"] == "0.111"
 
 
-def test_the_shipped_sequence_evidence_is_a_different_table(repository_root: Path) -> None:
-    """Why this is not written as `audit/sequence_evidence.tsv.gz`, measured rather than asserted.
-
-    The release's table is twenty-one columns of sequence-derived evidence over every carved record:
-    a sequence serotype and its confidence, a classification tier and basis, capsid amino-acid
-    p-distance, frameshift and recombination flags, an independent enterovirus type call. This stage
-    produces one of those measurements over a third of the records. If the two ever converge, the
-    honest move is to write the shipped name and gate against the shipped bytes, so the mismatch
-    that justifies the separate name is checked here rather than left in a comment nobody reruns.
-    """
-    header, rows = read_view(repository_root / SHIPPED_SEQUENCE_EVIDENCE)
-    assert len(header) == SHIPPED_COLUMN_COUNT
-    assert len(EVIDENCE_COLUMNS) == 8
-    # Not a projection of the shipped table the way the rule view is a projection of `rules.tsv.gz`:
-    # only the two identity columns are shared, so none of the measurement columns exists there
-    # under a name this table could be read as filling.
-    assert set(header) & set(EVIDENCE_COLUMNS) == SHARED_WITH_SHIPPED
-    # And the shipped table covers the whole carve rather than the named-serotype subset, so even a
-    # column-name coincidence would not make the two interchangeable. The margin dropped from 3x to
-    # 2x on 2026-08-01, when the membership-band serotype fallback grew `EXPECTED_DIVERGENCE_ROWS`
-    # to within a third of the whole carve; still comfortably true, since this view only ever covers
-    # name- or band-serotyped records and the shipped one covers every carved row.
-    assert len(rows) > 2 * EXPECTED_DIVERGENCE_ROWS
-
-
 @pytest.mark.slow
 def test_the_real_build_writes_the_measurement_r_class_2_cited(
     repository_root: Path, tmp_path: Path
@@ -218,7 +176,8 @@ def test_the_real_build_writes_the_measurement_r_class_2_cited(
         for row in result.provenance
         if row["canonical_field"] == CLASSIFICATION_FIELD
         and not row["unresolved_reason"]
-        and row["source_field"] in (EVIDENCE_DIVERGENCE, DEFINITION_FIELD)
+        and row["source_field"]
+        in (f"{PREFIX_EVIDENCE}{EVIDENCE_DIVERGENCE}", f"{PREFIX_RECORD}{DEFINITION_FIELD}")
     ]
     assert from_sequence, "no classification row was decided from the sequence at all"
     for row in from_sequence:

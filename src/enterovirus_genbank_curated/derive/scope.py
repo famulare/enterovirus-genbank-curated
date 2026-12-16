@@ -1,49 +1,9 @@
-"""`sequence_scope` — which part of the genome a deposit covers.
+"""`sequence_scope` — which genomic region a poliovirus deposit annotates (`R-SCOPE-2`).
 
-This was the last unwritten canonical column, and it was unwritten for the wrong reason.
-
-## What the column is not
-
-`docs/reproducibility.md` recorded it as blocked: the sequence stage exists, it builds the Sabin
-1/2/3 reference frame from the archive's own `mat_peptide` features, and coverage geometry against
-Sabin VP1 *does not reproduce the shipped column*. Fitted against every threshold combination it
-agreed on 86.7% of poliovirus records, and the 13.3% were systematic rather than boundary errors —
-745 records the release calls `other_fragment` have a complete VP1, capsid or genome. The
-conclusion drawn was that the determinant was unknown, and a rule fitted to 86.7% would assert a
-wrong determination on some thirteen hundred records.
-
-The measurement was right and the conclusion was wrong. `sequence_scope` is not a function of
-coverage at all, so no threshold on coverage was ever going to find it.
-
-## What it is
-
-A seven-branch precedence over the record's **annotation and its own text**, plus three length
-floors. The frozen upstream stage computed it as `record_type` and the release writer mapped that
-onto the shipped vocabulary; the mapping is one-to-one and is reproduced in `SCOPE_BY_RECORD_TYPE`
-below. Ported here, it reproduces 2.4.1's column on **24,296 of 24,296 rows** — every row the two
-releases share. The other 9 of the built carve's 24,305 are not in 2.4.1 at all, so there is nothing
-to reproduce for them; a claim over 24,301 would be a claim over a population that does not exist on
-both sides.
-
-That also explains the 745 that looked like errors. `other_fragment` is where the final `else`
-lands, and the `else` is reached by a record whose annotations and definition name no region at
-all — regardless of how much sequence it has. A 7,000 nt deposit annotated only with `source` is
-`other_fragment`, correctly, because the column describes what the deposit *says it is*. Reading it
-as a completeness measure is what made those records look like a defect in the shipped data.
-
-## Two inputs that are the stage's own, not the canonical columns
-
-The cascade needs to know whether a record is poliovirus and which serotype. Both come from the
-frozen stage's own text inference rather than from canonical `virus_group` / `virus_type`, and the
-difference is measurable:
-
-* using canonical `virus_type` for the serotype costs 308 rows, because the VP1 length floor is
-  serotype-specific (906/903/900) and the curated type is not always what the deposit's text says;
-* the *partition gate*, though, is the canonical `virus_group` — R-SCOPE-1 scoped on
-  `dataset_partition`, and three records differ between the two.
-
-So the gate is curated and everything inside it is textual. Getting that split backwards is worth
-exactly those 311 rows, and it was measured rather than reasoned.
+Gated on curated `virus_group`: non-polio records emit `not_applicable` because region length
+floors are defined against Sabin coordinates. Inside poliovirus, a seven-branch precedence over
+record annotations, definition text, and serotype-specific length floors assigns `complete_genome`,
+`capsid`, `vp1_complete`, `vp1_partial`, or `other_fragment`.
 """
 
 from __future__ import annotations
@@ -52,7 +12,13 @@ import re
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from enterovirus_genbank_curated.derive.outcome import RecordView, RuleOutcome
+from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
+    PREFIX_DERIVED,
+    PREFIX_RECORD,
+    RecordView,
+    RuleOutcome,
+)
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS, resolved_partition
 from enterovirus_genbank_curated.registry.rules import rule_implementation
 
@@ -202,19 +168,16 @@ def sequence_scope(parameters: Mapping[str, Any], view: RecordView) -> RuleOutco
     if not partition:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=DEFINITION_FIELD,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=f"{PREFIX_DERIVED}virus_group",
             source_value="",
             unresolved_reason=UNRESOLVED_FOLLOWS_PARTITION,
         )
     if partition != POLIOVIRUS:
-        # Not a decline. `record_type` is derived against Sabin coordinates, so no scope
-        # determination exists outside poliovirus and `unknown` is the determined value saying so —
-        # which is what the release ships on every one of these rows.
         return RuleOutcome(
             value=parameters["non_poliovirus_scope"],
             evidence_basis=BASIS_OUTSIDE_POLIOVIRUS,
-            source_field="virus_group",
+            source_field=f"{PREFIX_DERIVED}virus_group",
             source_value=partition,
         )
 
@@ -223,13 +186,10 @@ def sequence_scope(parameters: Mapping[str, Any], view: RecordView) -> RuleOutco
     length = int(view.record.get(LENGTH_FIELD, "0") or 0)
 
     if not _is_poliovirus_by_text(view):
-        # The stage never ran its cascade on a record its own text did not identify, so the record
-        # took `record_type = "other"` by default. Reproduced rather than improved: this is the
-        # single largest source of `other_fragment`, and 308 rows depend on it.
         return RuleOutcome(
             value=SCOPE_BY_RECORD_TYPE["other"],
             evidence_basis=BASIS_NO_REGION_NAMED,
-            source_field=ORGANISM_FIELD,
+            source_field=f"{PREFIX_RECORD}{ORGANISM_FIELD}",
             source_value=view.record.get(ORGANISM_FIELD, ""),
         )
 
@@ -274,6 +234,6 @@ def sequence_scope(parameters: Mapping[str, Any], view: RecordView) -> RuleOutco
     return RuleOutcome(
         value=SCOPE_BY_RECORD_TYPE[record_type],
         evidence_basis=basis,
-        source_field=DEFINITION_FIELD,
+        source_field=f"{PREFIX_RECORD}{DEFINITION_FIELD}",
         source_value=source,
     )

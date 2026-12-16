@@ -53,7 +53,7 @@ Mutation evidence
 -----------------
 
 Recorded because this repository's rule is that a check is not finished until a mutation proves it
-fires (`docs/review-backlog.md`, root cause R3).
+fires.
 
 **Two rounds of this record have now been wrong, and the second failure is instructive.** Round one
 named the wrong test for a mutation. Round two fixed that by transcribing `-rf` summaries verbatim —

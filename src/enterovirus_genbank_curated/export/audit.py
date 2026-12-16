@@ -1,25 +1,12 @@
-"""Write the `audit/` release views.
+"""Write the `audit/` release views and reference region coordinates.
 
-Five views, and they fall into three kinds. The kind decides the *filename*, which is the only part
-of an audit artifact a consumer reads before trusting it.
-
-**One publishes the rules the build ran.** `write_rules_view` is generated from
-`registry/rules.json` and carries every rule in it. It used to carry only the 28 whose
-`rule_version` was 2.4.1's, so that it came out byte-identical to that release's frozen
-`rules.tsv.gz` — correct while `final/` held 2.4.1, and wrong from the moment it stopped, because
-the release then published a rule table describing a *different* release and withheld its own. It
-emits five of the catalog's seven columns; `implementation` and `parameters` stay out as build
-internals, and `status` is in precisely because a full catalog contains deprecated rules a consumer
-has to be able to skip.
-
-**Two have a shipped counterpart and cover less of it, so they carry their own names.** A partial
-table under a frozen table's filename would be read as that table, and no `notes` column undoes a
-filename. `PROVENANCE_RELATIVE` and `CLASSIFICATION_DIVERGENCE_RELATIVE` each declare what they do
-cover at the point the name is chosen.
-
-**Two have no shipped counterpart at all.** `APPLICATIONS_RELATIVE` and
-`MEMBERSHIP_RESCUE_RELATIVE` are the rewrite's own audit trail — what became of each curator
-decision, and why a record outside the GenBank lineage is nonetheless in the carve.
+Publishes the rule catalog view (`audit/rules.tsv.gz`), field-level projection provenance
+(`audit/projection_provenance.tsv.gz`), ledger decision applications
+(`audit/decision_applications.tsv.gz`), membership rescue evidence (`audit/membership_rescue.tsv`),
+record disposition (`audit/record_disposition.tsv.gz`), classification divergence
+(`audit/classification_divergence.tsv.gz`), Sabin reference region coordinates
+(`alignments/reference_region_coordinates.tsv`), and VDPV lineage audit tables
+(`audit/vdpv_lineage_groups.tsv.gz`, `audit/vdpv_lineage_reconciliation.tsv.gz`).
 """
 
 from __future__ import annotations
@@ -48,16 +35,8 @@ from enterovirus_genbank_curated.export.source import deterministic_text_writer,
 from enterovirus_genbank_curated.registry.rules import RuleSpec
 
 RULES_VIEW_RELATIVE = "audit/rules.tsv.gz"
-# `status` is the fifth column, added 2026-08-12 with the un-pinning below. Once the view carries
-# every rule rather than one release's subset, a consumer has to be able to tell `R-DATE-1`
-# (deprecated, superseded by R-DATE-2) from a rule that actually decided something — and the four
-# 2.4.1 columns give no way to.
 RULES_VIEW_COLUMNS = ("rule_id", "rule_version", "field_name", "description", "status")
 
-# Deliberately not the shipped name. The release's own projection-provenance table carries fourteen
-# canonical fields; this holds only the fields whose rule is implemented, so it is written under its
-# own name with the covered set declared alongside it — the same reason the transport is not written
-# as `sequence_metadata.tsv.gz`.
 PROVENANCE_RELATIVE = "audit/projection_provenance.tsv.gz"
 PROVENANCE_COLUMNS = (
     "accession",
@@ -79,21 +58,7 @@ PROVENANCE_OUTPUT_COLUMNS = (*PROVENANCE_COLUMNS, UNRESOLVED_REASON_COLUMN)
 
 
 def write_rules_view(output_dir: Path, specs: Iterable[RuleSpec]) -> int:
-    """Publish the rule catalog this build actually ran, in catalog order.
-
-    Until 2026-08-12 this filtered on `rule_version == BASELINE_RELEASE`, so the view stayed
-    byte-identical to 2.4.1's frozen `rules.tsv.gz` while the catalog grew underneath it. That was
-    right while `final/` *held* 2.4.1 and byte-parity was the gate. It stopped being right at the
-    promotion, and the cost was measured: the release published 28 rules, none of which decided any
-    of its values, while **267,388 of 316,004 rows in `projection_provenance.tsv.gz` — 84.6% —
-    carried a `winning_rule_id` that resolved to nothing in the table shipped beside it.** Ten of
-    the twelve rules that produced the release were absent, `R-CLASS-2` and `R-DATE-2` among them.
-
-    A release whose provenance table cites rules its own rule table does not contain is not
-    traceable, which is the property `README.md` claims for it. So the view is the catalog now, and
-    `test_every_winning_rule_id_resolves_in_the_shipped_view` is what keeps the two joined —
-    a check the byte-parity arrangement made impossible to write.
-    """
+    """Publish the rule catalog this build ran, in catalog order."""
     rows = [{column: getattr(spec, column) for column in RULES_VIEW_COLUMNS} for spec in specs]
     return write_tsv(output_dir / RULES_VIEW_RELATIVE, RULES_VIEW_COLUMNS, rows)
 
@@ -147,19 +112,6 @@ def write_membership_rescue(
     return write_tsv(output_dir / MEMBERSHIP_RESCUE_RELATIVE, MEMBERSHIP_COLUMNS, rows)
 
 
-# Deliberately not the shipped name, for the same reason `PROVENANCE_RELATIVE` is not. The release's
-# `final/audit/sequence_evidence.tsv.gz` is 21 columns over all 24,301 carved records: a sequence-
-# derived serotype and its confidence, a classification tier and basis, capsid amino-acid p-distance
-# and codon count, a VP1/capsid agreement flag, a CDS frameshift flag, recombinant junction and
-# breakpoint, Sabin-segment divergence, and an independent enterovirus type call.
-#
-# `measure_sequence_evidence` produces exactly one of those measurements, Sabin-facing nucleotide
-# divergence (VP1-first, whole-capsid fallback — a `basis` column names which, per row), over the
-# carved records whose organism name names a serotype to pick a reference with. `accession` and
-# `version` are the only two column names the two tables have in common, so this is not a projection
-# of the shipped table the way the rule view is a projection of `rules.tsv.gz`; it is a different,
-# smaller measurement that answers one of the shipped table's questions. Under the shipped name it
-# would promise nineteen columns of evidence it does not have, over most of the records it reaches.
 REFERENCE_REGIONS_RELATIVE = "alignments/reference_region_coordinates.tsv"
 
 

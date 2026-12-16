@@ -175,9 +175,9 @@ EXPECTED_TALLY = {
     # `sampling_frame` rows, three each. The cells were the determined `unknown`, `not_applicable`
     # and blank of the non-poliovirus branch, which is not a decline, so the decision is the only
     # reason each cell now carries the value this bucket means.
-    # The two `is_poliovirus` swaps move nothing here. The withdrawn `FALSE` rows were
-    # `applied_filled_unresolved` on `virus_group` and `curation_status`, and their `TRUE`
-    # replacements land on the same two fields: four rows leave, four arrive.
+    # Historical note (5.x): the two `is_poliovirus` swaps were net-zero when `is_poliovirus`
+    # reached both `virus_group` and `curation_status`; under Schema 4.0.0 (`R-REVIEW-1`),
+    # `is_poliovirus` governs `virus_group` only.
     # -100 on 2026-11-20, release 5.4.0 (R-TYPE-2 1.1.0): 86 active typing decisions (83 `serotype`
     # and 3 `confirmed_serotype` on `KP247597`, `KP793687`, `KY748286`) move to `applied_unchanged`
     # because the capsid-AA serotype branch now reaches the same serotype when the ledger is
@@ -191,14 +191,38 @@ EXPECTED_TALLY = {
     # (`not_in_force_superseded` 23 -> 44). On `AJ783781`, superseding `D-c0a6eeff2847` lets
     # `apply_isolate_linked_inference` reach `Sabin-like` unaided via `AJ783796.1`, so the explicit
     # `Sabin-like` row lands in `applied_unchanged` (+1 -> 616).
-    "applied_filled_unresolved": 3559 - 3 + 4 + 10 + 6 - 86 - 14 + 2472,
-    "applied_changed": 1699 - 4 + 8 - 4 + 1 + 13 + 2966,
-    "applied_unchanged": 534 - 11 + 4 + 4 - 2 + 86 + 1,
-    "applied_exclusion": 173 + 3,
-    "not_in_force_retired": 183 + 11 + 2 + 14,
+    # 6.0.0-rc.1 (2026-12-15, Issue #15): the collection-date review adds two
+    # `collection_date_curated` rows, each reaching `collection_date` and
+    # `collection_date_precision`, and supersedes `D-1b44519d1db8`, whose two rows move out of
+    # `applied_changed` (-2) into `not_in_force_superseded` (+2). Three of the four new rows are
+    # `applied_changed`; `KU198435`'s precision row is `applied_unchanged`, because the deposited
+    # `Jan-2015` already carried a month and only the year was wrong.
+    # 6.0.0-rc.1 (2026-12-16, V6-6): the same shape once more for `OR537386`. Superseding
+    # `D-069ee5752abb` moves its two rows out of `applied_changed` (-2) into
+    # `not_in_force_superseded` (+2), and `D-b895965eeb40` adds one `applied_changed`
+    # (`collection_date` `2002-08-02` -> `2022-08-02`) and one `applied_unchanged`
+    # (`collection_date_precision` `day` -> `day`). That last row is the whole argument for V6-6
+    # in one cell: the deposit already carried a day, so correcting the year no longer costs it,
+    # and the counterfactual now agrees with the curator on the precision. Under the year-only
+    # override this same row had been `applied_changed`, recording a precision the curator was
+    # taking *away*.
+    # V6-7 moves no row here: it changes the provenance recorded for a projection, not the
+    # projection or the decision behind it.
+    # 6.0.0-rc.1 (2026-12-16, V6-8): `OR537385` and `OR537392` carried the identical
+    # `02-Aug-2002` / `2AUG22` typo with no prior ledger decision. Each `collection_date_curated`
+    # decision adds one `applied_changed` (`collection_date` `2002-08-02` -> `2022-08-02`) and one
+    # `applied_unchanged` (`collection_date_precision` `day` -> `day`), +2 each, 0 superseded.
+    # 6.0.0 (Schema 4.0.0): `curation_status` is governed exclusively by `review_register.tsv.gz`
+    # (`R-REVIEW-1`), so `is_poliovirus` ledger rows now govern only `virus_group` (-1,400
+    # `applied_filled_unresolved`, -2 `applied_changed`, -2 `not_in_force_superseded`).
+    "applied_filled_unresolved": 4548,
+    "applied_changed": 4679,
+    "applied_unchanged": 620,
+    "applied_exclusion": 176,
+    "not_in_force_retired": 210,
     "no_canonical_field": 123,
-    "subject_outside_carve": 6 + 6,
-    "not_in_force_superseded": 10 + 3 + 2 + 2 + 2 + 4 + 21,
+    "subject_outside_carve": 12,
+    "not_in_force_superseded": 46,
 }
 
 

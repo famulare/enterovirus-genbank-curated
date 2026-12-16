@@ -100,7 +100,7 @@ def test_the_locality_rule_reports_value_basis_and_source_value_together(
     assert row["final_value"] == value
     assert row["evidence_basis"] == basis
     assert row["source_value"] == source_value
-    assert row["source_field"] == "location_genbank"
+    assert row["source_field"] == ("qualifier:geo_loc_name" if geo else "")
     assert row["winning_rule_id"] == "R-GEO-LOCALITY-2"
     assert row["manual_override"] == "FALSE"
 
@@ -214,18 +214,30 @@ def test_a_ledger_decision_beats_the_name_predicate() -> None:
     assert outcome.manual_override
 
 
-def test_curation_status_follows_the_partition_without_claiming_an_override() -> None:
-    """The curator adjudicated membership, not the vouching policy that follows from it."""
+def test_curation_status_reads_from_the_review_register() -> None:
     parameters = {
-        "poliovirus_status": "vouched",
-        "non_poliovirus_status": "provisional",
-        "carve_excluded_status": "excluded",
+        "statuses": ["vouched", "provisional"],
+        "default_status": "provisional",
     }
-    vouched = curation_status(parameters, partition_view("Enterovirus C", is_poliovirus="TRUE"))
+    vouched_view = RecordView(
+        version="AB000001.1",
+        accession="AB000001",
+        record={"version": "AB000001.1", "accession": "AB000001", "organism_name": "Poliovirus 1"},
+        qualifiers={},
+        decisions={},
+        review_status="vouched",
+    )
+    vouched = curation_status(parameters, vouched_view)
     assert vouched.value == "vouched"
+    assert vouched.evidence_basis == "review_register"
+    assert vouched.source_field == "review_register"
     assert not vouched.manual_override
-    assert curation_status(parameters, partition_view("Echovirus 6")).value == "provisional"
-    assert not curation_status(parameters, partition_view("unidentified")).resolved
+
+    defaulted = curation_status(parameters, partition_view("Echovirus 6"))
+    assert defaulted.value == "provisional"
+    assert defaulted.evidence_basis == "unreviewed_default"
+    assert defaulted.source_field == "review_register"
+    assert not defaulted.manual_override
 
 
 # `test_the_shipped_locality_basis_conflates_three_populations` was retired on 2026-08-01. It read

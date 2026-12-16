@@ -40,11 +40,17 @@ from collections.abc import Mapping
 from typing import Any
 
 from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
     MEMBERSHIP_BAND_CODONS_KEY,
     MEMBERSHIP_BAND_DISTANCE_KEY,
     MEMBERSHIP_BAND_KEY,
     MEMBERSHIP_BAND_REFERENCE_KEY,
     MEMBERSHIP_BAND_SEROTYPE_KEY,
+    PREFIX_DERIVED,
+    PREFIX_EVIDENCE,
+    PREFIX_LEDGER,
+    PREFIX_RECORD,
+    SOURCE_REVIEW_REGISTER,
     RecordView,
     RuleOutcome,
 )
@@ -53,21 +59,13 @@ from enterovirus_genbank_curated.registry.rules import rule_implementation
 POLIOVIRUS = "poliovirus"
 NON_POLIO_ENTEROVIRUS = "non_polio_enterovirus"
 
-# The release's own name for the non-polio partition, which differs from the canonical value.
-# Carried as `source_value` because that is what the shipped provenance records.
-PARTITION_SOURCE_FIELD = "dataset_partition"
-PARTITION_LABELS = {
-    POLIOVIRUS: "poliovirus",
-    NON_POLIO_ENTEROVIRUS: "enterovirus_excluding_confirmed_poliovirus",
-}
-
-BASIS_PARTITION = "partition"
-BASIS_RELEASE_POLICY = "release_policy"
-# R-MEMBERSHIP-AA-1's two-sided band, consulted only when the organism name itself decided nothing.
+BASIS_CURATED_PARTITION = "curated_partition"
+BASIS_ENTAILED_CLASSIFICATION = "entailed_by_classification_decision"
+BASIS_ORGANISM_NAME = "organism_name"
 BASIS_MEMBERSHIP_AA = "capsid_aa_membership_band"
+BASIS_REVIEW_REGISTER = "review_register"
+BASIS_UNREVIEWED_DEFAULT = "unreviewed_default"
 UNRESOLVED_UNINFORMATIVE = "organism_name_does_not_determine_membership"
-# `curation_status` declines only because `virus_group` did. Naming that distinctly keeps it out of
-# the curation queue, which would otherwise ask for the same decision twice under two field names.
 UNRESOLVED_FOLLOWS_PARTITION = "follows_unresolved_virus_group"
 
 POLIO_NAME_FRAGMENTS = ("poliovirus", "polio virus")
@@ -107,106 +105,81 @@ LEDGER_MEMBERSHIP_VALUES = frozenset({"TRUE", "FALSE"})
 LEDGER_CLASSIFICATION_FIELDS = ("verified_classification", "classification")
 
 
-def _membership(view: RecordView) -> tuple[str, bool, Mapping[str, str] | None]:
-    """`(partition, came_from_a_decision, membership_evidence)`, or `("", False, None)` when nothing
-    determines it. `membership_evidence` is set only when the partition came from
-    `RecordView.membership_evidence` rather than from a decision or the organism name — see the band
-    check at the bottom of this function.
+def _membership(view: RecordView) -> tuple[str, str, str, Mapping[str, str] | None]:
+    """Return `(partition, source_kind, detail, membership_evidence)`.
 
-    The ledger is consulted first. A curator who has adjudicated membership has adjudicated it: a
-    text predicate that overrode them would make the decision ornamental, which is the D2 failure.
-
-    ## A classification decision is a membership decision
-
-    `is_poliovirus` is not the only ledger field that settles this. A curator asserting
-    `classification=cVDPV` has asserted the record is a poliovirus, because the vocabulary that
-    value comes from is poliovirus-specific — there is no non-polio reading of `cVDPV`, `Sabin-like`
-    or `nOPV-L`. Not inferring it discarded 259 hard-won calls: their organism names are
-    `Enterovirus C` or `Enterovirus coxsackiepol`, which name the polio-*containing* species and so
-    are `UNINFORMATIVE_ORGANISMS`, and the earlier order declined the partition and then declined
-    `poliovirus_classification` for "following" it — throwing away the paper-based judgement on the
-    grounds that a weaker signal was silent.
-
-    Those 259 are the substance of it: 187 `cVDPV`, 28 `nOPV-L`, 17 `wild`, 11 `cVDPV-n`, 7 `Sabin`,
-    5 `engineered/lab`, 2 `Sabin-like`, 2 `VDPV-n`, each carrying a PMID or an adjudication document
-    in `evidence_reference`. The release ships all 259 as `poliovirus`/`vouched`, so this recovers
-    three columns at once and moves all three *toward* parity.
-
-    Falsified before it was relied on: of the 2,047 accessions carrying an active classification
-    decision, the release ships **2,047** as `virus_group=poliovirus` and none otherwise, and no
-    accession carries both a classification decision and `is_poliovirus=FALSE`. The entailment is
-    read off the field name rather than the value, so a malformed value cannot smuggle in a
-    membership claim the vocabulary would have rejected — `is_poliovirus` still outranks it, and
-    R-CLASS-2 still refuses to *emit* a value outside its controlled list.
+    `source_kind` is one of `"ledger"`, `"classification"`, `"organism"`, `"evidence"`, or `""`.
     """
     asserted = view.decisions.get(LEDGER_MEMBERSHIP_FIELD)
     if asserted:
-        # Refuse anything outside the vocabulary rather than falling through. The ledger schema
-        # constrains `new_value` only to `minLength: 1`, so `True` in Python casing validates; the
-        # earlier code then ignored the decision, re-declined the record, and put it back in the
-        # curation queue with no error anywhere. A decision that cannot be read is a build failure.
         if asserted not in LEDGER_MEMBERSHIP_VALUES:
             raise ValueError(
                 f"{view.version}: {LEDGER_MEMBERSHIP_FIELD}={asserted!r} is not one of "
                 f"{sorted(LEDGER_MEMBERSHIP_VALUES)}"
             )
-        return (POLIOVIRUS if asserted == "TRUE" else NON_POLIO_ENTEROVIRUS), True, None
+        partition = POLIOVIRUS if asserted == "TRUE" else NON_POLIO_ENTEROVIRUS
+        return partition, "ledger", asserted, None
 
-    # `False`, not `True`, and the parity gate is what established that. Returning `True` marked
-    # `manual_override` on all 2,046 records carrying a classification decision, against a shipped
-    # `FALSE` on every one of them — 2,046 disagreements for a column the release says no human
-    # touched. It is right: membership here is *entailed* by the decision, not *stated* by it. The
-    # curator adjudicated the classification; nobody adjudicated the partition. This is the same
-    # distinction `curation_status` already draws for the vouching policy that follows from
-    # membership. `is_poliovirus` above still reports `True`, because that decision does state it.
-    if any(view.decisions.get(field) for field in LEDGER_CLASSIFICATION_FIELDS):
-        return POLIOVIRUS, False, None
+    for cls_field in LEDGER_CLASSIFICATION_FIELDS:
+        cls_value = view.decisions.get(cls_field)
+        if cls_value:
+            return POLIOVIRUS, "classification", cls_value, None
 
     organism = view.record.get("organism_name", "")
     if any(fragment in organism.lower() for fragment in POLIO_NAME_FRAGMENTS):
-        return POLIOVIRUS, False, None
+        return POLIOVIRUS, "organism", organism, None
     if organism in UNINFORMATIVE_ORGANISMS:
-        # The name cannot decide it, but R-MEMBERSHIP-AA-1's capsid band might: see
-        # `derive.evidence.measure_poliovirus_membership_band`. Absent (no compared codons, or the
-        # 8-15% band neither side of the threshold reaches) leaves this exactly the prior "", False.
         band = view.membership_evidence.get(MEMBERSHIP_BAND_KEY, "")
         if band:
-            return band, False, view.membership_evidence
-        return "", False, None
-    return NON_POLIO_ENTEROVIRUS, False, None
+            return band, "evidence", "", view.membership_evidence
+        return "", "", organism, None
+    return NON_POLIO_ENTEROVIRUS, "organism", organism, None
 
 
 def resolved_partition(view: RecordView) -> str:
-    """The partition, or `""` when nothing determines it — for rules that are scoped by it.
-
-    Public because the epi rules are partition-scoped: `sample_origin` is curated for poliovirus and
-    out of scope elsewhere, and a record whose membership is undecided cannot be scoped either way.
-    """
-    partition, _, _ = _membership(view)
+    """The partition, or `""` when nothing determines it — for rules that are scoped by it."""
+    partition, _, _, _ = _membership(view)
     return partition
 
 
 @rule_implementation(
     "derive.partition.virus_group",
     parameters=("groups",),
-    evidence_bases=(BASIS_PARTITION, BASIS_MEMBERSHIP_AA),
+    evidence_bases=(
+        BASIS_CURATED_PARTITION,
+        BASIS_ENTAILED_CLASSIFICATION,
+        BASIS_ORGANISM_NAME,
+        BASIS_MEMBERSHIP_AA,
+    ),
 )
 def virus_group(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
-    partition, from_decision, membership_evidence = _membership(view)
+    partition, source_kind, detail, membership_evidence = _membership(view)
     if not partition:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=PARTITION_SOURCE_FIELD,
-            # On a declined row `source_value` records the input the rule examined and could not
-            # decide from, which is what lets the queue group by it. Declined rows are never
-            # compared against the release, so this cannot affect parity.
-            source_value=view.record.get("organism_name", ""),
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=f"{PREFIX_RECORD}organism_name",
+            source_value=detail,
             unresolved_reason=UNRESOLVED_UNINFORMATIVE,
         )
     declared = parameters["groups"]
     if partition not in declared:
         raise ValueError(f"{partition!r} is not one of the declared groups {declared}")
+    if source_kind == "ledger":
+        return RuleOutcome(
+            value=partition,
+            evidence_basis=BASIS_CURATED_PARTITION,
+            source_field=f"{PREFIX_LEDGER}{LEDGER_MEMBERSHIP_FIELD}",
+            source_value=detail,
+            manual_override=True,
+        )
+    if source_kind == "classification":
+        return RuleOutcome(
+            value=partition,
+            evidence_basis=BASIS_ENTAILED_CLASSIFICATION,
+            source_field=f"{PREFIX_DERIVED}poliovirus_classification",
+            source_value=detail,
+        )
     if membership_evidence:
         distance = membership_evidence[MEMBERSHIP_BAND_DISTANCE_KEY]
         codons = membership_evidence[MEMBERSHIP_BAND_CODONS_KEY]
@@ -215,56 +188,46 @@ def virus_group(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
         return RuleOutcome(
             value=partition,
             evidence_basis=BASIS_MEMBERSHIP_AA,
-            source_field=MEMBERSHIP_BAND_DISTANCE_KEY,
+            source_field=f"{PREFIX_EVIDENCE}{MEMBERSHIP_BAND_DISTANCE_KEY}",
             source_value=f"{distance}% over {codons} capsid codons vs {serotype} ({reference})",
         )
     return RuleOutcome(
         value=partition,
-        evidence_basis=BASIS_PARTITION,
-        source_field=PARTITION_SOURCE_FIELD,
-        source_value=PARTITION_LABELS[partition],
-        manual_override=from_decision,
+        evidence_basis=BASIS_ORGANISM_NAME,
+        source_field=f"{PREFIX_RECORD}organism_name",
+        source_value=detail,
     )
 
 
 @rule_implementation(
     "derive.partition.curation_status",
-    parameters=("poliovirus_status", "non_poliovirus_status", "carve_excluded_status"),
-    evidence_bases=(BASIS_RELEASE_POLICY,),
+    parameters=("statuses", "default_status"),
+    evidence_bases=(BASIS_REVIEW_REGISTER, BASIS_UNREVIEWED_DEFAULT),
 )
 def curation_status(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
-    """Release policy over the partition. `carve_excluded_status` never applies to a carved row.
-
-    The column is a statement about **curatorial attention**, and this rule is only the bookkeeping
-    that follows from where that attention has gone. `vouched` means the maintainer has reviewed
-    those records directly — against the explorer site's distributions and against the poliovirus
-    literature; `provisional` means that has not happened yet. It reduces to the partition today
-    because the review has covered poliovirus and not yet non-polio EV, which is a fact about the
-    curation calendar rather than an identity between the two columns. When a non-polio family is
-    reviewed this rule gains a branch and the columns separate; until then it is a projection of one
-    onto the other and says so.
-
-    `manual_override` is `FALSE` even on the seventeen records whose partition came from a decision,
-    matching the release: the curator adjudicated membership, not the vouching policy that follows
-    from it.
-    """
-    partition, _, _ = _membership(view)
-    if not partition:
-        return RuleOutcome(
-            value="",
-            evidence_basis="",
-            source_field=PARTITION_SOURCE_FIELD,
-            source_value=view.record.get("organism_name", ""),
-            unresolved_reason=UNRESOLVED_FOLLOWS_PARTITION,
+    """Curatorial review status backed by `registry/review_register.tsv.gz`."""
+    declared = set(parameters["statuses"])
+    default_status = parameters["default_status"]
+    if default_status not in declared:
+        raise ValueError(
+            f"default_status {default_status!r} is not one of the declared statuses "
+            f"{sorted(declared)}"
         )
-    status = (
-        parameters["poliovirus_status"]
-        if partition == POLIOVIRUS
-        else parameters["non_poliovirus_status"]
-    )
+    if view.review_status:
+        if view.review_status not in declared:
+            raise ValueError(
+                f"{view.version}: review_status {view.review_status!r} is not one of "
+                f"{sorted(declared)}"
+            )
+        return RuleOutcome(
+            value=view.review_status,
+            evidence_basis=BASIS_REVIEW_REGISTER,
+            source_field=SOURCE_REVIEW_REGISTER,
+            source_value=view.review_status,
+        )
     return RuleOutcome(
-        value=status,
-        evidence_basis=BASIS_RELEASE_POLICY,
-        source_field=PARTITION_SOURCE_FIELD,
-        source_value=PARTITION_LABELS[partition],
+        value=default_status,
+        evidence_basis=BASIS_UNREVIEWED_DEFAULT,
+        source_field=SOURCE_REVIEW_REGISTER,
+        source_value="",
     )

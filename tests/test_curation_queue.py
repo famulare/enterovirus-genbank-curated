@@ -264,7 +264,7 @@ def test_a_consequential_decline_is_not_queued_as_its_own_work() -> None:
     rows = [
         declined("virus_group", "R-PARTITION-1", UNRESOLVED_UNINFORMATIVE,
                  "Enterovirus C", "AB000001.1"),
-        declined("curation_status", "R-STATUS-1", UNRESOLVED_FOLLOWS_PARTITION,
+        declined("curation_status", "R-REVIEW-1", UNRESOLVED_FOLLOWS_PARTITION,
                  "Enterovirus C", "AB000001.1"),
     ]
     groups = build_queue(rows)

@@ -11,11 +11,11 @@ projection_provenance	accession	Unversioned GenBank accession the row concerns.	
 projection_provenance	version	accession.version the row concerns.	string	string	FALSE	composite PK (version, canonical_field)
 projection_provenance	canonical_field	Canonical column whose provenance this row records.	string	string	FALSE	composite PK (version, canonical_field)
 projection_provenance	final_value	Value written to the canonical column.	string	string	TRUE	
-projection_provenance	source_field	Upstream curated field the canonical value was projected from.	string	string	FALSE	
+projection_provenance	source_field	Typed upstream source reference (qualifier:, record:, ledger:, evidence:, derived:, identifier:, or review_register), or blank when no upstream source existed.	string	string	TRUE	none
 projection_provenance	source_value	Value of that upstream field.	string	string	TRUE	
 projection_provenance	winning_rule_id	Rule id (FK -> rules.rule_id) governing the projection.	string	string	FALSE	FK -> rules.rule_id
-projection_provenance	evidence_basis	Basis for the value (e.g. name_derived, sequence_derived_confident, canonical_projection).	string	string	FALSE	
-projection_provenance	manual_override	TRUE if any normalized human decision asserts a field aliasing to this canonical column for this accession (P2; DECISION_FIELD_TO_CANONICAL).	string	string	FALSE	
+projection_provenance	evidence_basis	Declared rule branch label explaining how final_value was determined, or unresolved when the rule declined.	categorical	string	FALSE	none
+projection_provenance	manual_override	TRUE if and only if source_field starts with ledger: (active decision in registry/decisions.tsv directly governed this cell).	boolean	string	FALSE	none
 projection_provenance	unresolved_reason	Why the rule declined this cell, when it did. Blank on a resolved cell. This is the column that makes a blank canonical value readable: the table cannot tell a value a rule chose to leave empty from one it could not decide, and this says which.	string	string	TRUE	
 decision_applications	decision_id	Content-stable id of the curation decision this row reports on (FK -> registry ledger).	string	string	FALSE	primary key (one row per decision per canonical field)
 decision_applications	accession	Unversioned GenBank accession the decision concerns.	string	string	TRUE	join key (blank for accession-less decisions)
@@ -46,7 +46,7 @@ rules	rule_id	Stable rule identifier.	string	string	FALSE	primary key
 rules	rule_version	Schema version the rule text is pinned to.	string	string	FALSE	
 rules	field_name	The canonical field or threshold parameter this rule governs.	string	string	FALSE	
 rules	description	Human-readable rule statement (thresholds interpolated from code constants).	string	string	FALSE	
-rules	status	active, deprecated or superseded. Published so a deprecated rule and its successor are distinguishable in this table rather than only in the catalog.	string	string	FALSE	FK -> controlled_vocabularies rule_status
+rules	status	Rule lifecycle state (active or deprecated).	string	string	FALSE	
 vdpv_lineage_groups	lineage_group_id	Immutable, classification-neutral emergence or longitudinal patient lineage identifier.	identifier	string	FALSE	primary key
 vdpv_lineage_groups	serotype	Poliovirus serotype of the lineage group (PV1, PV2, or PV3).	categorical	string	FALSE	
 vdpv_lineage_groups	status	Catalog lifecycle state: active, retired, or merged.	categorical	string	FALSE	
@@ -87,3 +87,54 @@ vdpv_lineage_reconciliation	exact_vp1_cluster_id	Deterministic hash cluster ID s
 vdpv_lineage_reconciliation	specimen_replicate_group	Derived replicate/clone cluster identifier grouping multi-fragment records of one isolate, NGS re-sequencing twins, technical replicates, or same-specimen clonal/intrahost variants (ISO-* suffixes are content-addressed over current membership).	identifier	string	TRUE	
 vdpv_lineage_reconciliation	reconciliation_action	Outcome of 4-tree phylogenetic and epidemiological reconciliation (note: concordant_via_p1_recombination indicates P1 capsid monophyly where VP1 alone splits by recombination or homoplasy).	categorical	string	FALSE	
 vdpv_lineage_reconciliation	notes	Record-level provenance or reconciliation explanation.	text	string	TRUE	
+decision_index	decision_id	Stable identifier in the decision ledger.	identifier	string	FALSE	primary key
+decision_index	status	Ledger status including retired and superseded decisions.	categorical	string	FALSE	none
+decision_index	attribution	Whether confirmed_by is missing, generic or recorded. Recorded names are unverified.	categorical	string	FALSE	none
+decision_index	reason_recorded	True when the ledger reason has non-whitespace text.	boolean	string	FALSE	none
+decision_index	citation_count	Distinct explicit citation identifiers for this decision across all inspected fields.	integer	string	FALSE	none
+decision_index	link_count	Source rows for this decision, including gaps and unresolved text.	integer	string	FALSE	none
+decision_index	ledger_row_sha256	Hash of the sorted compact UTF-8 JSON object of original ledger fields.	string	string	FALSE	none
+decision_sources	decision_id	Decision whose ledger field contains the source or gap.	identifier	string	FALSE	join key
+decision_sources	ledger_field	Original ledger column to read for the exact text.	categorical	string	FALSE	none
+decision_sources	kind	Source category or explicit missing or unresolved reference marker.	categorical	string	FALSE	none
+decision_sources	reference	Parsed citation identifier, inherited path or version. Blank for prose or gaps.	string	string	TRUE	none
+decision_sources	availability	Recorded availability or verification state. A parsed citation remains unverified.	categorical	string	FALSE	none
+review_outcomes	version	Current record identifier including version suffix.	identifier	string	FALSE	primary key
+review_outcomes	prior_version	Review scope version for this accession. Blank if there is no prior record.	identifier	string	TRUE	join key
+review_outcomes	inputs_sha256	Current SHA-256 digest of the record's transported metadata, non-status canonical values, provenance sources, and linked ledger decisions, compared against registry/review_register.tsv.gz.	string	string	FALSE	none
+review_outcomes	curation_status	Review status after comparing the current version and inputs with the register.	categorical	string	FALSE	none
+review_outcomes	review_basis	Comparison outcome against registry/review_register.tsv.gz (unchanged, new, version_changed, or inputs_changed).	categorical	string	FALSE	none
+curation_queue	queue_id	Deterministic hash identifier for one unresolved curation group.	identifier	string	FALSE	primary key
+curation_queue	canonical_field	Canonical metadata column whose rule declined.	categorical	string	FALSE	none
+curation_queue	registry_field	Target field name in registry/decisions.tsv for resolving this group.	categorical	string	FALSE	none
+curation_queue	winning_rule_id	Rule identifier that declined to project a value.	identifier	string	FALSE	join key
+curation_queue	unresolved_reason	Structured reason code explaining why the rule declined.	categorical	string	FALSE	none
+curation_queue	group_key	Representative upstream input value shared by records in this queue group.	text	string	TRUE	none
+curation_queue	record_count	Number of carved records grouped into this curation question.	integer	int64	FALSE	none
+curation_queue	example_versions	Space-separated sample of up to three accession.version identifiers in this group.	text	string	FALSE	none
+curation_queue	suggested_resolution_kind	Whether resolution typically requires a ledger decision or a rule parameter update.	categorical	string	FALSE	none
+reference_region_coordinates	serotype	Poliovirus reference serotype (PV1, PV2, or PV3).	categorical	string	FALSE	composite key
+reference_region_coordinates	ref_accession	Unversioned GenBank accession of the Sabin reference genome.	identifier	string	FALSE	join key
+reference_region_coordinates	region	Genomic region or mature peptide name (e.g. 5UTR, VP1, 3D).	categorical	string	FALSE	composite key
+reference_region_coordinates	start	1-based inclusive start coordinate on the reference genome.	integer	int64	FALSE	none
+reference_region_coordinates	end	1-based inclusive end coordinate on the reference genome.	integer	int64	FALSE	none
+reference_region_coordinates	length	Length of the annotated region in nucleotides.	integer	int64	FALSE	none
+alignment_coverage	accession	Unversioned GenBank accession.	identifier	string	FALSE	join key
+alignment_coverage	version	Exact accession.version identifier.	identifier	string	FALSE	composite key
+alignment_coverage	tier	Alignment inclusion tier recorded in the carried 5.5.0 alignment files (backbone or addon; retired for future builds).	categorical	string	FALSE	none
+alignment_coverage	family	Enterovirus alignment family grouping.	categorical	string	TRUE	none
+alignment_coverage	virus_type	Canonical virus_type of the aligned record.	categorical	string	TRUE	none
+alignment_coverage	block	Alignment genomic block (5ncr, cds, or 3ncr).	categorical	string	FALSE	composite key
+alignment_coverage	present	Whether the sequence is present in this alignment block.	boolean	string	FALSE	none
+alignment_coverage	source_nt	Length in nucleotides of the segmented input fragment for this alignment block (0 when the segmented input fragment is empty).	integer	int64	FALSE	none
+alignment_coverage	block_nt	Total aligned width in columns of this alignment block.	integer	int64	FALSE	none
+alignment_coverage	absence_reason	Structured reason code when present is FALSE.	categorical	string	TRUE	none
+alignment_coverage	unsequenced_nt	Removed assembly-gap padding nucleotides in this alignment block.	integer	int64	FALSE	none
+alignment_coverage	unplaced_nt	Nucleotides in flung or unplaced codon clusters gapped out of this alignment block.	integer	int64	FALSE	none
+release_file_manifest	path	Path of the release artifact relative to final/.	string	string	FALSE	primary key
+release_file_manifest	hash_scope	Hash computation scope (file_bytes or self for the manifest's own row).	categorical	string	FALSE	none
+release_file_manifest	sha256	Lowercase hex SHA-256 digest of the artifact (blank for the externally anchored self row).	hash	string	TRUE	none
+release_file_manifest	authoritative	Whether the artifact is part of the authoritative release contract.	boolean	string	FALSE	none
+release_file_manifest	notes	Optional free-text notes for the artifact.	text	string	TRUE	none
+release_file_manifest	origin	Build or carried release origin tag for the artifact.	string	string	TRUE	none
+release_file_manifest	check	Optional secondary verification note.	string	string	TRUE	none

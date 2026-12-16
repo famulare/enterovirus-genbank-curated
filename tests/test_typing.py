@@ -211,7 +211,7 @@ def test_a_definition_derived_type_says_so_in_its_own_basis() -> None:
     outcome = typed(organism="Enterovirus C", definition="strain CV-A13/USA/1998")
     assert outcome.value == "CVA13"
     assert outcome.evidence_basis == BASIS_TYPE_DEFINITION
-    assert outcome.source_field == "definition"
+    assert outcome.source_field == "record:definition"
 
 
 def test_a_record_neither_field_types_reports_the_organism_name_as_the_problem() -> None:
@@ -219,7 +219,7 @@ def test_a_record_neither_field_types_reports_the_organism_name_as_the_problem()
     outcome = typed(organism="Enterovirus C", definition="poliovirus VP1 gene, partial cds")
     assert outcome.value == ""
     assert outcome.unresolved_reason == UNRESOLVED_NO_TYPE_IN_NAME
-    assert outcome.source_field == "organism_name"
+    assert outcome.source_field == "record:organism_name"
     assert outcome.source_value == "Enterovirus C"
 
 
@@ -293,7 +293,7 @@ def test_poliovirus_capsid_aa_evidence_types_an_uninformative_organism_record() 
     )
     assert outcome.value == "PV2"
     assert outcome.evidence_basis == BASIS_SEROTYPE_CAPSID_AA
-    assert outcome.source_field == MEMBERSHIP_BAND_DISTANCE_KEY
+    assert outcome.source_field == f"evidence:{MEMBERSHIP_BAND_DISTANCE_KEY}"
     assert outcome.source_value == "0.667% over 300 capsid codons vs PV2 (AY184220.1)"
     assert outcome.manual_override is False
 

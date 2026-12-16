@@ -28,6 +28,12 @@ from enterovirus_genbank_curated.derive.lineage import (
     STATUS_SINGLETON,
     STATUS_UNRESOLVED,
 )
+from enterovirus_genbank_curated.derive.outcome import (
+    ALLOWED_SOURCE_PREFIXES,
+    BASIS_UNRESOLVED,
+    PREFIX_LEDGER,
+    SOURCE_REVIEW_REGISTER,
+)
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS
 from enterovirus_genbank_curated.registry.rules import BoundRule
 
@@ -223,21 +229,7 @@ def assert_date_precision_invariant(rows: Iterable[dict[str, str]]) -> int:
 def assert_every_basis_is_declared(
     rows: list[dict[str, str]], bound: Mapping[str, BoundRule]
 ) -> int:
-    """Every `evidence_basis` in the assembled provenance is one its own rule declares.
-
-    `derive/apply.py` already checks this for outcomes it projects, and that check is why the
-    declared `evidence_bases` tuples mean anything. It is not sufficient, because it only sees rows
-    that pass *through* `project_field`. `derive/isolate_linkage.py`'s whole-corpus post-pass builds
-    provenance dicts directly and appends them, so its basis went unchecked from the day it landed
-    and shipped on 191 rows of `projection_provenance.tsv.gz` while appearing in no rule's
-    declaration. Declaring it fixed that instance and closed nothing: replacing the constant with
-    any other string still built cleanly.
-
-    This runs over the finished table instead, after every rule and every post-pass, so it is a
-    property of the artifact rather than of one code path. A future post-pass inherits it.
-
-    Declined rows carry no basis by construction (`RuleOutcome.__post_init__`) and are skipped.
-    """
+    """Every non-unresolved `evidence_basis` in assembled provenance is declared by its rule."""
     declared: dict[str, frozenset[str]] = {
         rule_id: rule.implementation.declared_bases
         for rule_id, rule in bound.items()
@@ -247,7 +239,7 @@ def assert_every_basis_is_declared(
     examined = 0
     for row in rows:
         basis = row.get("evidence_basis", "")
-        if not basis or row.get("unresolved_reason"):
+        if row.get("unresolved_reason") and basis == BASIS_UNRESOLVED:
             continue
         examined += 1
         rule_id = row.get("winning_rule_id", "")
@@ -269,6 +261,81 @@ def assert_every_basis_is_declared(
             "indistinguishable from one that is not running"
         )
     return examined
+
+
+def assert_provenance_contract_invariants(
+    rows: Sequence[Mapping[str, str]], bound: Mapping[str, BoundRule]
+) -> int:
+    """Enforce all five mechanical provenance contract invariants across every row.
+
+    1. `evidence_basis` is non-blank on 100% of rows.
+    2. `(unresolved_reason != "") == (evidence_basis == "unresolved")`, and unresolved rows carry
+       `final_value == ""`.
+    3. `(manual_override == "TRUE") == source_field.startswith("ledger:")`.
+    4. Every non-blank `source_field` equals `"review_register"` or starts with an allowed typed
+       prefix (`qualifier:`, `record:`, `ledger:`, `evidence:`, `derived:`, `identifier:`), and
+       never equals `canonical_field`.
+    5. Every non-unresolved `evidence_basis` is declared by its winning rule.
+    """
+    if not rows:
+        raise ContractError("the provenance contract invariant examined no rows")
+    declared: dict[str, frozenset[str]] = {
+        rule_id: rule.implementation.declared_bases
+        for rule_id, rule in bound.items()
+        if rule.implementation is not None
+    }
+    breaches: list[str] = []
+    for row in rows:
+        version = row.get("version", "")
+        field = row.get("canonical_field", "")
+        basis = row.get("evidence_basis", "")
+        source_field = row.get("source_field", "")
+        final_value = row.get("final_value", "")
+        override = row.get("manual_override", "")
+        unresolved = row.get("unresolved_reason", "")
+        rule_id = row.get("winning_rule_id", "")
+
+        if not basis:
+            breaches.append(f"{version}/{field}: blank evidence_basis")
+            continue
+        is_unresolved = bool(unresolved)
+        if is_unresolved != (basis == BASIS_UNRESOLVED):
+            breaches.append(
+                f"{version}/{field}: unresolved_reason={unresolved!r} disagrees with "
+                f"evidence_basis={basis!r}"
+            )
+        if is_unresolved and final_value:
+            breaches.append(
+                f"{version}/{field}: unresolved row carries non-blank final_value={final_value!r}"
+            )
+        is_override = override == "TRUE"
+        from_ledger = source_field.startswith(PREFIX_LEDGER)
+        if is_override != from_ledger:
+            breaches.append(
+                f"{version}/{field}: manual_override={override!r} disagrees with "
+                f"source_field={source_field!r}"
+            )
+        if source_field:
+            if source_field == field:
+                breaches.append(
+                    f"{version}/{field}: self-referential source_field={source_field!r}"
+                )
+            elif source_field != SOURCE_REVIEW_REGISTER and not source_field.startswith(
+                ALLOWED_SOURCE_PREFIXES
+            ):
+                breaches.append(
+                    f"{version}/{field}: untyped source_field={source_field!r}"
+                )
+        if not is_unresolved and basis not in declared.get(rule_id, frozenset()):
+            breaches.append(
+                f"{version}/{field}: {rule_id} emits undeclared evidence_basis={basis!r}"
+            )
+    if breaches:
+        shown = "; ".join(breaches[:10])
+        raise ContractError(
+            f"{len(breaches)} provenance contract breach(es) — {shown}"
+        )
+    return len(rows)
 
 
 def assert_vdpv_lineage_invariant(

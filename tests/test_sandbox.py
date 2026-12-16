@@ -464,6 +464,16 @@ def test_reading_the_shipped_release_is_refused(repository_root: Path) -> None:
     assert "never a pipeline input" in result.stderr
 
 
+def test_reading_archived_canonical_baseline_is_refused(repository_root: Path) -> None:
+    """Archived release canonical tables under `releases/` are never a pipeline input."""
+    body = textwrap.dedent("""
+        target = ROOT / 'releases' / '2.4.1' / 'canonical' / 'sequence_metadata.tsv.gz'
+        target.open('rb').read(1)
+        print('NOT REACHED')
+    """)
+    assert_blocked(run_guarded(repository_root, body), "never a pipeline input")
+
+
 def test_a_hardlink_cannot_launder_a_release_file_into_the_builds_own_output(
     repository_root: Path, probe_name: str
 ) -> None:

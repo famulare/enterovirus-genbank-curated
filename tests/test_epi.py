@@ -28,6 +28,7 @@ from enterovirus_genbank_curated.derive.epi import (
     UNRESOLVED_NO_ORIGIN_EVIDENCE,
     UNRESOLVED_NO_SOURCE,
     UNRESOLVED_NO_STREAM_EVIDENCE,
+    UNRESOLVED_OUTSIDE_POLIOVIRUS,
     sample_origin,
     specimen_type,
     surveillance_stream,
@@ -181,7 +182,7 @@ def test_the_flag_is_valueless_and_presence_is_the_signal() -> None:
                                                           environmental_flag=True))
     assert outcome.value == "environmental"
     assert outcome.evidence_basis == BASIS_ENVIRONMENTAL_FLAG
-    assert outcome.source_field == "environmental_sample"
+    assert outcome.source_field == "qualifier:environmental_sample"
 
 
 def test_the_flag_does_not_overrule_an_individuals_specimen() -> None:
@@ -195,11 +196,13 @@ def test_the_flag_does_not_overrule_an_individuals_specimen() -> None:
     outcome = surveillance_stream(
         STREAM_PARAMETERS, view("stool", environmental_flag=True, poliovirus=False)
     )
-    assert outcome.value == "not_applicable"
+    assert outcome.value == ""
+    assert outcome.unresolved_reason == UNRESOLVED_OUTSIDE_POLIOVIRUS
     outcome = surveillance_stream(
         STREAM_PARAMETERS, view("nasopharyngeal swab", environmental_flag=True, poliovirus=False)
     )
-    assert outcome.value == "not_applicable"
+    assert outcome.value == ""
+    assert outcome.unresolved_reason == UNRESOLVED_OUTSIDE_POLIOVIRUS
 
 
 def test_a_flagged_healthy_contact_keeps_its_own_context() -> None:
@@ -245,7 +248,7 @@ def test_an_environmental_division_record_is_human_origin() -> None:
     outcome = sample_origin(ORIGIN_PARAMETERS, view("Rahat Treatment Plant", division="ENV"))
     assert outcome.value == "human"
     assert outcome.evidence_basis == BASIS_GENBANK_DIVISION
-    assert outcome.source_field == "division"
+    assert outcome.source_field == "record:division"
 
 
 def test_a_deposited_host_still_outranks_the_division() -> None:

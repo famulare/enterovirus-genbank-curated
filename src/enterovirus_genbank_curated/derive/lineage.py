@@ -38,7 +38,14 @@ from enterovirus_genbank_curated.derive.isolate_linkage import (
     SHORT_KEY_MAX_ALNUM,
     _same_batch,
 )
-from enterovirus_genbank_curated.derive.outcome import RecordView, RuleOutcome
+from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
+    PREFIX_DERIVED,
+    PREFIX_LEDGER,
+    PREFIX_QUALIFIER,
+    RecordView,
+    RuleOutcome,
+)
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS
 from enterovirus_genbank_curated.registry.rules import BoundRule, rule_implementation
 
@@ -160,14 +167,14 @@ def vdpv_lineage_group(parameters: Mapping[str, Any], view: RecordView) -> RuleO
         return RuleOutcome(
             value=asserted,
             evidence_basis=BASIS_CURATED_VDPV_LINEAGE,
-            source_field=LEDGER_LINEAGE_FIELD,
+            source_field=f"{PREFIX_LEDGER}{LEDGER_LINEAGE_FIELD}",
             source_value=asserted,
             manual_override=True,
         )
     return RuleOutcome(
         value="",
-        evidence_basis="",
-        source_field=LEDGER_LINEAGE_FIELD,
+        evidence_basis=BASIS_UNRESOLVED,
+        source_field="",
         source_value="",
         unresolved_reason=UNRESOLVED_LINEAGE_NOT_ATTRIBUTED,
     )
@@ -193,7 +200,7 @@ def vdpv_lineage_group_status(parameters: Mapping[str, Any], view: RecordView) -
     return RuleOutcome(
         value=STATUS_NOT_APPLICABLE,
         evidence_basis=BASIS_NOT_IN_VDPV_SCOPE_STATUS,
-        source_field=LINEAGE_GROUP_FIELD,
+        source_field=f"{PREFIX_DERIVED}{LINEAGE_GROUP_FIELD}",
         source_value="",
     )
 
@@ -303,12 +310,17 @@ def apply_vdpv_lineage_projection(
         version = view.version
         fields = final_fields.get(version, {})
         if not in_scope[version]:
+            has_cls = bool(fields.get("poliovirus_classification"))
             group_rows[version] = {
                 "accession": view.accession,
                 "version": version,
                 "canonical_field": LINEAGE_GROUP_FIELD,
                 "final_value": "",
-                "source_field": "poliovirus_classification",
+                "source_field": (
+                    f"{PREFIX_DERIVED}poliovirus_classification"
+                    if has_cls
+                    else f"{PREFIX_DERIVED}virus_group"
+                ),
                 "source_value": fields.get("poliovirus_classification")
                 or fields.get("virus_group", ""),
                 "winning_rule_id": LINEAGE_RULE_ID,
@@ -326,7 +338,7 @@ def apply_vdpv_lineage_projection(
                 "version": version,
                 "canonical_field": LINEAGE_GROUP_FIELD,
                 "final_value": direct,
-                "source_field": LEDGER_LINEAGE_FIELD,
+                "source_field": f"{PREFIX_LEDGER}{LEDGER_LINEAGE_FIELD}",
                 "source_value": direct,
                 "winning_rule_id": LINEAGE_RULE_ID,
                 "evidence_basis": BASIS_CURATED_VDPV_LINEAGE,
@@ -356,7 +368,7 @@ def apply_vdpv_lineage_projection(
                 "version": version,
                 "canonical_field": LINEAGE_GROUP_FIELD,
                 "final_value": propagated_group,
-                "source_field": source_field,
+                "source_field": f"{PREFIX_QUALIFIER}{source_field}",
                 "source_value": ";".join(donor_versions),
                 "winning_rule_id": LINEAGE_RULE_ID,
                 "evidence_basis": BASIS_ISOLATE_LINKED_VDPV_LINEAGE,
@@ -374,10 +386,10 @@ def apply_vdpv_lineage_projection(
             "version": version,
             "canonical_field": LINEAGE_GROUP_FIELD,
             "final_value": "",
-            "source_field": LEDGER_LINEAGE_FIELD,
+            "source_field": "",
             "source_value": f"{serotype or 'unknown'}|{cls}|{country}|{year}",
             "winning_rule_id": LINEAGE_RULE_ID,
-            "evidence_basis": "",
+            "evidence_basis": BASIS_UNRESOLVED,
             "manual_override": NO_OVERRIDE,
             "unresolved_reason": UNRESOLVED_LINEAGE_NOT_ATTRIBUTED,
         }
@@ -416,9 +428,7 @@ def apply_vdpv_lineage_projection(
             status = STATUS_GROUPED if count >= 2 else STATUS_SINGLETON
             basis = BASIS_LINEAGE_CARDINALITY_PROJECTION
             source_value = f"{gid}:{count}"
-            # Inherit the group cell's manual_override flag so decision_applications and provenance
-            # reflect that curated lineage assertions drove the resolved status cell as well.
-            override = grow["manual_override"]
+            override = NO_OVERRIDE
         if status not in status_values:
             raise ContractError(
                 f"{LINEAGE_STATUS_RULE_ID}: status {status!r} not in declared "
@@ -429,7 +439,7 @@ def apply_vdpv_lineage_projection(
             "version": version,
             "canonical_field": LINEAGE_STATUS_FIELD,
             "final_value": status,
-            "source_field": LINEAGE_GROUP_FIELD,
+            "source_field": f"{PREFIX_DERIVED}{LINEAGE_GROUP_FIELD}",
             "source_value": source_value,
             "winning_rule_id": LINEAGE_STATUS_RULE_ID,
             "evidence_basis": basis,

@@ -1,20 +1,20 @@
 field	value	definition
-virus_group	poliovirus	Poliovirus partition (vouched carve).
-virus_group	non_polio_enterovirus	Non-polio enterovirus partition (provisional).
-curation_status	vouched	Reviewed poliovirus carve; shipped as gold-standard.
-curation_status	provisional	Non-polio EV; typing/classification not vouched.
+virus_group	poliovirus	Poliovirus partition.
+virus_group	non_polio_enterovirus	Non-polio enterovirus partition.
+curation_status	vouched	Within the documented scope of curator review for this record version.
+curation_status	provisional	Outside the documented review scope or awaiting review.
 curation_status	excluded	Candidate record removed from canonical (see record_disposition; audit only).
 sequence_scope	complete_genome	Whole-genome record.
 sequence_scope	capsid	P1/capsid region.
 sequence_scope	vp1_complete	Complete VP1.
 sequence_scope	vp1_partial	Partial VP1.
 sequence_scope	other_fragment	Non-VP1 or other fragment.
-sequence_scope	unknown	No scope determination: every non_polio_enterovirus row (record_type is a poliovirus-only, Sabin-VP1-coordinate derivation), or an unmapped poliovirus record_type. Distinct from other_fragment, which is a positive finding that the record IS a fragment.
+sequence_scope	not_applicable	No scope determination outside poliovirus (scope is derived against Sabin VP1 coordinates).
 collection_date_precision	day	Full YYYY-MM-DD.
 collection_date_precision	month	YYYY-MM.
 collection_date_precision	year	YYYY.
-collection_date_precision	range	The deposit gave an ISO 8601 interval /collection_date (e.g. 2014/2015, 1945/1955). collection_date carries the R-DATE-RANGE-1 midpoint -- floor of the mean of the endpoint years, so it is derived rather than measured -- and collection_year_earliest/latest carry the exact bounds. Added 2.2.0; these rows were previously 'unknown' with an unparseable interval string in collection_date.
-collection_date_precision	unknown	Precision not determinable, or collection date absent (P3: was observed but undeclared in 2.1.0).
+collection_date_precision	range	R-DATE-2 reports the midpoint year rounded down. R-DATE-RANGE-2 records the earliest and latest years of the interval.
+collection_date_precision	NA	Precision is inapplicable because the collection date is missing.
 boolean	TRUE	Boolean true.
 boolean	FALSE	Boolean false.
 decision_type	manual_override	A per-accession manual field override (manual_review_overrides.csv).
@@ -48,13 +48,11 @@ poliovirus_classification	wild	GPLN reconciled poliovirus classification tier (o
 sample_origin	human	The sample was taken from a person. From a /host matching the declared human pattern, a human-specimen keyword in /isolation_source, or the ENV GenBank division, since sewage is human waste from a human population.
 sample_origin	non-human	The sample was not taken from a person: a named non-human /host, or the PAT GenBank division, since a patent deposit is not a sample taken from an organism at all.
 sample_origin	vaccine	Curated: the material is a vaccine strain rather than a sample from a host. Asserted only by a decision; no rule emits it.
-sample_origin	unknown	Determined non-determination: outside poliovirus, where the curated master never asked the question, and the record deposits no host of its own. Not the same as blank, which means the rule declined and the cell is queued.
 surveillance_stream	AFP/clinical	Acute flaccid paralysis or other clinical case detection. From clinical-case keywords in /isolation_source.
 surveillance_stream	healthy/community	A healthy individual or a case contact, sampled outside clinical presentation. Tested before the clinical pattern, because a healthy contact of a case mentions both.
 surveillance_stream	environmental	Sewage or other environmental sampling. From environmental keywords in /isolation_source, or from the valueless /environmental_sample flag where the record names no specimen of its own.
 surveillance_stream	vaccine/reference	Curated: a vaccine seed or reference deposit rather than a surveillance sample. Asserted only by a decision.
 surveillance_stream	engineered/lab	Curated: a laboratory construct or patent deposit, which is a statement about what the record is not. Asserted only by a decision; no rule derives a frame from an absence.
-surveillance_stream	not_applicable	Determined non-determination: outside poliovirus, where the field was curated for poliovirus only, and the record names no surveillance context of its own.
 specimen_type	stool	Faecal material. The default poliovirus surveillance specimen, but emitted only where /isolation_source names it: the release's default_stool assumption is deliberately not inherited.
 specimen_type	respiratory	Throat, nasal, nasopharyngeal, oropharyngeal or sputum material.
 specimen_type	environmental	Sewage, wastewater, effluent, a named treatment plant or sewer trunk line.

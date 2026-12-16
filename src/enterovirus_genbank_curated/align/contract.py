@@ -21,10 +21,10 @@ source text must not contain the string `final/`.
 
 ## Population membership is curated, not evidence-gated
 
-The single inversion that makes the rebuilt alignments 1-to-1 with final metadata: upstream tied
+The single inversion that makes the alignments 1-to-1 with final metadata: upstream tied
 *membership* to evidence confidence (`serotype_assignable`, `enterovirus_type_scope`), so any record
-its typing could not resolve confidently was simply absent. Here membership comes from curated
-`virus_group` / `virus_type`, and evidence is used **only** to assign the seed/backbone/addon tier.
+its typing could not resolve confidently was absent. Here membership comes directly from curated
+`virus_group` / `virus_type`, and all records enter the unified backbone tier.
 
 ## Re-anchored to 4.0.0 on 2026-08-01
 
@@ -57,8 +57,8 @@ placeholder `confirmed_serotype = unknown` CAVA patent rows are retired. The rem
 intertypic-crossover fragments, plus 21 short non-capsid fragments) stay in `POLIO_unified` and
 `EV_unified` under `PV?` and in no `PV{n}` file.
 
-The tier predicate did **not** re-anchor, and could not: see
-`population.assert_evidence_covers_the_carve`.
+The legacy 2.4.1 `sequence_evidence.tsv.gz` backbone/addon heuristic was retired in release 6.0.0;
+every aligned record now enters the unified backbone tier (`align/population.py`).
 
 ## Curator decision, settled 2026-07-30 — do not re-litigate
 
@@ -89,7 +89,6 @@ from enterovirus_genbank_curated.derive.regions import SABIN_REFERENCES as _SABI
 from enterovirus_genbank_curated.oracle.parity import (
     SHIPPED_CANONICAL_FASTA,
     SHIPPED_CANONICAL_METADATA,
-    SHIPPED_SEQUENCE_EVIDENCE,
     SHIPPED_SOURCE_FEATURE_PARTS,
     SHIPPED_SOURCE_FEATURE_QUALIFIERS,
     SHIPPED_SOURCE_FEATURES,
@@ -99,7 +98,6 @@ from enterovirus_genbank_curated.oracle.parity import (
 
 CANONICAL_METADATA = SHIPPED_CANONICAL_METADATA
 CANONICAL_FASTA = SHIPPED_CANONICAL_FASTA
-SEQUENCE_EVIDENCE = SHIPPED_SEQUENCE_EVIDENCE
 SOURCE_FEATURES = SHIPPED_SOURCE_FEATURES
 SOURCE_FEATURE_PARTS = SHIPPED_SOURCE_FEATURE_PARTS
 SOURCE_FEATURE_QUALIFIERS = SHIPPED_SOURCE_FEATURE_QUALIFIERS
@@ -113,21 +111,8 @@ SEQUENCE_LENGTH_NT = "sequence_length_nt"
 VIRUS_GROUP = "virus_group"
 VIRUS_TYPE = "virus_type"
 
-SEROTYPE_CONFIDENT = "serotype_sequence_confident"
-ENTEROVIRUS_TYPE_CONFIDENT = "enterovirus_type_sequence_confident"
-
 POLIOVIRUS = "poliovirus"
 NON_POLIO = "non_polio_enterovirus"
-
-# The tier predicate, per group. Verified against the shipped artifacts: applied to the shipped row
-# sets these reproduce `POLIO_unified`'s 8,736/1,252 and `NPEV_unified`'s 10,418/3,632 exactly.
-# `EV_unified` is the one that does not reproduce exactly, and the reason is known rather than
-# mysterious — see `population.tier_of`.
-TIER_COLUMN_BY_GROUP = {
-    POLIOVIRUS: SEROTYPE_CONFIDENT,
-    NON_POLIO: ENTEROVIRUS_TYPE_CONFIDENT,
-}
-BACKBONE_VALUE = "TRUE"
 
 # `virus_type` is blank for 902 canonical records: 25 poliovirus and 877 non-polio. The two get
 # different sentinels, because they are different statements. For polio, "we know it is poliovirus
@@ -196,10 +181,8 @@ class CodonSpec:
     be carrying a known bug, so this is a deliberate departure from the parameters that built the
     shipped file, recorded as such in provenance.
 
-    `pass2_local_gap_open` is the larger scientific change and the one to watch. Upstream's own note
-    records `--lop` sitting at MAFFT's default -2.00 "through every build", shredding short addon
-    fragments; -24.0 was chosen off the interior of a measured plateau but **never reached a shipped
-    artifact**. It changes fragment placement for roughly 9,768 addon rows.
+    `pass2_local_gap_open` (-24.0) applies only if an addon tier is populated (in release 6.0.0,
+    the legacy backbone/addon heuristic is retired so all coding records join via `--add`).
 
     The `infer_*` and `drop_ambiguous_run_aa` fields are segmentation parameters rather than
     MAFFT ones, and they live here because `align.segment` already receives this spec and nothing

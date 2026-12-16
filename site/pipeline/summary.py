@@ -1,14 +1,8 @@
-"""The dataset summary the page opens with: real counts, catalogs, and caveats.
-
-Everything here is recomputed from `final/` rather than transcribed, so the page's
-numbers cannot drift from the release, and the data-quality caveats shrink on their
-own as upstream fixes land. The site never patches a data problem — it reports it.
-"""
+"""Build-time release summary for the explorer: counts, catalogs, and alignment notes."""
 
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
 
 import contract
@@ -16,7 +10,6 @@ import frame
 import traits
 
 SCHEMA = 1
-_ISO_ANY = re.compile(r"^\d{4}(-\d{2}(-\d{2})?)?$")
 
 
 def _region_catalog() -> list[dict]:
@@ -183,111 +176,6 @@ def build_selections(records: list[dict], by_accession: dict) -> tuple[list[dict
     return out, notes
 
 
-def data_quality(records: list[dict]) -> list[dict]:
-    """Live counts for the issues currently present upstream.
-
-    These are reported, never repaired. Each entry shrinks to zero on its own once
-    the generation pipeline fixes it, so the page cannot claim a stale caveat.
-    """
-    findings = []
-
-    non_iso = Counter(
-        record["collection_date"]
-        for record in records
-        if record["collection_date"] and not _ISO_ANY.match(record["collection_date"])
-    )
-    if non_iso:
-        findings.append(
-            {
-                "id": "collection_date_not_iso",
-                "field": "collection_date",
-                "n": sum(non_iso.values()),
-                "summary": "Dates are not ISO-normalized.",
-                "detail": (
-                    "Shapes present include "
-                    f"{', '.join(repr(value) for value, _ in non_iso.most_common(3))}. "
-                    "Month-precision and range values are parsed here; a range resolves to its "
-                    "midpoint and a year to mid-year."
-                ),
-            }
-        )
-
-    precision_without_value = sum(
-        1
-        for record in records
-        if record["collection_date_precision"] not in ("", "unknown")
-        and not record["collection_date"]
-    )
-    if precision_without_value:
-        findings.append(
-            {
-                "id": "precision_without_date",
-                "field": "collection_date_precision",
-                "n": precision_without_value,
-                "summary": "Date precision is asserted where no date exists.",
-                "detail": (
-                    "These records declare a collection-date precision but carry an empty date. "
-                    "They are drawn unfilled wherever date is the trait."
-                ),
-            }
-        )
-
-    npev = [record for record in records if record["virus_group"] == contract.GROUP_NPEV]
-    scopes = {record["sequence_scope"] for record in npev}
-    if len(scopes) == 1:
-        findings.append(
-            {
-                "id": "sequence_scope_polio_only",
-                "field": "sequence_scope",
-                "n": len(npev),
-                "summary": "Sequence scope is uninformative for non-polio records.",
-                "detail": (
-                    f"Every non-polio record carries {next(iter(scopes))!r}, so the field is "
-                    "polio-only in practice and the facet does no work on the non-polio views."
-                ),
-            }
-        )
-
-    duplicated = sum(
-        1 for record in records if record["admin1"] and record["admin1"] == record["locality"]
-    )
-    if duplicated:
-        findings.append(
-            {
-                "id": "admin1_locality_duplicate",
-                "field": "locality",
-                "n": duplicated,
-                "summary": "Locality frequently repeats admin1 verbatim.",
-                "detail": (
-                    "These records have identical `admin1` and `locality`, so the two columns "
-                    "carry one field's worth of information."
-                ),
-            }
-        )
-
-    early = sorted(
-        record["collection_date"]
-        for record in records
-        if record["collection_year"] is not None and record["collection_year"] < 1940
-    )
-    if early:
-        findings.append(
-            {
-                "id": "implausible_early_dates",
-                "field": "collection_date",
-                "n": len(early),
-                "summary": "A few dates predate enterovirus isolation.",
-                "detail": (
-                    f"Dated {', '.join(sorted(set(early)))} — earlier than any plausible "
-                    "isolation, so likely transcription artifacts rather than genuinely "
-                    "archival material."
-                ),
-            }
-        )
-
-    return findings
-
-
 def sabin_frame_indels(alignments: dict) -> dict:
     """Whether an insertion relative to Sabin can be charged at all.
 
@@ -334,11 +222,8 @@ def sabin_frame_indels(alignments: dict) -> dict:
 def consensus_inflation(divergence: dict) -> dict:
     """Size the consensus-coverage artifact described in reference.py's `_consensus`.
 
-    Counted live from the shipped panel for the same reason the `data_quality`
-    findings are: this number was carried as hand-written prose from 2.1.5 to 2.4.1
-    and was wrong for that whole stretch (the denominator was 13,160, not 13,161)
-    because nothing recomputed it. Derived here so it cannot say something the
-    artifact does not.
+    Derived live from the shipped panel so it stays synchronized with the current
+    alignment rather than drifting as hand-written prose.
 
     `assessable` is the denominator of both axes (comparable + indel codons — see
     divergence.py), so the rate is non-synonymous over assessable.
@@ -379,9 +264,8 @@ def build(
     return {
         "schema": SCHEMA,
         "release": {
-            # `release_version`, not `schema_version`: since 4.0.0 the two differ. The schema is
-            # still 2.4.1's — same 26 canonical columns — while the data release it carries is
-            # 4.0.0. CITATION.cff carries the release version.
+            # `release_version`, not `schema_version`: since 4.0.0 the two differ, and the
+            # candidate moves both. The release index carries the published version.
             "version": release["release_version"],
             "schema_version": release["schema_version"],
             "raw_retrieved": raw["retrieval_date"],
@@ -409,7 +293,6 @@ def build(
         "selections": selections,
         "regions": _region_catalog(),
         "traits": _trait_catalog(records),
-        "data_quality": data_quality(records),
         "sabin_frame_indels": sabin_indels,
         "consensus_inflation": inflation,
         "integrity_notes": notes,

@@ -77,14 +77,6 @@ export interface Trait {
   recessive?: string[];
 }
 
-export interface Finding {
-  id: string;
-  field: string;
-  n: number;
-  summary: string;
-  detail: string;
-}
-
 /** Size of the consensus-coverage artifact, measured per build rather than asserted. */
 export interface ConsensusInflation {
   rate: number;
@@ -107,7 +99,6 @@ export interface Summary {
   selections: Selection[];
   regions: Region[];
   traits: Trait[];
-  data_quality: Finding[];
   consensus_inflation: ConsensusInflation;
   sabin_frame_indels: SabinFrameIndels;
   integrity_notes: string[];

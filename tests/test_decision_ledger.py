@@ -431,6 +431,44 @@ EXPECTED_VDPV_LINEAGE_CURATION_ROWS = (
 VDPV_LINEAGE_SUPERSEDES = 21
 VDPV_LINEAGE_NET_ACTIVE = EXPECTED_VDPV_LINEAGE_CURATION_ROWS - VDPV_LINEAGE_SUPERSEDES
 
+# 2026-12-15, V6-4 and V6-5 under issue #15: the collection-date review. `collection_year_curated`
+# could only ever publish year precision, so a curator who had corroborated the month or the day
+# had no way to say so. `collection_date_curated` is its precision-carrying sibling, and these are
+# its first two rows — Brazil `KU198435` at `2014-01` and Senegal `ON604878` at `2020-12-24`.
+#   2  active `date_override` (`collection_date_curated`) rows
+#   1  supersession: `KU198435`'s year-only `collection_year_curated = 2014`, replaced in place by
+#      the month-precision row rather than retired, because a retired row may not disagree with
+#      what governs it and `2014` does disagree with `2014-01`
+# `OR537386` was left open as V6-6 by that round and decided on 2026-12-16 by the next one, which
+# is a second source artifact rather than an edit to the first: the two rounds reached different
+# conclusions about the same record and the ledger should say which round reached which. Its day
+# and month are corroborated by the record's own isolate name, so the KP004228/KP004229 precedent
+# the year-only row cited -- which turns on an *uncorroborated* day and month -- does not reach it.
+# Two sibling records from the same 2022-2023 Israel MoH submission block (`OR537385` and
+# `OR537392`, V6-8) carried the identical `02-Aug-2002` / `2AUG22` century-digit typo with no prior
+# decision and were corrected to `2022-08-02` on the same basis.
+#
+# The remaining nine active year overrides stay at year precision. Four Amish community contacts
+# are dated to an August-October window rather than a month, `KP004228`/`KP004229` record that
+# their day and month are uncorroborated, and `AY308802`, `K01392` and `M37321` rest on
+# strain-history years alone.
+DATE_PRECISION_REVIEW_SOURCE = "v6_date_precision_review_2026-12-15"
+DATE_PRECISION_REVIEW_ROWS = 2
+DATE_PRECISION_V66_SOURCE = "v6_date_precision_review_2026-12-16"
+DATE_PRECISION_V66_ROWS = 3
+DATE_PRECISION_SOURCES = (DATE_PRECISION_REVIEW_SOURCE, DATE_PRECISION_V66_SOURCE)
+DATE_PRECISION_ROWS = DATE_PRECISION_REVIEW_ROWS + DATE_PRECISION_V66_ROWS
+DATE_PRECISION_REVIEW_SUPERSEDES = 2
+DATE_PRECISION_REVIEW_SUBJECTS = {
+    "KU198435": "2014-01",
+    "ON604878": "2020-12-24",
+    "OR537385": "2022-08-02",
+    "OR537386": "2022-08-02",
+    "OR537392": "2022-08-02",
+}
+# Each withdrawn year override and the curated date that replaced it.
+DATE_PRECISION_WITHDRAWN = {"KU198435": "2014", "OR537386": "2022"}
+
 EXPECTED_STATUS = {
     "active": (
         2895
@@ -451,6 +489,8 @@ EXPECTED_STATUS = {
         + LOW_SYNONYMOUS_REVIEW_NET_ACTIVE
         + DEFECTIVE_INTERFERING_NET_ACTIVE
         + VDPV_LINEAGE_NET_ACTIVE
+        + DATE_PRECISION_ROWS
+        - DATE_PRECISION_REVIEW_SUPERSEDES
     ),
     "retired": (
         17
@@ -466,6 +506,7 @@ EXPECTED_STATUS = {
         + LOW_SYNONYMOUS_REVIEW_SUPERSEDES
         + DEFECTIVE_INTERFERING_SUPERSEDES
         + VDPV_LINEAGE_SUPERSEDES
+        + DATE_PRECISION_REVIEW_SUPERSEDES
     ),
 }
 
@@ -502,6 +543,7 @@ def test_ledger_satisfies_its_own_contract(
         + LOW_SYNONYMOUS_REVIEW_ADDITIONS
         + DEFECTIVE_INTERFERING_ADDITIONS
         + EXPECTED_VDPV_LINEAGE_CURATION_ROWS
+        + DATE_PRECISION_ROWS
     )
     assert summary.active_rows == EXPECTED_STATUS["active"]
 
@@ -835,6 +877,15 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
     lineage_hygiene = [
         r for r in superseded if "superseded 2026-12-12 by classification=" in r["notes"]
     ]
+    # Eleventh cause, 2026-12-15 (V6-4, issue #15): the only class here that withdraws a row for
+    # being too *coarse* rather than wrong. `collection_year_curated = 2014` on `KU198435` is
+    # true; it is withdrawn because the field cannot carry the January the same paper establishes,
+    # and `collection_date_curated = 2014-01` replaces it. A retirement would not do: a retired
+    # row may not contradict what governs it, and these two values do differ. So the note has to
+    # say the verdict is unchanged and name what the earlier field could not express.
+    date_precision = [
+        r for r in superseded if "by collection_date_curated=" in r["notes"]
+    ]
     remainder = [
         r
         for r in superseded
@@ -844,6 +895,7 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
         and r not in particle_type
         and r not in membership_withdrawn
         and r not in lineage_hygiene
+        and r not in date_precision
     ]
     d2 = [
         r
@@ -862,10 +914,27 @@ def test_superseded_rows_are_only_the_adjudicated_conflict(ledger: list[dict[str
         repaired_vocabulary
     ) + len(reclassified) + len(remeasured) + len(particle_type) + len(
         membership_withdrawn
-    ) + len(lineage_hygiene) == len(superseded), (
+    ) + len(lineage_hygiene) + len(date_precision) == len(superseded), (
         "an unexplained supersession class appeared"
     )
     assert len(lineage_hygiene) == VDPV_LINEAGE_SUPERSEDES
+
+    assert len(date_precision) == DATE_PRECISION_REVIEW_SUPERSEDES
+    assert {r["subject_key"]: r["new_value"] for r in date_precision} == DATE_PRECISION_WITHDRAWN
+    for row in date_precision:
+        assert row["field_name"] == "collection_year_curated"
+        replacement = DATE_PRECISION_REVIEW_SUBJECTS[row["subject_key"]]
+        assert f"by collection_date_curated={replacement}" in row["notes"], (
+            "a supersession must name the value that replaced it"
+        )
+        assert "unchanged" in row["notes"], (
+            "this class withdraws a true value for being too coarse, so the note must record "
+            "that the verdict was carried forward rather than overturned"
+        )
+        assert "could not express" in row["notes"], (
+            "the note must say what the withdrawn field could not carry, not only that a newer "
+            "row replaced it"
+        )
     assert {r["field_name"] for r in lineage_hygiene} == {
         "classification",
         "verified_classification",
@@ -1187,6 +1256,25 @@ def test_every_row_names_where_it_actually_came_from(ledger: list[dict[str, str]
         sources[SHORT_PATENT_MEMBERSHIP_SOURCE] == EXPECTED_SHORT_PATENT_MEMBERSHIP_ROWS
     )
     assert sources[VDPV_LINEAGE_CURATION_SOURCE] == EXPECTED_VDPV_LINEAGE_CURATION_ROWS
+    # Its own name rather than a `curator_adjudication_` one, and for the reason that prefix was
+    # restricted in the first place: this review authors `collection_date_curated` rows and
+    # nothing else, so the pin below stops saying anything the moment a classification row
+    # borrows the name.
+    assert sources[DATE_PRECISION_REVIEW_SOURCE] == DATE_PRECISION_REVIEW_ROWS
+    assert sources[DATE_PRECISION_V66_SOURCE] == DATE_PRECISION_V66_ROWS
+    assert {
+        r["subject_key"]: r["new_value"]
+        for r in ledger
+        if r["source_artifact"] in DATE_PRECISION_SOURCES
+    } == DATE_PRECISION_REVIEW_SUBJECTS
+    for row in ledger:
+        if row["source_artifact"] not in DATE_PRECISION_SOURCES:
+            continue
+        assert row["decision_type"] == "date_override"
+        assert row["field_name"] == "collection_date_curated"
+        assert row["status"] == "active"
+        assert row["confirmed_by"] == "Mike"
+        assert row["evidence_reference"], "a date correction must name the evidence for it"
     assert set(sources) == registries | {
         "curator_adjudication_2026-07-29",
         "curator_adjudication_2026-07-31",
@@ -1198,6 +1286,8 @@ def test_every_row_names_where_it_actually_came_from(ledger: list[dict[str, str]
         UPSTREAM_PARTITION_SOURCE,
         SHORT_PATENT_MEMBERSHIP_SOURCE,
         VDPV_LINEAGE_CURATION_SOURCE,
+        DATE_PRECISION_REVIEW_SOURCE,
+        DATE_PRECISION_V66_SOURCE,
     }
 
     repair_subjects = {subject for subject, _, _ in VOCABULARY_REPAIR_ADDITIONS}

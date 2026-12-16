@@ -262,41 +262,60 @@ def test_the_coherence_invariant_refuses_to_pass_vacuously() -> None:
         assert_byte_identical_classification_coherence([], [])
 
 
-def test_a_declined_outcome_may_not_name_an_evidence_basis() -> None:
-    """The guard that made 25,865 contradictory provenance cells unexpressible.
-
-    Every declining branch in the layer used to return the same basis a *resolving* branch of the
-    same rule uses, so the shipped table carried rows whose `unresolved_reason` said no evidence was
-    found and whose `evidence_basis` named the evidence. Refusing the pair in the constructor is
-    what stops it recurring; without a test the guard itself is unprotected.
-    """
-    with pytest.raises(ValueError, match="must not name an evidence basis"):
+def test_a_declined_outcome_must_use_unresolved_basis() -> None:
+    """Declined outcomes must carry evidence_basis='unresolved', never a resolving basis."""
+    with pytest.raises(ValueError, match="must carry evidence_basis='unresolved'"):
         RuleOutcome(
             value="",
             evidence_basis="host_species",
-            source_field="origin_class",
+            source_field="qualifier:host",
             source_value="",
             unresolved_reason="no_origin_evidence",
         )
 
 
-def test_a_declined_outcome_with_no_basis_is_fine() -> None:
-    """Negative control: the guard must not refuse the shape every decline now uses."""
+def test_a_declined_outcome_with_unresolved_basis_is_fine() -> None:
     outcome = RuleOutcome(
         value="",
-        evidence_basis="",
-        source_field="origin_class",
+        evidence_basis="unresolved",
+        source_field="qualifier:host",
         source_value="",
         unresolved_reason="no_origin_evidence",
     )
     assert not outcome.resolved
 
 
-def test_a_resolved_outcome_still_requires_its_basis_downstream() -> None:
-    """The constructor allows a blank basis on a resolved outcome; `project_field` is what refuses
-    it. Recording the division of labour, so a future reader does not move the check and find the
-    decline case newly forbidden."""
-    outcome = RuleOutcome(
-        value="human", evidence_basis="", source_field="origin_class", source_value="x"
-    )
-    assert outcome.resolved
+def test_a_resolved_outcome_requires_a_non_blank_resolving_basis() -> None:
+    with pytest.raises(ValueError, match="must carry a non-blank resolving evidence_basis"):
+        RuleOutcome(
+            value="human",
+            evidence_basis="",
+            source_field="qualifier:host",
+            source_value="Homo sapiens",
+        )
+    with pytest.raises(ValueError, match="must carry a non-blank resolving evidence_basis"):
+        RuleOutcome(
+            value="human",
+            evidence_basis="unresolved",
+            source_field="qualifier:host",
+            source_value="Homo sapiens",
+        )
+
+
+def test_manual_override_must_match_ledger_source_prefix() -> None:
+    with pytest.raises(ValueError, match="disagrees with source_field"):
+        RuleOutcome(
+            value="human",
+            evidence_basis="curated_origin",
+            source_field="qualifier:host",
+            source_value="human",
+            manual_override=True,
+        )
+    with pytest.raises(ValueError, match="disagrees with source_field"):
+        RuleOutcome(
+            value="human",
+            evidence_basis="curated_origin",
+            source_field="ledger:origin_class",
+            source_value="human",
+            manual_override=False,
+        )

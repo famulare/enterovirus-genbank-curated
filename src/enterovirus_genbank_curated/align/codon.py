@@ -1,7 +1,7 @@
-"""The codon-aware CDS block: MAFFT builds a backbone from full-length exemplars, the rest of the
-backbone tier joins with `--add`, the addon tier joins as fragments with `--addfragments` under a
-steeper local gap-open, and the resulting gapped amino-acid alignment is backtranslated onto each
-record's own unaligned nucleotide ORF.
+"""The codon-aware CDS block: MAFFT builds a seed alignment from full-length exemplars and adds
+remaining coding sequences with `--add` (with an optional `--addfragments` pass if an addon tier is
+present), and the resulting gapped amino-acid alignment is backtranslated onto each record's own
+unaligned nucleotide ORF.
 
 Ported from the upstream `build_{ev,polio,grand_ev}_cds_codon_msa.py` — structurally identical
 across all three upstream scripts, so this repo needs one implementation rather than three; a

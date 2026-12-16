@@ -1,17 +1,23 @@
 {
-  "release_version": "5.5.0",
-  "schema_version": "2.4.1",
-  "baseline_release": "2.4.1",
-  "derivation": "Rebuilt from raw/sequence.gb.zip and registry/ alone, by the rules in registry/rules.json. No curated master, no network, no path outside the clone, and no read of final/, which is the comparison target.",
-  "code_sha256": "d4c0d861ac2433767a673a7e40625fd1196b907a1952e32692c8ca09f167fe05",
+  "release_version": "6.0.0",
+  "schema_version": "4.0.0",
+  "schema_sha256": "509c0e1e5416d865eecec3620091afe1dd85580a5ed6cb7a7df0ec2f7b847904",
+  "code_sha256": "d4467fb7830ae5eba0bff61b315e0beac5dde9c0b667c2504c7e2986fa2c257d",
   "inputs": {
+    "dictionaries": {
+      "registry/dictionaries/canonical_fields.tsv": "39c8fcde1b6083e3ad973e36e45da40401986af37544a68ea5dd72e1235c0c35",
+      "registry/dictionaries/controlled_vocabularies.tsv": "7ebfa1bc93bbc276d37be690a559e4c2c9247ba1092079c055ca66283c571ed6",
+      "registry/dictionaries/source_fields.tsv": "a3d99a2900fba5a2c5e42bb94be79d814fd5ee8f5cdf7c303973035b809a82c7",
+      "registry/dictionaries/audit_fields.tsv": "0ea447610d7d06950e056f6c3cec79dd072367baad2a08d5ae6949c007cfc741"
+    },
     "raw_archive_sha256": "96848ce1c275359e25736beb21831acbfccb1b503d3b718cf131eca741abc609",
     "raw_uncompressed_sha256": "d72e8e4dad2b0a1b1953bc827397b917c9ca8a50542f637dc83ce046a5fed2f3",
     "raw_record_count": 25727,
-    "decisions_sha256": "41c240bf250924f70adb73fe1c9a1653de4bcdf5bbdabde9041bf17f377240a7",
-    "rules_sha256": "39bf81d4e9152427abab615cd877e043528f5c4477b5c825b284deccd479f861",
-    "vdpv_lineage_groups_sha256": "cd8e49671e52cd761de73351760e1efbd357aafa97cf821879324059057adf67",
-    "vdpv_lineage_reconciliation_sha256": "d3ad10efb6db9275335bd9287eec5263ee29a3496d119f769bcd794177a353d9"
+    "decisions_sha256": "b73feff10d5a0f54d78f8b35e462b51def416207db38d8e1b05659f67f8ca16a",
+    "rules_sha256": "0f775ccd3ddbf3d10d6ac4ef14663eef68cfac295f8f68217787f0ee4a006528",
+    "review_register_sha256": "4ff9ed8aa5b132677fe9adcd7f94ddd4e87a2de2fabba79003121e37d17ac1c5",
+    "vdpv_lineage_groups_sha256": "5329e4c033e50034231164f73613b58a549714b3a6142b08c875bf942c8bd86b",
+    "vdpv_lineage_reconciliation_sha256": "58cb01a810e6fa4be1322d0638396f641e2741d3b70345122c54c9ba9d8b5b42"
   },
   "row_counts": {
     "source_records": 25727,
@@ -20,19 +26,24 @@
     "excluded_as_non_enterovirus": 1246,
     "included_by_membership_rescue": 23,
     "provenance_rows": 388880,
-    "dates_not_applicable": 2894,
+    "missing_collection_dates": 2894,
     "localities_without_geography": 2052,
     "coherent_digest_groups": 738,
     "curation_queue_groups": 273,
-    "decision_applications": 11808,
+    "decision_applications": 10414,
     "curation_queue_records": 24736,
+    "indexed_decisions": 7904,
+    "decision_source_links": 17056,
+    "decision_citation_pairs": 11399,
+    "review_outcomes": 24305,
     "vdpv_lineage_grouped": 2523,
     "vdpv_lineage_singleton": 220,
     "vdpv_lineage_unresolved": 9,
     "vdpv_lineage_not_applicable": 21553,
     "canonical_rows": 24305,
-    "vouched_rows": 10089,
-    "rules_published": 41,
+    "vouched_records": 10089,
+    "provisional_records": 14216,
+    "rules_published": 17,
     "classification_divergence_rows": 8344,
     "vdpv_lineage_groups_rows": 357,
     "vdpv_lineage_reconciliation_rows": 2752,
@@ -40,29 +51,29 @@
     "reference_region_rows": 39,
     "canonical_dictionary_rows": 28,
     "source_dictionary_rows": 70,
-    "audit_dictionary_rows": 88,
-    "controlled_vocabulary_rows": 66
+    "audit_dictionary_rows": 139,
+    "controlled_vocabulary_rows": 64
   },
   "decision_applications": {
     "no_canonical_field": 123,
     "applied_exclusion": 176,
-    "applied_unchanged": 616,
+    "applied_unchanged": 620,
     "applied_changed": 4679,
+    "not_in_force_superseded": 46,
     "not_in_force_retired": 210,
-    "not_in_force_superseded": 44,
-    "applied_filled_unresolved": 5948,
+    "applied_filled_unresolved": 4548,
     "subject_outside_carve": 12
   },
   "completeness": {
     "canonical_columns": 28,
-    "transported": 13,
+    "transported": 12,
     "projected": 16,
     "pending": [],
     "columns_with_declined_cells": {
       "poliovirus_classification": 461,
-      "sample_origin": 2728,
+      "sample_origin": 4969,
       "specimen_type": 12617,
-      "surveillance_stream": 7456,
+      "surveillance_stream": 18356,
       "vdpv_lineage_group": 9,
       "virus_type": 1465
     },
@@ -147,7 +158,7 @@
       "blank": 0,
       "declined": 0,
       "rules": [
-        "R-STATUS-1"
+        "R-REVIEW-1"
       ]
     },
     "isolate_name": {
@@ -170,18 +181,18 @@
     },
     "sample_origin": {
       "source": "projected",
-      "filled": 21577,
-      "blank": 2728,
-      "declined": 2728,
+      "filled": 19336,
+      "blank": 4969,
+      "declined": 4969,
       "rules": [
         "R-ORIGIN-2"
       ]
     },
     "surveillance_stream": {
       "source": "projected",
-      "filled": 16849,
-      "blank": 7456,
-      "declined": 7456,
+      "filled": 5949,
+      "blank": 18356,
+      "declined": 18356,
       "rules": [
         "R-SURVEILLANCE-2"
       ]
@@ -244,7 +255,7 @@
       "declined": 0
     },
     "locality": {
-      "source": "transported_and_projected",
+      "source": "projected",
       "filled": 1033,
       "blank": 23272,
       "declined": 0,

@@ -3,9 +3,8 @@
 `sandbox.READ_REFUSED_DIRS` is the guarantee that actually holds at runtime; this file is the cheap
 check that catches the ordinary mistake at review time instead of in a guarded corpus run.
 
-The scan is done in Python over `Path.rglob` rather than by shelling out to `grep`, because the
-review that produced `docs/review-backlog.md` found the author's `grep` alias silently skipping
-`.gitignore`d files (root cause R1) and invalidating every reachability claim made with it.
+The scan is done in Python over `Path.rglob` rather than by shelling out to `grep`, so
+`.gitignore`d files cannot be silently skipped.
 """
 
 from __future__ import annotations
@@ -27,25 +26,6 @@ BUILD_TREES = ("curate", "derive", "export", "genbank", "registry", "validation"
 BUILD_MODULES = ("build.py", "contracts.py", "sandbox.py")
 
 ORACLE_PACKAGE = "enterovirus_genbank_curated.oracle"
-
-# The single legitimate occurrence: `contracts.validate_parity_spec` checks that every declared
-# parity-artifact path carries the release prefix. That is a string being validated, not a path
-# being opened. Exempting the one assignment keeps the rule sharp rather than the whole module.
-RELEASE_PREFIX_EXEMPTION = 'RELEASE_PATH_PREFIX = "final/"'
-
-# `align/` is not a build tree: its charter is to derive alignment inputs from the shipped 2.4.1
-# release — the same justification `oracle/` has for reading `final/`, aimed at derivation rather
-# than comparison. So `align/` is free to import the oracle and free to read `final/` in general.
-# (`derive`/`curate` do now produce a canonical table of their own; `align/` stays anchored to 2.4.1
-# for the reasons `align/__init__.py` records, not for want of a producer.)
-#
-# `align/contract.py` specifically is not, by decision (2026-07-30): every `final/` path the
-# alignment layer needs is declared once in `oracle.parity` and imported from there, so a canonical
-# metadata path bug is one constant to fix rather than two definitions that can drift. This is
-# narrower than the build-tree rule above — it names one file, not a tree — because only
-# `contract.py` claims to be the single declaration point; `align/regions.py` legitimately names its
-# own *output* path (the file it regenerates), which is a destination being written, not a shipped
-# path being redeclared.
 ALIGN_CONTRACT_PATH = "src/enterovirus_genbank_curated/align/contract.py"
 
 
@@ -72,19 +52,12 @@ def test_no_build_module_names_the_shipped_release(repository_root: Path) -> Non
         path.relative_to(repository_root).as_posix(): [
             number
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
-            if ('"final/' in line or "'final/" in line)
-            and RELEASE_PREFIX_EXEMPTION not in line
+            if '"final/' in line or "'final/" in line
         ]
         for path in _build_sources(repository_root)
     }
     named = {path: lines for path, lines in offenders.items() if lines}
     assert not named, f"build modules must not name a final/ path: {named}"
-
-
-def test_the_release_prefix_exemption_still_describes_real_code(repository_root: Path) -> None:
-    """An exemption for a line that no longer exists silently widens the rule above."""
-    contracts = (repository_root / PACKAGE / "contracts.py").read_text(encoding="utf-8")
-    assert RELEASE_PREFIX_EXEMPTION in contracts
 
 
 def test_no_build_module_imports_the_oracle(repository_root: Path) -> None:
@@ -150,7 +123,6 @@ def test_align_contract_imports_its_final_paths_from_oracle(repository_root: Pat
     expected = {
         "SHIPPED_CANONICAL_METADATA",
         "SHIPPED_CANONICAL_FASTA",
-        "SHIPPED_SEQUENCE_EVIDENCE",
         "SHIPPED_SOURCE_FEATURES",
         "SHIPPED_SOURCE_FEATURE_PARTS",
         "SHIPPED_SOURCE_FEATURE_QUALIFIERS",

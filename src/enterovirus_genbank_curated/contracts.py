@@ -36,6 +36,7 @@ require changing this constant deliberately.
 from __future__ import annotations
 
 import csv
+import datetime
 import hashlib
 import json
 import re
@@ -51,8 +52,6 @@ LINEAGE_GROUPS_SCHEMA_PATH = "registry/schemas/vdpv_lineage_groups.schema.json"
 LINEAGE_GROUPS_PATH = "registry/vdpv_lineage_groups.tsv"
 LINEAGE_RECONCILIATION_SCHEMA_PATH = "registry/schemas/vdpv_lineage_reconciliation.schema.json"
 LINEAGE_RECONCILIATION_PATH = "registry/vdpv_lineage_reconciliation.tsv"
-BASELINE_RELEASE = "2.4.1"
-PARITY_SPEC_PATH = f"releases/{BASELINE_RELEASE}/parity.json"
 
 LINEAGE_GROUPS_SCHEMA_TITLE = "VDPV lineage group catalog record"
 LINEAGE_RECONCILIATION_SCHEMA_TITLE = "VDPV lineage phylogenetic reconciliation record"
@@ -175,55 +174,19 @@ COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 # those same records (3 regressed or left inconsistent by 2.4.0, plus the 2,643nt/JC0131xx twins
 # it never touched).
 RAW_MANIFEST_PATH = "raw/raw_manifest.json"
-# The five fields `raw/raw_manifest.json` and the parity contract both declare about the archive.
-# Nothing compared them until 2026-08-14: two independently-written files describing the same 137 MB
-# of GenBank, either of which could have been edited alone.
-RAW_MANIFEST_SHARED_KEYS = (
-    "record_count",
-    "archive_member",
-    "archive_sha256",
-    "uncompressed_bytes",
-    "uncompressed_sha256",
-)
-
-PARITY_TOP_LEVEL_KEYS = frozenset(
+RAW_MANIFEST_REQUIRED_KEYS = frozenset(
     {
-        "contract_version",
-        "baseline_release",
-        "public_release_commit",
-        "source_release_commit",
-        "source_schema_version",
-        "raw_input",
-        "expected_counts",
-        "expected_artifacts",
-        "policy",
-    }
-)
-PARITY_RAW_INPUT_KEYS = frozenset(
-    {
-        "path",
-        "record_count",
-        "archive_member",
+        "archive",
         "archive_sha256",
+        "archive_member",
         "uncompressed_bytes",
         "uncompressed_sha256",
-    }
-)
-PARITY_ARTIFACT_KEYS = frozenset({"path", "hash_scope", "sha256"})
-PARITY_POLICY_KEYS = frozenset(
-    {
-        "existing_final_is_pipeline_input",
-        "baseline_release_mutable",
-        "scientific_changes_require_explicit_review",
-        "undeclared_external_inputs_allowed",
+        "record_count",
+        "retrieval_date",
+        "genbank_query",
     }
 )
 HASH_SCOPES = frozenset({"file_bytes", "logical_content"})
-
-# The prefix every parity artifact path must carry. This is the one place a build-side module names
-# the release tree, and it names it as a string to validate rather than a path to open — see the
-# exemption in `tests/test_module_boundaries.py`.
-RELEASE_PATH_PREFIX = "final/"
 
 
 class ContractError(ValueError):
@@ -244,6 +207,11 @@ class DecisionContract:
     non_blank_columns: frozenset[str]
     patterns: tuple[tuple[str, re.Pattern[str]], ...]
     enums: tuple[tuple[str, frozenset[str]], ...]
+    # `(field_name value, column, pattern)`: the shape one registry field requires of another
+    # column, read from the schema's `allOf` conditionals rather than restated here. An
+    # unconditional pattern on `new_value` cannot express this, because that one column carries
+    # the values of every registry field.
+    conditional_patterns: tuple[tuple[str, str, re.Pattern[str]], ...] = ()
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -352,7 +320,62 @@ def load_decision_contract(schema_path: Path) -> DecisionContract:
         non_blank_columns=frozenset(non_blank),
         patterns=tuple(patterns),
         enums=tuple(enums),
+        conditional_patterns=_conditional_patterns(schema_path, schema, columns),
     )
+
+
+def _conditional_patterns(
+    schema_path: Path, schema: dict[str, Any], columns: tuple[str, ...]
+) -> tuple[tuple[str, str, re.Pattern[str]], ...]:
+    """The schema's `allOf` conditionals, as `(field_name value, column, pattern)` triples.
+
+    Only the one shape the ledger needs is accepted: `if` pins `field_name` to a constant and
+    `then` puts a pattern on another column. Anything else raises, because a conditional the
+    loader quietly skipped would be published as a constraint and enforced by nothing.
+    """
+    found: list[tuple[str, str, re.Pattern[str]]] = []
+    for index, clause in enumerate(schema.get("allOf", ())):
+        where = f"{schema_path}: allOf[{index}]"
+        if not isinstance(clause, dict) or set(clause) != {"title", "description", "if", "then"}:
+            raise ContractError(f"{where} must declare exactly title, description, if and then")
+        condition, consequent = clause["if"], clause["then"]
+        if (
+            not isinstance(condition, dict)
+            or condition.get("required") != ["field_name"]
+            or set(condition.get("properties", {})) != {"field_name"}
+        ):
+            raise ContractError(f"{where}: if must require and constrain field_name alone")
+        asserted = condition["properties"]["field_name"]
+        if not isinstance(asserted, dict) or set(asserted) != {"const"}:
+            raise ContractError(f"{where}: if must pin field_name to a const")
+        if not isinstance(consequent, dict) or set(consequent) != {"properties"}:
+            raise ContractError(f"{where}: then must declare properties alone")
+        constrained = consequent["properties"]
+        if not isinstance(constrained, dict) or not constrained:
+            raise ContractError(f"{where}: then must constrain at least one column")
+        for column, spec in constrained.items():
+            if column not in columns:
+                raise ContractError(f"{where}: {column!r} is not a ledger column")
+            if not isinstance(spec, dict) or set(spec) != {"pattern"}:
+                raise ContractError(f"{where}: {column!r} must carry a pattern and nothing else")
+            try:
+                compiled = re.compile(spec["pattern"])
+            except re.error as exc:
+                raise ContractError(f"{where}: {column} pattern is invalid: {exc}") from exc
+            found.append((asserted["const"], column, compiled))
+    return tuple(found)
+
+
+def validate_calendar_date(value: str, *, context: str = "collection_date_curated") -> None:
+    """Reject syntactically ISO dates absent from the Gregorian calendar (e.g. 2022-13-45)."""
+    parts = value.split("-")
+    try:
+        year = int(parts[0])
+        month = int(parts[1]) if len(parts) >= 2 else 1
+        day = int(parts[2]) if len(parts) == 3 else 1
+        datetime.date(year, month, day)
+    except (IndexError, ValueError) as exc:
+        raise ContractError(f"{context} {value!r} is not a valid calendar date: {exc}") from exc
 
 
 def validate_decision_ledger(path: Path, contract: DecisionContract) -> LedgerSummary:
@@ -401,6 +424,17 @@ def validate_decision_ledger(path: Path, contract: DecisionContract) -> LedgerSu
             for column, allowed in contract.enums:
                 if row[column] not in allowed:
                     raise ContractError(f"line {line_number}: invalid {column} {row[column]!r}")
+            for field_name, column, pattern in contract.conditional_patterns:
+                if row["field_name"] == field_name and not pattern.fullmatch(row[column]):
+                    raise ContractError(
+                        f"line {line_number}: {field_name} {column} {row[column]!r} does not "
+                        f"match {pattern.pattern}"
+                    )
+            if row["field_name"] == "collection_date_curated":
+                validate_calendar_date(
+                    row["new_value"],
+                    context=f"line {line_number}: collection_date_curated new_value",
+                )
             for column in sorted(contract.non_blank_columns):
                 if not row[column].strip():
                     raise ContractError(f"line {line_number}: {column} must not be blank")
@@ -430,128 +464,77 @@ def validate_decision_ledger(path: Path, contract: DecisionContract) -> LedgerSu
     return LedgerSummary(rows=rows, active_rows=active_rows)
 
 
-def validate_parity_spec(path: Path) -> dict[str, Any]:
-    spec = load_json(path)
-    require_exact_keys(spec, PARITY_TOP_LEVEL_KEYS, f"{path}")
-    if spec["contract_version"] != 1:
-        raise ContractError("parity contract_version must be 1")
-    if spec["baseline_release"] != BASELINE_RELEASE:
-        raise ContractError(f"parity baseline_release must be {BASELINE_RELEASE}")
-    for key in ("public_release_commit", "source_release_commit"):
-        if not COMMIT_RE.fullmatch(str(spec[key])):
-            raise ContractError(f"parity {key} must be a full 40-character commit SHA")
-
-    # `expected_counts` is shape-validated and not otherwise checked, deliberately. It was compared
-    # to `EXPECTED_BASELINE_COUNTS`, a hardcoded copy of the same six numbers in this module: two
-    # frozen constants checked against each other, which cannot fail unless somebody edits exactly
-    # one of them. It said `manual_decisions: 2912` and `rules: 28`, and both describe artifacts
-    # this pipeline has since replaced, with no check noticing because neither number was ever
-    # compared to anything built. The copy is gone; the release's own record of what it shipped
-    # stays in `releases/2.4.1/parity.json`, where it is history rather than a live assertion.
-    if not isinstance(spec["expected_counts"], dict) or not spec["expected_counts"]:
-        raise ContractError("parity expected_counts must be a non-empty object")
-
-    raw = spec["raw_input"]
-    if not isinstance(raw, dict):
-        raise ContractError("parity raw_input must be an object")
-    require_exact_keys(raw, PARITY_RAW_INPUT_KEYS, f"{path} raw_input")
-    for key in ("archive_sha256", "uncompressed_sha256"):
-        if not SHA256_RE.fullmatch(str(raw[key])):
-            raise ContractError(f"parity raw_input.{key} must be a lowercase SHA-256")
-
-    artifacts = spec["expected_artifacts"]
-    if not isinstance(artifacts, list) or not artifacts:
-        raise ContractError("parity expected_artifacts must be a non-empty list")
-    seen_paths: set[str] = set()
-    for artifact in artifacts:
-        if not isinstance(artifact, dict):
-            raise ContractError("each parity artifact must be an object")
-        require_exact_keys(artifact, PARITY_ARTIFACT_KEYS, f"{path} expected_artifacts entry")
-        artifact_path = artifact["path"]
-        if not isinstance(artifact_path, str) or not artifact_path.startswith(RELEASE_PATH_PREFIX):
-            raise ContractError(f"invalid parity artifact path: {artifact_path!r}")
-        if artifact_path in seen_paths:
-            raise ContractError(f"duplicate parity artifact path: {artifact_path}")
-        seen_paths.add(artifact_path)
-        if artifact["hash_scope"] not in HASH_SCOPES:
-            raise ContractError(f"invalid hash_scope for {artifact_path}")
-        if not SHA256_RE.fullmatch(str(artifact["sha256"])):
-            raise ContractError(f"invalid SHA-256 for {artifact_path}")
-
-    policy = spec["policy"]
-    if not isinstance(policy, dict):
-        raise ContractError("parity policy must be an object")
-    require_exact_keys(policy, PARITY_POLICY_KEYS, f"{path} policy")
-    if policy["existing_final_is_pipeline_input"] is not False:
-        raise ContractError("existing final/ must never be a pipeline input")
-    if policy["baseline_release_mutable"] is not False:
-        raise ContractError(f"the {BASELINE_RELEASE} baseline must be immutable")
-    return spec
-
-
-def assert_raw_manifest_agrees(repository_root: Path, raw: dict[str, Any]) -> None:
-    """`raw/raw_manifest.json` and the parity contract must describe the same archive.
-
-    These are two hand-maintained files carrying five of the same fields about the same 137 MB of
-    GenBank, and until 2026-08-14 nothing compared them — so either could be edited alone and the
-    build would authenticate against whichever one it happened to read. This is the check
-    `EXPECTED_BASELINE_COUNTS` stood in for and could not perform: that comparison was between a
-    constant and a copy of itself, while this one is between two independently-written files.
-
-    The manifest is not otherwise a build input. It is the retrieval record — query, date, download
-    provenance — and this makes its archive fields load-bearing rather than decorative.
-    """
+def load_raw_manifest(repository_root: Path) -> dict[str, Any]:
+    """Load and validate `raw/raw_manifest.json` as the authoritative raw-snapshot descriptor."""
     path = repository_root / RAW_MANIFEST_PATH
     manifest = load_json(path)
-    disagreements = {
-        key: (manifest.get(key), raw[key])
-        for key in RAW_MANIFEST_SHARED_KEYS
-        if manifest.get(key) != raw[key]
-    }
-    if disagreements:
-        raise ContractError(
-            f"{RAW_MANIFEST_PATH} and the parity contract disagree about the raw archive: "
-            f"{disagreements}. Both describe the same download, so one of them has been edited "
-            f"alone."
-        )
+    if not isinstance(manifest, dict):
+        raise ContractError(f"{path}: expected a JSON object")
+    missing = sorted(RAW_MANIFEST_REQUIRED_KEYS - set(manifest))
+    if missing:
+        raise ContractError(f"{path}: missing required keys {missing}")
+    for key in ("archive", "archive_member", "retrieval_date", "genbank_query"):
+        if not isinstance(manifest[key], str) or not manifest[key].strip():
+            raise ContractError(f"{path}: {key} must be a non-blank string")
+    archive_path = Path(manifest["archive"])
+    if archive_path.is_absolute() or ".." in archive_path.parts:
+        raise ContractError(f"{path}: archive path must be repository-relative: {archive_path}")
+    for key in ("archive_sha256", "uncompressed_sha256"):
+        if not isinstance(manifest[key], str) or not SHA256_RE.fullmatch(manifest[key]):
+            raise ContractError(f"{path}: {key} must be a 64-character lowercase hex SHA-256")
+    for key in ("record_count", "uncompressed_bytes"):
+        val = manifest[key]
+        if isinstance(val, bool) or not isinstance(val, int) or val < 1:
+            raise ContractError(f"{path}: {key} must be a positive integer")
+    return manifest
 
 
-def verify_raw_input(repository_root: Path, raw: dict[str, Any]) -> None:
-    archive = repository_root / raw["path"]
+def verify_raw_input(
+    repository_root: Path, raw: dict[str, Any] | None = None
+) -> dict[str, Any]:
+    """Authenticate the raw GenBank zip archive and member against `raw/raw_manifest.json`."""
+    manifest = load_raw_manifest(repository_root) if raw is None else raw
+    archive_rel = manifest.get("archive")
+    if not isinstance(archive_rel, str) or not archive_rel.strip():
+        raise ContractError("raw manifest declares no archive path")
+    if Path(archive_rel).is_absolute() or ".." in Path(archive_rel).parts:
+        raise ContractError(f"archive path must be repository-relative: {archive_rel!r}")
+    archive = repository_root / archive_rel
     if not archive.is_file():
-        raise ContractError(f"declared raw archive is missing: {raw['path']}")
+        raise ContractError(f"declared raw archive is missing: {archive_rel}")
     actual_archive = sha256_file(archive)
-    if actual_archive != raw["archive_sha256"]:
+    if actual_archive != manifest["archive_sha256"]:
         raise ContractError(
-            f"{raw['path']} sha256 {actual_archive} does not match the parity contract "
-            f"{raw['archive_sha256']}"
+            f"{archive_rel} sha256 {actual_archive} does not match {RAW_MANIFEST_PATH} "
+            f"{manifest['archive_sha256']}"
         )
 
-    member = raw["archive_member"]
+    member = manifest["archive_member"]
     try:
         with zipfile.ZipFile(archive) as handle:
             try:
                 info = handle.getinfo(member)
             except KeyError as exc:
                 raise ContractError(
-                    f"{raw['path']} does not contain the declared member {member!r}"
+                    f"{archive_rel} does not contain the declared member {member!r}"
                 ) from exc
-            if info.file_size != raw["uncompressed_bytes"]:
+            if info.file_size != manifest["uncompressed_bytes"]:
                 raise ContractError(
-                    f"{member} is {info.file_size} bytes, contract declares "
-                    f"{raw['uncompressed_bytes']}"
+                    f"{member} is {info.file_size} bytes, {RAW_MANIFEST_PATH} declares "
+                    f"{manifest['uncompressed_bytes']}"
                 )
             digest = hashlib.sha256()
             with handle.open(info) as stream:
                 for chunk in iter(lambda: stream.read(1 << 20), b""):
                     digest.update(chunk)
     except (OSError, zipfile.BadZipFile) as exc:
-        raise ContractError(f"cannot authenticate {raw['path']}: {exc}") from exc
-    if digest.hexdigest() != raw["uncompressed_sha256"]:
+        raise ContractError(f"cannot authenticate {archive_rel}: {exc}") from exc
+    if digest.hexdigest() != manifest["uncompressed_sha256"]:
         raise ContractError(
-            f"{member} sha256 {digest.hexdigest()} does not match the parity contract "
-            f"{raw['uncompressed_sha256']}"
+            f"{member} sha256 {digest.hexdigest()} does not match {RAW_MANIFEST_PATH} "
+            f"{manifest['uncompressed_sha256']}"
         )
+    return manifest
 
 
 @dataclass(frozen=True)
@@ -802,4 +785,4 @@ def validate_contract_shape(repository_root: Path) -> None:
     validate_lineage_reconciliation(
         repository_root / LINEAGE_RECONCILIATION_PATH, rec_contract, catalog
     )
-    validate_parity_spec(repository_root / PARITY_SPEC_PATH)
+    load_raw_manifest(repository_root)

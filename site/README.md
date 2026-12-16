@@ -1,6 +1,13 @@
-# site/ — the data explorer
+# Curated GenBank sequences for Enterovirus C (EV-C) — data explorer
 
-The static exploration surface published at
+See the [data guide](../docs/data.md#field-definitions) for the
+[canonical fields](../final/dictionaries/canonical_data_dictionary.tsv),
+[controlled labels](../final/dictionaries/controlled_vocabularies.tsv),
+[audit and review columns](../final/dictionaries/audit_data_dictionary.tsv)
+and [source fields](../final/dictionaries/source_schema_dictionary.tsv).
+
+The explorer focuses on EV-C. Coverage of other enterovirus species is incomplete.
+View the release at
 <https://famulare.github.io/enterovirus-genbank-curated/>.
 
 Six figure sets over one shared selection state: synonymous versus non-synonymous
@@ -236,7 +243,7 @@ diffing against what was committed, does not work either: the build is
 byte-reproducible on one machine but **not across platforms**. On a Linux runner,
 `records.json`, `summary.json`, every tree and the three per-serotype panels
 reproduce exactly, while `panels/NPEV.json` and `panels/all.json` do not — the two
-panels measured against a consensus computed over the genus-wide alignment, which
+panels measured against a consensus computed over the combined alignment of all sequences in this release, which
 points at platform linear algebra rather than logic.
 
 Two builders cannot agree on bytes, so there is one. `pages.yml` builds
@@ -399,9 +406,8 @@ in one of 76 types holding fewer than five sequences. Neither is a data error �
 they are limits of what GenBank records — and neither costs the record its place in
 the reference-free views.
 
-## Data problems are reported, never repaired
+## Read-only visualization
 
-The closing chapter counts data-quality issues live from the release, so each entry
-disappears on its own once the generation pipeline fixes it upstream. Nothing in
-`site/` patches a value. If a fix is needed it happens at the source and the
-release is regenerated.
+The explorer visualizes `final/` read-only without patching values. Data-integrity invariants are
+enforced by the release pipeline (`validation/invariants.py`), and any data fix happens upstream in
+`registry/` before regenerating `final/`.

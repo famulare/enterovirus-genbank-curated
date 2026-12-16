@@ -57,7 +57,7 @@ from enterovirus_genbank_curated.derive.classification import (
     STRAIN_QUALIFIER,
     UNRESOLVED_INSUFFICIENT_SEQUENCE,
 )
-from enterovirus_genbank_curated.derive.outcome import RecordView
+from enterovirus_genbank_curated.derive.outcome import PREFIX_QUALIFIER, RecordView
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS, resolved_partition
 from enterovirus_genbank_curated.derive.typing import serotype_from_name
 
@@ -178,7 +178,11 @@ def apply_isolate_linked_inference(
         ):
             continue
         has_isolate = bool(view.qualifier(ISOLATE_QUALIFIER).strip())
-        source_field = ISOLATE_QUALIFIER if has_isolate else STRAIN_QUALIFIER
+        source_field = (
+            f"{PREFIX_QUALIFIER}{ISOLATE_QUALIFIER}"
+            if has_isolate
+            else f"{PREFIX_QUALIFIER}{STRAIN_QUALIFIER}"
+        )
         linked[version] = {
             **row,
             "final_value": proposed,

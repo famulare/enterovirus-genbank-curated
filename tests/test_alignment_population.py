@@ -20,7 +20,13 @@ import pytest
 
 from enterovirus_genbank_curated.align import contract, population
 from enterovirus_genbank_curated.contracts import ContractError
-from enterovirus_genbank_curated.oracle.parity import load_baseline_canonical
+from enterovirus_genbank_curated.oracle.release import read_tsv_gz
+
+
+def _load_241_canonical(repository_root: Path) -> dict[str, dict[str, str]]:
+    path = repository_root / "releases/2.4.1/canonical/sequence_metadata.tsv.gz"
+    header, rows = read_tsv_gz(path)
+    return {r["version"]: r for r in (dict(zip(header, row, strict=True)) for row in rows)}
 
 SHIPPED = "releases/2.4.1/alignments/{name}.sto.gz"
 
@@ -188,134 +194,12 @@ def test_rows_are_in_declared_order(
 # --- tiering ------------------------------------------------------------------------------------
 
 
-def tier_by_column(
-    repository_root: Path,
-    row_ids: frozenset[str],
-    column: str,
-) -> dict[str, int]:
-    """Tier a row set using one fixed evidence column — the *shipped* partition's semantics.
-
-    Needed because `population.tier_of` picks the column from canonical `virus_group`, and for two
-    records canonical disagrees with the partition the shipped artifact was built under.
-    """
-    from enterovirus_genbank_curated.oracle.release import read_tsv_gz
-
-    header, rows = read_tsv_gz(repository_root / contract.SEQUENCE_EVIDENCE)
-    index = header.index(column)
-    acc_index = header.index(contract.ACCESSION)
-    confident = {
-        population.base_accession(row[acc_index])
-        for row in rows
-        if row[index] == contract.BACKBONE_VALUE
-    }
-    backbone = len(row_ids & confident)
-    return {"backbone": backbone, "addon": len(row_ids) - backbone}
-
-
-@pytest.mark.parametrize(
-    ("name", "column", "backbone", "addon"),
-    [
-        ("POLIO_unified", contract.SEROTYPE_CONFIDENT, 8736, 1252),
-        ("NPEV_unified", contract.ENTEROVIRUS_TYPE_CONFIDENT, 10418, 3632),
-    ],
-)
-def test_the_substituted_column_reproduces_the_shipped_tiers_exactly(
-    repository_root: Path,
-    name: str,
-    column: str,
-    backbone: int,
-    addon: int,
-) -> None:
-    """Under the shipped partition, this repo's evidence columns reproduce shipped tiers exactly.
-
-    This is the port-fidelity evidence, and it needs no aligner: the shipped provenance records
-    8,736/1,252 and 10,418/3,632, and `sequence_evidence.tsv.gz` reproduces both from a different
-    column set than upstream's carve used. It is stated per *column* rather than via
-    `population.tier_of`, because `tier_of` selects the column from canonical `virus_group` and for
-    two records canonical disagrees with the partition the shipped file was built under — which the
-    next test measures instead of glossing.
-
-    Unchanged by the 4.0.0 re-anchor, and that is the point of stating it per column: this claim is
-    about the evidence table and the shipped row set, neither of which moved. The *next* test, which
-    goes through canonical, does move.
-    """
-    shipped = shipped_row_ids(repository_root, name)
-    assert tier_by_column(repository_root, shipped, column) == {
-        "backbone": backbone,
-        "addon": addon,
-    }
-
-
-@pytest.mark.parametrize(
-    ("name", "backbone", "addon"),
-    [("POLIO_unified", 8732, 1251), ("NPEV_unified", 10419, 3631), ("EV_unified", 19151, 4882)],
-)
-def test_the_rebuilds_own_rule_differs_from_shipped_only_by_the_reclassified_records(
-    repository_root: Path,
+def test_all_records_enter_the_unified_backbone_tier(
     records: dict[str, population.AlignedRecord],
-    name: str,
-    backbone: int,
-    addon: int,
 ) -> None:
-    """The rebuild keys the tier column on canonical `virus_group`, so two records change column.
-
-    Shipped provenance: POLIO 8,736/1,252, NPEV 10,418/3,632, EV 19,154/4,884. Under the rebuild's
-    rule one record changes column — `JX181922`, whose two confidence columns disagree
-    (`serotype_sequence_confident=FALSE`, `enterovirus_type_sequence_confident=TRUE`), so switching
-    which column governs flips it backbone-ward. **Five** shipped rows are not in the 5.0.0 carve at
-    all — the two `SEQUENCE_RESCUED_INCLUSIONS` and the three `FV5370xx` carve exclusions added on
-    2026-08-14 — which is why POLIO and EV read below the shipped figures rather than one above.
-    Deriving this is honest; asserting exactness on all three would assert something false.
-
-    Since 2026-11-18 a second record changes column: `M30213`, which the curator ruling of
-    2026-11-17 moved into the poliovirus partition. Its `serotype_sequence_confident` is TRUE and
-    its `enterovirus_type_sequence_confident` FALSE, so the shipped partition tiered it `addon` and
-    the poliovirus column tiers it `backbone`. `M30219` has FALSE in both and stays `addon`. Both
-    are in the shipped NPEV and EV row sets, which is why those two read one backbone higher than
-    the shipped 10,418/3,632 and 19,150/4,883; `POLIO_unified`'s shipped set never held either.
-    """
-    shipped = shipped_row_ids(repository_root, name)
-    counts = {"backbone": 0, "addon": 0}
-    absent = 0
-    for row_id in shipped:
-        record = records.get(row_id)
-        if record is None:
-            absent += 1
-            continue
-        counts[record.tier] += 1
-    assert absent == (5 if name in {"POLIO_unified", "EV_unified"} else 0)
-    assert counts == {"backbone": backbone, "addon": addon}
-
-
-def test_the_tier_difference_is_attributable_to_jx181922(
-    repository_root: Path, records: dict[str, population.AlignedRecord]
-) -> None:
-    """Name the record, so the +1/-1 above is explained rather than merely measured."""
-    shipped_polio = shipped_row_ids(repository_root, "POLIO_unified")
-    movers = [
-        row_id
-        for row_id in shipped_polio
-        if row_id in records
-        and records[row_id].virus_group != contract.POLIOVIRUS
-        and records[row_id].tier == "backbone"
-    ]
-    assert movers == ["JX181922"]
-
-
-def test_a_blank_confidence_value_falls_to_addon() -> None:
-    """The third state: 125 non-polio records have a blank confidence column, not FALSE."""
-    row = {
-        contract.ACCESSION: "X",
-        contract.VIRUS_GROUP: contract.NON_POLIO,
-    }
-    assert population.tier_of(row, {contract.ENTEROVIRUS_TYPE_CONFIDENT: ""}) == "addon"
-    assert population.tier_of(row, None) == "addon"
-    assert population.tier_of(row, {contract.ENTEROVIRUS_TYPE_CONFIDENT: "TRUE"}) == "backbone"
-
-
-def test_an_unknown_virus_group_is_refused() -> None:
-    with pytest.raises(ContractError, match="unknown virus_group"):
-        population.tier_of({contract.ACCESSION: "X", contract.VIRUS_GROUP: "martian"}, None)
+    """Every canonical record enters the unified backbone tier without sequence_evidence."""
+    assert len(records) == 24305
+    assert {record.tier for record in records.values()} == {"backbone"}
 
 
 # --- the delta against the shipped artifacts ----------------------------------------------------
@@ -430,7 +314,7 @@ def test_the_family_rule_differs_from_the_baseline_only_where_the_type_column_do
 
     That last zero is the claim worth having, and the aggregate form could not express it.
     """
-    baseline = load_baseline_canonical(repository_root)
+    baseline = _load_241_canonical(repository_root)
     by_accession = {row["accession"]: row for row in baseline.values()}
     declined_here = typed_here = disagreed = 0
     for row_id in shipped_row_ids(repository_root, "NPEV_unified"):

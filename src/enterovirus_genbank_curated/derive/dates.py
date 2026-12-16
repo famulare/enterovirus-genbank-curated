@@ -1,55 +1,10 @@
-"""Collection date and its precision, from the GenBank `/collection_date` qualifier.
+"""Collection date, precision, and interval bounds (`R-DATE-2`, `R-DATE-PRECISION-2`).
 
-Measured against the release before being written: for every record that deposited a date, the
-canonical `collection_date` **is** the ISO normalization of the source qualifier and the canonical
-precision **is** the shape of that qualifier — 19,732 carved records, with no curated input. The
-release's rule text describes these as projections of curated fields (`collection_date_curated`,
-`collection_year_curated`), and for these rows those curated fields evidently just held the
-normalized source value.
-
-## The deliberate break: `NA`, not `unknown`
-
-4,569 records deposited **no** date at all. The release split them: 2,805 got precision `unknown`
-and 1,764 got precision `year` with a year attributed to a source outside GenBank.
-
-Curator decision, 2026-07-30: **a record with no date has no precision.** Those rows get `NA`, and
-`collection_date` stays blank. This is more correct than what shipped, not merely more honest —
-`unknown` asserts "the precision is unknown" about a date that does not exist, and it consumes the
-one vocabulary value that should mean "a date exists but its precision is unclear".
-
-**Invariant broken, and its replacement.** The release guaranteed
-`collection_date_precision ∈ {day, month, year, range, unknown}` and said nothing relating the
-precision to the value. That vocabulary is now `{day, month, year, range, NA}` — `unknown` is
-retired and `NA` is new — under a stronger guarantee that ties the two columns together:
-**`collection_date` is blank if and only if `collection_date_precision` is `NA`.** It is enforced in
-the build by `validation/invariants.py`, not merely asserted here, and the per-column deltas against
-the release are counted in `oracle/parity.py`.
-
-## The dated 1,764, and the premise that was wrong about them
-
-This docstring said until 2026-08-12 that the year on those records came from "an archival
-reconstruction whose inputs are not in this repository", and that nothing in `raw/` could tell the
-two groups apart. That was never measured. Measured, it is false: 1,690 of the 1,761 that fall in
-the shared rows came from parsing a GPEI surveillance identifier in `/strain`, `/isolate`, the
-definition line or the other `source` qualifiers, and 71 from an explicit four-digit year in a
-strain designation — **every one of them from a field this repository already carries, and none
-from the archival reconstruction.** `derive/date_identifiers.py` reads them, and reproduces 2.4.1's
-year on 1,761 of 1,761. What remains of the split is the 2,803 the release called `unknown` and
-this pipeline calls `NA`, which is the vocabulary break above and not a missing input.
-
-An identifier-inferred year is consulted **only** when no date was deposited and no decision names
-one, so it can never displace a value someone measured or a curator confirmed.
-
-R-DATE-PRECISION-1 and R-DATE-1 are therefore superseded here by `-2` rules carrying real semver,
-which keeps the frozen `rules.tsv.gz` view byte-identical while the catalog moves on.
-
-## `collection_year_earliest` / `collection_year_latest`
-
-The interval endpoints, blank unless precision is `range`, verified against all 121 shipped range
-rows including the floor-of-mean midpoint. One catalog rule covers *two* canonical columns, which is
-why `rule_implementation` takes a `fields` argument and a body may return a mapping: the release
-records it the same way, a single `winning_rule_id` on both columns. Requiring the returned keys to
-equal the declared set is what stops such a rule writing a column nobody declared.
+Precedence: active ledger decisions (`collection_date_curated` or `collection_year_curated`,
+mutually exclusive per accession), then deposited `/collection_date`, then poliovirus surveillance
+identifiers (`derive/date_identifiers.py`) bounded by the catalog's plausibility window and
+submission-year ceiling. Records with no date emit blank `collection_date` and
+`collection_date_precision = "NA"`.
 """
 
 from __future__ import annotations
@@ -59,12 +14,18 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from enterovirus_genbank_curated.contracts import ContractError, validate_calendar_date
 from enterovirus_genbank_curated.derive.date_identifiers import (
     EXPLICIT_CONVENTION,
     explicit_designation_year,
     identifier_year,
 )
-from enterovirus_genbank_curated.derive.outcome import RecordView, RuleOutcome
+from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
+    PREFIX_LEDGER,
+    RecordView,
+    RuleOutcome,
+)
 from enterovirus_genbank_curated.derive.partition import POLIOVIRUS, resolved_partition
 from enterovirus_genbank_curated.registry.rules import rule_implementation
 
@@ -79,10 +40,13 @@ PRECISION_NOT_APPLICABLE = "NA"
 
 BASIS_CURATED_DATE = "curated_date"
 BASIS_CURATED_YEAR = "curated_year"
-BASIS_MONTH_NORMALIZED = "source_date_normalized_to_month"
-BASIS_RANGE_MIDPOINT = "curated_range_midpoint"
+BASIS_DEPOSITED_DATE = "deposited_date"
+BASIS_DEPOSITED_MONTH = "deposited_month"
+BASIS_DEPOSITED_YEAR = "deposited_year"
+BASIS_DEPOSITED_RANGE_MIDPOINT = "deposited_range_midpoint"
+BASIS_DEPOSITED_DATE_RANGE = "deposited_date_range"
+BASIS_DEPOSITED_PRECISION = "deposited_date_precision"
 BASIS_NO_DATE = "no_date_deposited"
-BASIS_PRECISION_PROJECTION = "canonical_projection"
 BASIS_IDENTIFIER_YEAR = "surveillance_identifier_year"
 
 IDENTIFIER_PARAMETERS = (
@@ -91,12 +55,26 @@ IDENTIFIER_PARAMETERS = (
     "two_digit_year_pivot",
     "enforce_submission_year_ceiling",
 )
-# `source_field` on an identifier-inferred row names the convention that read the year, so the
-# 1,761 recoveries are attributable per convention from the shipped provenance alone.
-IDENTIFIER_SOURCE_PREFIX = "surveillance_identifier:"
+IDENTIFIER_SOURCE_PREFIX = "identifier:"
+QUALIFIER_DATE_SOURCE = f"qualifier:{DATE_QUALIFIER}"
 
 LEDGER_YEAR_FIELD = "collection_year_curated"
+# Precision-carrying sibling of `collection_year_curated`. Its value is the whole corrected date
+# and its *shape* is the published precision, so a curator who corroborated the month or the day
+# can say so. Nothing is ever inherited from the deposited date: a rejected submitter month or
+# day cannot reappear.
+LEDGER_DATE_FIELD = "collection_date_curated"
+LEDGER_DATE_FIELDS = (LEDGER_DATE_FIELD, LEDGER_YEAR_FIELD)
 UNRESOLVED_UNPARSEABLE = "collection_date_not_parseable"
+
+# The shapes `collection_date_curated` may assert, and the precision each one declares. A range is
+# absent deliberately: an interval is something a depositor wrote in `/collection_date`, and the
+# midpoint convention that serves it is not a thing a curator asserts directly.
+_CURATED_PRECISIONS = (
+    (re.compile(r"^\d{4}$"), PRECISION_YEAR),
+    (re.compile(r"^\d{4}-\d{2}$"), PRECISION_MONTH),
+    (re.compile(r"^\d{4}-\d{2}-\d{2}$"), PRECISION_DAY),
+)
 
 _MONTHS = {
     name: number
@@ -152,23 +130,63 @@ class _Resolved:
     value: str
     precision: str
     from_decision: bool = False
+    # Which ledger field asserted it, on a decision row and nowhere else, so the provenance can
+    # name the assertion rather than only flag that one happened.
+    decision_field: str = ""
     # Set only when the year was read out of a surveillance identifier: which naming convention
     # matched, and the token it matched. Empty on every other row.
     convention: str = ""
     token: str = ""
 
 
+def curated_precision(asserted: str) -> str:
+    """The precision a `collection_date_curated` value declares by its shape."""
+    for shape, precision in _CURATED_PRECISIONS:
+        if shape.match(asserted):
+            validate_calendar_date(asserted, context=LEDGER_DATE_FIELD)
+            return precision
+    raise ContractError(
+        f"{LEDGER_DATE_FIELD}={asserted!r} is not YYYY, YYYY-MM or YYYY-MM-DD, so it declares no "
+        f"precision; the ledger schema constrains this shape and something has bypassed it"
+    )
+
+
 def _deposited_date(view: RecordView) -> _Resolved:
     """The ledger and the `/collection_date` qualifier only; `NA` when neither carries a date.
 
-    The ledger is consulted first and wins outright. Two of the five active
-    `collection_year_curated` decisions correct a submitter error: `/collection_date=06-Jul-1909` on
-    a 2013 isolate. A rule preferring the source qualifier would reinstate a date the curator has
-    already rejected.
+    The ledger is consulted first and wins outright. Two of the active date decisions correct a
+    submitter error: `/collection_date=06-Jul-1909` on a 2013 isolate. A rule preferring the source
+    qualifier would reinstate a date the curator has already rejected.
+
+    Two ledger fields can carry that correction and they differ only in what precision they can
+    express. `collection_year_curated` asserts a year and publishes year precision.
+    `collection_date_curated` asserts the whole date and publishes the precision its shape
+    declares. **Neither reads the deposited date at all**, so month and day are published only
+    where a curator wrote them down — the property that made the year-only override safe, kept
+    while it stops costing supported precision. Both active on one record is a build failure
+    rather than a precedence rule: two curators' assertions about one cell that nobody has
+    reconciled is the disagreement, and picking a winner would bury it.
     """
-    asserted = view.decisions.get(LEDGER_YEAR_FIELD)
-    if asserted:
-        return _Resolved(asserted, PRECISION_YEAR, from_decision=True)
+    asserted_by = {
+        field: value for field in LEDGER_DATE_FIELDS if (value := view.decisions.get(field))
+    }
+    if len(asserted_by) > 1:
+        raise ContractError(
+            f"{view.accession} carries both {LEDGER_DATE_FIELD}={asserted_by[LEDGER_DATE_FIELD]!r} "
+            f"and {LEDGER_YEAR_FIELD}={asserted_by[LEDGER_YEAR_FIELD]!r}; one record's collection "
+            f"date is asserted by one decision, so these two have to be reconciled in the ledger"
+        )
+    if asserted := asserted_by.get(LEDGER_DATE_FIELD):
+        return _Resolved(
+            asserted,
+            curated_precision(asserted),
+            from_decision=True,
+            decision_field=LEDGER_DATE_FIELD,
+        )
+    if asserted := asserted_by.get(LEDGER_YEAR_FIELD):
+        return _Resolved(
+            asserted, PRECISION_YEAR, from_decision=True, decision_field=LEDGER_YEAR_FIELD
+        )
     raw = view.qualifier(DATE_QUALIFIER)
     value, precision = normalize_collection_date(raw)
     if not precision:
@@ -236,19 +254,35 @@ def _identifier_source_field(convention: str) -> str:
     return f"{IDENTIFIER_SOURCE_PREFIX}{convention}"
 
 
+# Which `evidence_basis` and `source_field` a curated date is recorded under, by the ledger field
+# that asserted it. Both rules use it, so the two columns of one decision cannot describe their
+# provenance differently.
+_DECISION_PROVENANCE = {
+    LEDGER_YEAR_FIELD: (BASIS_CURATED_YEAR, f"{PREFIX_LEDGER}{LEDGER_YEAR_FIELD}"),
+    LEDGER_DATE_FIELD: (BASIS_CURATED_DATE, f"{PREFIX_LEDGER}{LEDGER_DATE_FIELD}"),
+}
+
+
 @rule_implementation(
     "derive.dates.collection_date_precision",
     parameters=("precisions", "not_applicable", *IDENTIFIER_PARAMETERS),
-    evidence_bases=(BASIS_PRECISION_PROJECTION, BASIS_NO_DATE, BASIS_IDENTIFIER_YEAR),
+    evidence_bases=(
+        BASIS_DEPOSITED_PRECISION,
+        BASIS_NO_DATE,
+        BASIS_IDENTIFIER_YEAR,
+        BASIS_CURATED_YEAR,
+        BASIS_CURATED_DATE,
+    ),
 )
 def collection_date_precision(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
+    """Precision is the shape of whatever established the date, curated assertion included."""
     resolved = _resolved_date(parameters, view)
     precision = resolved.precision
     if not precision:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=DATE_QUALIFIER,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=QUALIFIER_DATE_SOURCE,
             source_value=view.qualifier(DATE_QUALIFIER),
             unresolved_reason=UNRESOLVED_UNPARSEABLE,
         )
@@ -256,7 +290,7 @@ def collection_date_precision(parameters: Mapping[str, Any], view: RecordView) -
         return RuleOutcome(
             value=parameters["not_applicable"],
             evidence_basis=BASIS_NO_DATE,
-            source_field=DATE_QUALIFIER,
+            source_field="",
             source_value="",
         )
     declared = parameters["precisions"]
@@ -269,12 +303,20 @@ def collection_date_precision(parameters: Mapping[str, Any], view: RecordView) -
             source_field=_identifier_source_field(resolved.convention),
             source_value=resolved.token,
         )
+    if resolved.decision_field:
+        basis, source_field = _DECISION_PROVENANCE[resolved.decision_field]
+        return RuleOutcome(
+            value=precision,
+            evidence_basis=basis,
+            source_field=source_field,
+            source_value=resolved.value,
+            manual_override=True,
+        )
     return RuleOutcome(
         value=precision,
-        evidence_basis=BASIS_PRECISION_PROJECTION,
-        source_field="collection_date_precision",
-        source_value=precision,
-        manual_override=resolved.from_decision,
+        evidence_basis=BASIS_DEPOSITED_PRECISION,
+        source_field=QUALIFIER_DATE_SOURCE,
+        source_value=view.qualifier(DATE_QUALIFIER),
     )
 
 
@@ -284,28 +326,23 @@ def collection_date_precision(parameters: Mapping[str, Any], view: RecordView) -
     evidence_bases=(
         BASIS_CURATED_DATE,
         BASIS_CURATED_YEAR,
-        BASIS_MONTH_NORMALIZED,
-        BASIS_RANGE_MIDPOINT,
+        BASIS_DEPOSITED_DATE,
+        BASIS_DEPOSITED_MONTH,
+        BASIS_DEPOSITED_YEAR,
+        BASIS_DEPOSITED_RANGE_MIDPOINT,
         BASIS_NO_DATE,
         BASIS_IDENTIFIER_YEAR,
     ),
 )
 def collection_date(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
-    """Precision-driven, and every emitted value matches the declared output pattern.
-
-    The `source_field` and `evidence_basis` per branch are the release's own, so a reader joining
-    this to the shipped provenance sees the same trace: a day-precision value is recorded against
-    `collection_date_curated`, a month-precision one against the raw `collection_date` it was
-    normalized from, and a year or range midpoint against `collection_year_curated`. The identifier
-    branch is this pipeline's own and says so — it names the convention that read the year.
-    """
+    """Precision-driven collection date, normalized to ISO shape."""
     resolved = _resolved_date(parameters, view)
     value, precision = resolved.value, resolved.precision
     if not precision:
         return RuleOutcome(
             value="",
-            evidence_basis="",
-            source_field=DATE_QUALIFIER,
+            evidence_basis=BASIS_UNRESOLVED,
+            source_field=QUALIFIER_DATE_SOURCE,
             source_value=view.qualifier(DATE_QUALIFIER),
             unresolved_reason=UNRESOLVED_UNPARSEABLE,
         )
@@ -313,8 +350,8 @@ def collection_date(parameters: Mapping[str, Any], view: RecordView) -> RuleOutc
         return RuleOutcome(
             value="",
             evidence_basis=BASIS_NO_DATE,
-            source_field="collection_date_precision",
-            source_value=PRECISION_NOT_APPLICABLE,
+            source_field="",
+            source_value="",
         )
     if not re.match(parameters["output_pattern"], value):
         raise ValueError(f"{value!r} does not match the declared output pattern")
@@ -325,19 +362,26 @@ def collection_date(parameters: Mapping[str, Any], view: RecordView) -> RuleOutc
             source_field=_identifier_source_field(resolved.convention),
             source_value=resolved.token,
         )
-    basis, source_field = {
-        PRECISION_DAY: (BASIS_CURATED_DATE, "collection_date_curated"),
-        PRECISION_MONTH: (BASIS_MONTH_NORMALIZED, DATE_QUALIFIER),
-        PRECISION_YEAR: (BASIS_CURATED_YEAR, "collection_year_curated"),
-        PRECISION_RANGE: (BASIS_RANGE_MIDPOINT, "collection_year_curated"),
+    if resolved.from_decision:
+        basis, source_field = _DECISION_PROVENANCE[resolved.decision_field]
+        return RuleOutcome(
+            value=value,
+            evidence_basis=basis,
+            source_field=source_field,
+            source_value=value,
+            manual_override=True,
+        )
+    basis = {
+        PRECISION_DAY: BASIS_DEPOSITED_DATE,
+        PRECISION_MONTH: BASIS_DEPOSITED_MONTH,
+        PRECISION_YEAR: BASIS_DEPOSITED_YEAR,
+        PRECISION_RANGE: BASIS_DEPOSITED_RANGE_MIDPOINT,
     }[precision]
     return RuleOutcome(
         value=value,
         evidence_basis=basis,
-        source_field=source_field,
-        # The month branch records the raw qualifier it normalized; the others record the value.
-        source_value=view.qualifier(DATE_QUALIFIER) if precision == PRECISION_MONTH else value,
-        manual_override=resolved.from_decision,
+        source_field=QUALIFIER_DATE_SOURCE,
+        source_value=view.qualifier(DATE_QUALIFIER),
     )
 
 
@@ -358,28 +402,16 @@ def interval_endpoint_years(value: str) -> tuple[str, str]:
 @rule_implementation(
     "derive.dates.collection_year_bounds",
     parameters=("populated_when_precision_is",),
-    evidence_bases=(BASIS_PRECISION_PROJECTION, BASIS_NOT_A_RANGE, BASIS_NO_DATE),
+    evidence_bases=(BASIS_DEPOSITED_DATE_RANGE, BASIS_NOT_A_RANGE, BASIS_NO_DATE),
     fields=(EARLIEST_FIELD, LATEST_FIELD),
 )
 def collection_year_bounds(
     parameters: Mapping[str, Any], view: RecordView
 ) -> dict[str, RuleOutcome]:
-    """Both interval endpoints, populated only for a `range` and blank on every other row.
-
-    The one rule that projects two canonical columns, which is why `rule_implementation` grew a
-    `fields` argument. The release records it the same way — a single `winning_rule_id` on both.
-
-    On a non-range row the value is blank but `source_value` still carries the record's year, the
-    release's own convention: the year *was* known, it simply is not a bound. Verified against all
-    121 shipped range rows including the floor-of-mean midpoint `collection_date` reports.
-
-    Reads the *deposited* date, not the identifier-inferred one, and that is the reason rather than
-    an omission: an interval is a thing a depositor wrote in `/collection_date`, and no surveillance
-    naming convention can produce one. So this rule needs no plausibility window and declares none,
-    and an identifier-inferred row reaches the same non-range branch it reaches today.
-    """
+    """Both interval endpoints, populated only for a `range` and blank on every other row."""
     raw = view.qualifier(DATE_QUALIFIER)
-    precision = _deposited_date(view).precision
+    resolved = _deposited_date(view)
+    precision = resolved.precision
     ranged = parameters["populated_when_precision_is"]
 
     if precision == ranged:
@@ -387,9 +419,9 @@ def collection_year_bounds(
         return {
             field: RuleOutcome(
                 value=value,
-                evidence_basis=BASIS_PRECISION_PROJECTION,
-                source_field=field,
-                source_value=value,
+                evidence_basis=BASIS_DEPOSITED_DATE_RANGE,
+                source_field=QUALIFIER_DATE_SOURCE,
+                source_value=raw,
             )
             for field, value in ((EARLIEST_FIELD, earliest), (LATEST_FIELD, latest))
         }
@@ -398,24 +430,43 @@ def collection_year_bounds(
         return {
             field: RuleOutcome(
                 value="",
-                evidence_basis="",
-                source_field=field,
-                source_value="",
+                evidence_basis=BASIS_UNRESOLVED,
+                source_field=QUALIFIER_DATE_SOURCE,
+                source_value=raw,
                 unresolved_reason=UNRESOLVED_UNPARSEABLE,
             )
             for field in (EARLIEST_FIELD, LATEST_FIELD)
         }
 
-    # Not a range: no bounds exist, but the year the record does have is recorded as what was read.
-    known_year = "" if precision == PRECISION_NOT_APPLICABLE else _year_of(raw) or _year_of(
-        view.decisions.get(LEDGER_YEAR_FIELD, "")
-    )
+    if precision == PRECISION_NOT_APPLICABLE:
+        return {
+            field: RuleOutcome(
+                value="",
+                evidence_basis=BASIS_NO_DATE,
+                source_field="",
+                source_value="",
+            )
+            for field in (EARLIEST_FIELD, LATEST_FIELD)
+        }
+
+    if resolved.decision_field:
+        return {
+            field: RuleOutcome(
+                value="",
+                evidence_basis=BASIS_NOT_A_RANGE,
+                source_field=f"{PREFIX_LEDGER}{resolved.decision_field}",
+                source_value=_year_of(resolved.value),
+                manual_override=True,
+            )
+            for field in (EARLIEST_FIELD, LATEST_FIELD)
+        }
+
     return {
         field: RuleOutcome(
             value="",
             evidence_basis=BASIS_NOT_A_RANGE,
-            source_field=field,
-            source_value=known_year,
+            source_field=QUALIFIER_DATE_SOURCE,
+            source_value=_year_of(raw),
         )
         for field in (EARLIEST_FIELD, LATEST_FIELD)
     }

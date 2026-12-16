@@ -68,10 +68,8 @@ type. They are the only two rows in this file whose difference follows from a pa
 rather than from a classification rule, so they sit in the category without adding to the
 misnamed count.
 
-Read this row of the table as "the ledger decided", not as "the ledger decided something finer";
-splitting the category properly is a change to
-`scripts/build_classification_migration_gap.py` and is filed as part of B56 in
-[`review-backlog.md`](review-backlog.md).
+Read this row of the table as "the ledger decided", not as "the ledger decided something finer"
+(the one-off gap-analysis script has since been retired).
 
 `record_text_attests_beyond_the_release` is new in 5.0.0 and is the one category where text outranks
 a sequence measurement rather than refining within it. A depositor writing `cVDPV` is asserting
@@ -122,7 +120,7 @@ decisions landed 2026-07-31 rather than by a rule:
   controlled vocabulary does not contain, so the rule declined all three and the release masked it
   by projecting a reconciled field instead of the ledger. Each is now repaired by a decision that
   carries the same verdict in a token the column accepts — see
-  [`registry/README.md`](../registry/README.md#status-vocabulary) for why the malformed rows are
+  [`registry/README.md`](../registry/README.md#contract-rules) for why the malformed rows are
   `superseded` rather than `retired`.
 * **20 of the 24 `shipped_class_outside_sequence_reach` records** (12 `Sabin`, 5 `vaccine`, 3
   `engineered/lab`) — see below. Only the 4 `chimera` records remain, because they are computed, not
@@ -499,12 +497,11 @@ immunodeficient host and which 2.4.1 left at `VDPV`.
 Mahoney — about 1% divergent across VP1 — so VP1 distance to Sabin cannot separate the wild parent
 from its own vaccine derivative. No parameter choice fixes this; it needs the ledger.
 
-## How to migrate what remains
+## How the migration was run
 
-The path is the documented one in [`registry/README.md`](../registry/README.md#migration), and its
-one hard rule applies here too: extract the private registries **at the release's own build commit**,
-never at the private tip, because curation continues there and a tip migration silently absorbs rows
-that belong to a later release.
+For historical reference, the original private-to-public migration extracted the private registries
+**at the release's own build commit**, never at the private tip, because curation continues there
+and a tip migration silently absorbs rows that belong to a later release.
 
 ```bash
 rm -rf /tmp/evgc-registries && mkdir -p /tmp/evgc-registries

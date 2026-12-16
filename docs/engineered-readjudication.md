@@ -52,7 +52,7 @@ read-only subagent sweep). Two independent confirmations of the 506/all-TRUE joi
 **What I did NOT verify:** I made **no live network fetch**. I did not open patent WO2006042156,
 patent US 12090197 B2, or Burns et al. 2006 (PMID 16537593). All patent/paper attribution below
 comes from the `references` table inside the shipped source layer — i.e. from GenBank's own
-metadata, not from the primary documents. `docs/review-backlog.md:432-438` states a previous review
+metadata, not from the primary documents. An earlier review record stated that it
 verified the patent and PMID live; I am relying on that record, not on my own fetch. **Any claim
 about what the patent or paper *says* is therefore second-hand and should be re-checked before it
 is written into a `reason` field.** My restriction-site interpretation (§5) is inference from
@@ -324,7 +324,7 @@ not the test. The test is whether the *genotype* did not occur in nature.
 I attempted to rescue the TRUE call on better evidence, and the evidence went the other way.
 
 All three differences from Sabin 2 are **synonymous, third-codon-position** (VP1 res 44, VP1 res
-273, 3C res 66) — as `docs/review-backlog.md:435` already noted. Two of them create canonical unique
+273, 3C res 66) — as an earlier review noted. Two of them create canonical unique
 cloning sites, which initially looked decisive for "engineered":
 
 - `A2616G` creates **EagI (`CGGCCG`)**, 0× in Sabin 2 → 1× in DQ205099

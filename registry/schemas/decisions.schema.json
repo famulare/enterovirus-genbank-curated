@@ -44,12 +44,12 @@
     "field_name": {
       "type": "string",
       "minLength": 1,
-      "description": "Registry field asserted by this decision."
+      "description": "Registry field asserted by this decision. The two collection-date fields are `collection_year_curated`, which asserts a year, and `collection_date_curated`, which asserts a date at the precision its shape declares. A record may carry at most one of them."
     },
     "new_value": {
       "type": "string",
       "minLength": 1,
-      "description": "Value asserted by the decision."
+      "description": "Value asserted by the decision. Shapes for individual fields are constrained below."
     },
     "reason": {
       "type": "string",
@@ -70,7 +70,11 @@
     },
     "status": {
       "type": "string",
-      "enum": ["active", "superseded", "retired"]
+      "enum": [
+        "active",
+        "superseded",
+        "retired"
+      ]
     },
     "effective_from": {
       "type": "string",
@@ -84,5 +88,49 @@
       "type": "string",
       "description": "Additional migration or review notes."
     }
-  }
+  },
+  "allOf": [
+    {
+      "title": "A curated collection year is four digits",
+      "description": "`collection_year_curated` asserts a year and nothing finer. A curator who has corroborated the month or the day records it in `collection_date_curated` instead, so the asserted shape and the published precision cannot disagree.",
+      "if": {
+        "properties": {
+          "field_name": {
+            "const": "collection_year_curated"
+          }
+        },
+        "required": [
+          "field_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "new_value": {
+            "pattern": "^[0-9]{4}$"
+          }
+        }
+      }
+    },
+    {
+      "title": "A curated collection date is ISO, at year, month or day precision",
+      "description": "`collection_date_curated` carries the whole corrected date and the published `collection_date_precision` is the shape of this value: `YYYY` is year, `YYYY-MM` is month, `YYYY-MM-DD` is day. Nothing is inherited from the deposited date, so a rejected submitter month or day can never be carried forward.",
+      "if": {
+        "properties": {
+          "field_name": {
+            "const": "collection_date_curated"
+          }
+        },
+        "required": [
+          "field_name"
+        ]
+      },
+      "then": {
+        "properties": {
+          "new_value": {
+            "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"
+          }
+        }
+      }
+    }
+  ]
 }

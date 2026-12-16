@@ -1,11 +1,9 @@
-"""Derive each alignment's row set, tier and family from the shipped metadata.
+"""Derive each alignment's row set and family directly from the canonical metadata.
 
-This module is what makes "1-to-1 with final metadata" true by construction rather than by
-inspection: an artifact's membership is a filter over `virus_group` / `virus_type` and nothing else,
-so a record cannot be missing because some upstream typing step lacked confidence in it.
-
-Every path, column and parameter comes from `align.contract`, which itself imports its `final/`
-paths from `oracle.parity` rather than naming them. Nothing here hardcodes one.
+An artifact's membership is a filter over `virus_group` / `virus_type` and nothing else, making
+1-to-1 agreement with `final/canonical/` true by construction. Every aligned record enters the
+unified `"backbone"` tier (the legacy 2.4.1 `sequence_evidence.tsv.gz` backbone-vs-addon
+heuristic has been retired).
 """
 
 from __future__ import annotations
@@ -17,12 +15,7 @@ from pathlib import Path
 
 from enterovirus_genbank_curated.align import contract
 from enterovirus_genbank_curated.contracts import ContractError
-from enterovirus_genbank_curated.derive.metadata import (
-    SEQUENCE_RESCUED_INCLUSIONS,
-    UNDECLARED_EXCLUSIONS,
-)
 from enterovirus_genbank_curated.oracle.release import read_tsv_gz
-from enterovirus_genbank_curated.registry.decisions import load_carve_excluded_accessions
 
 
 @dataclass(frozen=True)
@@ -135,115 +128,10 @@ def load_sequences(path: Path) -> dict[str, str]:
     return sequences
 
 
-def tier_of(metadata_row: dict[str, str], evidence_row: dict[str, str] | None) -> str:
-    """Backbone if this record's group-appropriate confidence column is TRUE, else addon.
-
-    Which column governs is decided by canonical `virus_group`, and that is the one place the
-    rebuild knowingly differs from the shipped `EV_unified`. Applied to the shipped row sets this
-    predicate reproduces `POLIO_unified` (8,736/1,252) and `NPEV_unified` (10,418/3,632) exactly
-    under the shipped partition, but gives EV 19,155/4,883 against a shipped 19,154/4,884, and
-    POLIO 8,737/1,251 once canonical's own groups govern. The single differing record is
-    `JX181922`: the shipped alignment tiered it as poliovirus, canonical calls it
-    `non_polio_enterovirus`/`CVA1`, and its two confidence columns disagree
-    (`serotype_sequence_confident=FALSE`, `enterovirus_type_sequence_confident=TRUE`), so changing
-    which column governs it flips it backbone-ward. Deriving that +1/-1 is the honest test;
-    asserting exactness on all three would be asserting something false.
-    """
-    column = contract.TIER_COLUMN_BY_GROUP.get(metadata_row[contract.VIRUS_GROUP])
-    if column is None:
-        raise ContractError(
-            f"{metadata_row[contract.ACCESSION]} has unknown "
-            f"{contract.VIRUS_GROUP}={metadata_row[contract.VIRUS_GROUP]!r}; "
-            f"membership and tiering are both undefined for it"
-        )
-    if evidence_row is None:
-        # Only reachable for the nine records `assert_evidence_covers_the_carve` declares, all of
-        # them 70-1,181 nt patent fragments plus one 7,378 nt Simian agent 5 genome, none of which
-        # the 2.4.1 evidence pass ever measured. `addon` is the honest tier for a record with no
-        # sequence-typing evidence at all — it is what an explicit FALSE would give — but it must
-        # be reached by declaration rather than by a missing dictionary key, which is what the
-        # caller's check enforces.
-        return "addon"
-    # A blank third state exists — 125 non-polio records — and falls to addon, which is upstream's
-    # `== TRUE`-else-addon behaviour. Made explicit rather than incidental.
-    return "backbone" if evidence_row.get(column, "") == contract.BACKBONE_VALUE else "addon"
-
-
-def assert_evidence_covers_the_carve(
-    metadata: dict[str, dict[str, str]],
-    evidence: dict[str, dict[str, str]],
-    carve_excluded: frozenset[str] = frozenset(),
-) -> None:
-    """The tier oracle is a 2.4.1 artifact; its gap against the carve must be the declared one.
-
-    `final/audit/sequence_evidence.tsv.gz` is carried, not rebuilt: `derive/evidence.py` writes a
-    deliberately narrower schema and computes no `*_sequence_confident` predicate, so there is no
-    4.0.0-native successor to it (measured: the best native candidate — annotated CDS presence, or
-    an ORF-length floor — reproduces the shipped tiers only 90% of the time for poliovirus and 79%
-    for non-polio, which is a guess wearing a rule's clothes).
-
-    Carrying it is defensible; carrying it *silently* is not. It covers 24,301 records and the
-    carve holds 24,305, and `tier_of` reads a missing row as `addon` — so nine records would take
-    a tier by default, with nothing saying they had. That is the shape of defect this repository
-    keeps finding: a real decision expressed as an absent key.
-
-    The gap is not arbitrary and does not need a pin of its own. It is exactly the two residual sets
-    `derive/metadata.py` already declares and `oracle` already checks against the release: the nine
-    the carve holds and 2.4.1 excluded, and the two 2.4.1 shipped that the carve cannot reach.
-    Requiring equality means a record drifting out of evidence coverage for any *other* reason fails
-    here instead of quietly becoming an addon.
-    """
-    uncovered = frozenset(
-        metadata[key][contract.VERSION] for key in metadata if key not in evidence
-    )
-    orphaned = frozenset(
-        row[contract.VERSION] for key, row in evidence.items() if key not in metadata
-    )
-    if uncovered != UNDECLARED_EXCLUSIONS:
-        raise ContractError(
-            f"{len(uncovered)} carved records have no row in {contract.SEQUENCE_EVIDENCE} and "
-            f"would take a tier by default. Expected exactly the declared "
-            f"UNDECLARED_EXCLUSIONS; unexpected: {sorted(uncovered - UNDECLARED_EXCLUSIONS)}, "
-            f"newly covered: {sorted(UNDECLARED_EXCLUSIONS - uncovered)}"
-        )
-    # `sequence_evidence.tsv.gz` is still 2.4.1's, so it describes 2.4.1's carve. Two kinds of
-    # record are legitimately in it and not in ours: the membership-rescue pair the release carves
-    # and this pipeline declines (`SEQUENCE_RESCUED_INCLUSIONS`), and anything a curator has
-    # carve-excluded since. The second set is read from the ledger rather than listed here, so
-    # excluding a record does not also require editing this module — which is what it required on
-    # 2026-08-14, when `FV537075`/`76`/`77` were excluded and this check stopped the alignment
-    # layer.
-    declared_absent = SEQUENCE_RESCUED_INCLUSIONS | carve_excluded
-    if orphaned != declared_absent:
-        raise ContractError(
-            f"{contract.SEQUENCE_EVIDENCE} carries rows for records the carve does not hold, "
-            f"beyond SEQUENCE_RESCUED_INCLUSIONS and the ledger's carve exclusions: "
-            f"{sorted(orphaned - declared_absent)}"
-        )
-
-
 def load_all_records(repository_root: Path) -> dict[str, AlignedRecord]:
-    """Build every canonical record once, shared by all six artifacts.
-
-    Segmentation and tiering are per-record and artifact-independent, so this runs once rather than
-    once per artifact — upstream ran a mirrored copy per view and merged caches.
-    """
+    """Build every canonical record once, shared by all six alignment artifacts."""
     header, rows = read_tsv_gz(repository_root / contract.CANONICAL_METADATA)
     metadata = _indexed(header, rows, contract.CANONICAL_METADATA)
-
-    ev_header, ev_rows = read_tsv_gz(repository_root / contract.SEQUENCE_EVIDENCE)
-    evidence = _indexed(ev_header, ev_rows, contract.SEQUENCE_EVIDENCE)
-
-    # Loaded once. Calling this inside the comprehension re-parsed the whole 4,900-row ledger for
-    # every one of the 24,301 evidence rows and took the fast test tier from 70 seconds to minutes.
-    carve_excluded = load_carve_excluded_accessions(repository_root / "registry/decisions.tsv")
-    excluded_versions = frozenset(
-        row[contract.VERSION]
-        for key, row in evidence.items()
-        if key.split(".", 1)[0] in carve_excluded
-    )
-    assert_evidence_covers_the_carve(metadata, evidence, excluded_versions)
-
     sequences = load_sequences(repository_root / contract.CANONICAL_FASTA)
 
     records: dict[str, AlignedRecord] = {}
@@ -266,14 +154,19 @@ def load_all_records(repository_root: Path) -> dict[str, AlignedRecord]:
                 f"{key} sequence sha256 {actual_sha} does not match "
                 f"{contract.SEQUENCE_SHA256} {row[contract.SEQUENCE_SHA256]}"
             )
+        virus_group = row[contract.VIRUS_GROUP]
+        if virus_group not in contract.BLANK_TYPE_SENTINEL_BY_GROUP:
+            raise ContractError(
+                f"{key} has unknown {contract.VIRUS_GROUP}={virus_group!r}"
+            )
         virus_type = row[contract.VIRUS_TYPE]
         records[key] = AlignedRecord(
             accession=key,
             version=row[contract.VERSION],
-            virus_group=row[contract.VIRUS_GROUP],
+            virus_group=virus_group,
             virus_type=virus_type,
             family=contract.family_of(virus_type),
-            tier=tier_of(row, evidence.get(key)),
+            tier="backbone",
             sequence=sequence,
             length_nt=declared_length,
         )

@@ -9,12 +9,14 @@ from pathlib import Path
 from enterovirus_genbank_curated.align.runner import DEFAULT_THREADS
 from enterovirus_genbank_curated.build import build_metadata_layer, build_source_layer
 from enterovirus_genbank_curated.contracts import (
-    BASELINE_RELEASE,
     DECISIONS_SCHEMA_PATH,
     ContractError,
     load_decision_contract,
     validate_decision_ledger,
 )
+from enterovirus_genbank_curated.export.release import RELEASE_VERSION
+from enterovirus_genbank_curated.export.review import refresh_review_register
+from enterovirus_genbank_curated.inventory import verify_release
 from enterovirus_genbank_curated.oracle.parity import (
     verify_metadata_declines,
     verify_source_parity,
@@ -29,7 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     contracts = subparsers.add_parser(
         "validate-contracts",
-        help=f"validate schemas and the immutable v{BASELINE_RELEASE} parity contract",
+        help="validate schemas, rules, raw manifest, and shipped release integrity",
     )
     contracts.add_argument("--repository-root", type=Path, default=Path.cwd())
     contracts.add_argument(
@@ -87,6 +89,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--guard-inputs", action="store_true",
         help="fail on any read outside the clone, any write into final/ or raw/, or network use",
     )
+    build_metadata.add_argument(
+        "--allow-review-downgrade", action="store_true",
+        help="allow previously vouched records whose version or inputs changed to downgrade to "
+             "provisional instead of failing closed",
+    )
 
     declines = subparsers.add_parser(
         "check-declines",
@@ -98,15 +105,78 @@ def build_parser() -> argparse.ArgumentParser:
         help="run the build in a guarded child process",
     )
 
-    parity_canonical = subparsers.add_parser(
-        "parity-canonical",
-        help="rebuild the canonical table and check every difference from the 2.4.1 baseline "
-             "against the declared transition classes",
+    verify_rel = subparsers.add_parser(
+        "verify-release",
+        help="verify a release directory against an approved Git revision and/or manifest SHA-256",
     )
-    parity_canonical.add_argument("--repository-root", type=Path, default=Path.cwd())
-    parity_canonical.add_argument(
-        "--guard-inputs", action="store_true",
-        help="run the build in a guarded child process",
+    verify_rel.add_argument("--repository-root", type=Path, default=Path.cwd())
+    verify_rel.add_argument(
+        "--release-dir",
+        type=Path,
+        default=None,
+        help="release directory to verify (default: <repository-root>/final)",
+    )
+    verify_rel.add_argument(
+        "--approved-rev",
+        type=str,
+        default=None,
+        help="Git revision whose final/audit/release_file_manifest.tsv is the trusted anchor",
+    )
+    verify_rel.add_argument(
+        "--approved-digest",
+        type=str,
+        default=None,
+        help="Expected SHA-256 hex digest of the approved release_file_manifest.tsv",
+    )
+    verify_rel.add_argument(
+        "--skip-build-manifest-check",
+        action="store_true",
+        help="verify file hashes and manifest anchor only (useful for verifying historical tags)",
+    )
+
+    refresh_reg = subparsers.add_parser(
+        "refresh-review-register",
+        help="update registry/review_register.tsv.gz from a scratch build's review_outcomes.tsv.gz",
+    )
+    refresh_reg.add_argument("--repository-root", type=Path, default=Path.cwd())
+    refresh_reg.add_argument(
+        "--outcomes",
+        type=Path,
+        required=True,
+        help="path to audit/review_outcomes.tsv.gz from a scratch build",
+    )
+    refresh_reg.add_argument(
+        "--vouch",
+        nargs="*",
+        default=[],
+        help="accessions (or accession.version) reviewed and approved as vouched",
+    )
+    refresh_reg.add_argument(
+        "--vouch-file",
+        type=Path,
+        default=None,
+        help="text file with one reviewed accession per line (# comments and blank lines ignored)",
+    )
+    refresh_reg.add_argument(
+        "--vouch-changed",
+        action="store_true",
+        help="re-vouch previously vouched records whose version or inputs changed after review",
+    )
+    refresh_reg.add_argument(
+        "--allow-removals",
+        action="store_true",
+        help="allow dropping register records absent from --outcomes (e.g. newly excluded records)",
+    )
+    refresh_reg.add_argument(
+        "--release",
+        type=str,
+        default=RELEASE_VERSION,
+        help=f"reviewed_release label for updated rows (default: {RELEASE_VERSION})",
+    )
+    refresh_reg.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="report refresh counts without modifying registry/review_register.tsv.gz",
     )
 
     alignment_population = subparsers.add_parser(
@@ -180,7 +250,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 GUARD_PASS_LINE = "undeclared-input guard: PASS (no read, write or connection outside scope)"
-PARITY_COMMANDS = frozenset({"parity-source", "check-declines", "parity-canonical"})
+PARITY_COMMANDS = frozenset({"parity-source", "check-declines"})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -222,14 +292,16 @@ def main(argv: list[str] | None = None) -> int:
             results = verify_source_parity(root, guarded=requested_guard)
             print(
                 f"source parity: PASS ({len(results)} artifacts match the hashes "
-                f"oracle/release.py's SOURCE_LAYER_HASHES pins)"
+                f"the approved release inventory)"
             )
             if requested_guard:
                 print(GUARD_PASS_LINE)
             return 0
         if args.command == "build-metadata":
             output = args.output.resolve()
-            metadata = build_metadata_layer(root, output)
+            metadata = build_metadata_layer(
+                root, output, allow_review_downgrade=args.allow_review_downgrade
+            )
             if guard is not None:
                 assert_no_violations(guard)
             for name, count in metadata.row_counts.items():
@@ -251,19 +323,49 @@ def main(argv: list[str] | None = None) -> int:
             if requested_guard:
                 print(GUARD_PASS_LINE)
             return 0
-        if args.command == "parity-canonical":
-            from enterovirus_genbank_curated.oracle.parity import verify_canonical_transitions
-
-            observed = verify_canonical_transitions(root, guarded=requested_guard)
-            cells = sum(sum(classes.values()) for classes in observed.values())
-            print(
-                f"canonical transitions: PASS ({cells} cells differ from the 2.4.1 baseline "
-                f"across {len(observed)} columns, every one in a declared class)"
+        if args.command == "verify-release":
+            release_dir = (
+                args.release_dir.resolve()
+                if args.release_dir is not None
+                else (root / "final").resolve()
             )
-            for column, classes in sorted(observed.items()):
-                print(f"  {column:28} {sum(classes.values()):>7} in {len(classes):>3} classes")
-            if requested_guard:
-                print(GUARD_PASS_LINE)
+            summary = verify_release(
+                root,
+                release_dir,
+                approved_rev=args.approved_rev,
+                approved_digest=args.approved_digest,
+                check_build_manifest=not args.skip_build_manifest_check,
+            )
+            print(
+                f"release verification: PASS ({summary['files_checked']} files verified, "
+                f"manifest sha256={summary['manifest_sha256']})"
+            )
+            return 0
+        if args.command == "refresh-review-register":
+            vouch_list = list(args.vouch or ())
+            if args.vouch_file is not None:
+                if not args.vouch_file.is_file():
+                    raise ContractError(f"vouch file not found: {args.vouch_file}")
+                for line in args.vouch_file.read_text(encoding="utf-8").splitlines():
+                    stripped = line.split("#", 1)[0].strip()
+                    if stripped:
+                        vouch_list.append(stripped)
+            counts = refresh_review_register(
+                root,
+                args.outcomes.resolve(),
+                release=args.release,
+                vouch=vouch_list,
+                vouch_changed=args.vouch_changed,
+                allow_removals=args.allow_removals,
+                dry_run=args.dry_run,
+            )
+            mode = "dry-run" if args.dry_run else "updated"
+            print(
+                f"review register {mode}: {counts['total']} total "
+                f"({counts['unchanged']} unchanged, {counts['refreshed_vouched']} vouched, "
+                f"{counts['refreshed_provisional']} changed->provisional, "
+                f"{counts['new_provisional']} new->provisional, {counts['removed']} removed)"
+            )
             return 0
         if args.command == "alignment-population":
             from enterovirus_genbank_curated.align.contract import ARTIFACTS

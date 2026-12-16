@@ -742,7 +742,11 @@ def test_shipped_release_vdpv_lineage_census_and_hygiene(repository_root: Path) 
     # Use the same earliest/latest -> `collection_date[:4]` fallback as production so ordinary
     # single-year/month/day deposits (where interval-bound columns are blank) are all checked.
     documented_cross_year_replicates = {"TECH-PV2-UKR-1999-12209"}
-    assert canon_by_acc["KU198435"]["collection_date"] == "2014"
+    # `2014-01` since the collection-date review of 2026-12-15 (V6-4): the year was never in
+    # doubt, and the month the same paper gives is now carried too. The `[:4]` fallback below is
+    # what makes a month- or day-precision deposit comparable with a year-precision one, so this
+    # record exercises it rather than sidestepping it.
+    assert canon_by_acc["KU198435"]["collection_date"] == "2014-01"
     assert canon_by_acc["KX162715"]["poliovirus_classification"] == "VDPV"
     assert canon_by_acc["KX162715"]["vdpv_lineage_group"] == ""
     assert canon_by_acc["KX162715"]["vdpv_lineage_group_status"] == "unresolved"
@@ -906,3 +910,38 @@ def test_write_vdpv_lineage_groups_preserves_interval_uncertainty_and_countries(
     assert len(rows) == 1
     assert rows[0]["countries_observed"] == "Central African Republic"
     assert (rows[0]["represented_first_year"], rows[0]["represented_last_year"]) == ("2020", "2021")
+
+
+def test_the_reconciliation_tree_thread_count_is_one_so_the_seed_binds() -> None:
+    """Above one thread `--seed` does not determine the tree. IQ-TREE draws from SPRNG inside a
+    parallel search, so the stream is consumed in thread-timing order. Measured on
+    `PV2_vdpv_vp1_masked` (1,832 tips), same command and same seed 42: `-T 4` found -60698.491 and
+    -60706.161 on two runs and `-T 8` found -60661.748, while `-T 1` found -60653.685 twice with
+    byte-identical treefiles. The two `-T 4` runs stood at normalised Robinson-Foulds 0.360 on that
+    tree, which moved recorded support strings, MRCA extra-tip counts and 11 of 357 group
+    reconciliation actions. The cost of the fix is about 2x per tree."""
+    import ast
+    import importlib.util
+
+    script_path = Path(__file__).resolve().parents[1] / "scripts/reconcile_vdpv_lineages.py"
+    spec = importlib.util.spec_from_file_location("reconcile_vdpv_lineages", script_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    assert mod.DEFAULT_THREADS == 1
+
+    # And the CLI default is that constant rather than a second literal, so the declared thread
+    # count has one definition rather than two that can drift apart.
+    tree = ast.parse(script_path.read_text(encoding="utf-8"))
+    defaults = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "add_argument"
+        and any(isinstance(arg, ast.Constant) and arg.value == "--threads" for arg in node.args)
+    ]
+    assert len(defaults) == 1
+    keyword = {kw.arg: kw.value for kw in defaults[0].keywords}["default"]
+    assert isinstance(keyword, ast.Name) and keyword.id == "DEFAULT_THREADS"

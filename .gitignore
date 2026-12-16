@@ -30,8 +30,8 @@ node_modules/
 # one builder, so there is nothing to fall out of sync and nothing to re-stamp.
 # site/dist/ is covered by `dist/`.
 site/data/
-# Probe leftovers. sandbox.py deliberately does not guard os.mkfifo/os.mknod (see
-# docs/review-backlog.md B12), so exercising that gap plants a node inside final/.
+# Probe leftovers. sandbox.py deliberately does not guard os.mkfifo/os.mknod, so exercising
+# that gap plants a node inside final/.
 # git skips non-regular files, so one never shows up as untracked no matter what
 # flags you pass — it just sits in the release tree looking like data. Naming it
 # here does not make git see it, but it does tell a reader the name is expected.

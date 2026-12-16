@@ -1,25 +1,12 @@
 """Transport source values into canonical metadata columns.
 
-This is the *transport* half of canonical metadata: the columns whose shipped value is a
-GenBank value moved into a canonical column, with at most a documented, closed-form
-transformation. It deliberately stops short of the derivation half — the columns whose value
-comes from sequence comparison against a reference panel or from the curated master — because
-those inputs did not exist in this clone. `PENDING_COLUMNS` named each one and why; it is
-empty now.
+This module computes the 12 transported canonical columns (values carried directly from the GenBank
+source record with closed-form parsing for `country` and `admin1`) and determines canonical row
+inclusion from Enterovirus genus membership, active ledger exclusions, and membership rescue
+(byte-identical or capsid amino-acid poliovirus rescue from `derive/evidence.py`).
 
-The split is not a judgement call. `final/audit/projection_provenance.tsv.gz` carries a row for
-exactly fourteen canonical columns, naming the field each was projected from. `locality` is in that
-fourteen and also transports, because its rule is closed-form over one GenBank string
-(R-GEO-LOCALITY-2; R-GEO-LOCALITY-1 is deprecated and projects nothing). The other twelve columns
-carry no projection row because there is no projection: the value is the source value.
-
-All fourteen have a rule now. `sequence_scope` was the last holdout and `derive/scope.py` explains
-why it stayed unwritten so long — the determinant is a record's annotation, not coverage geometry.
-
-The row *set* is also decided here, by `transport_metadata`'s three inclusion predicates. The third
-of them — membership rescue by capsid amino-acid distance — is measured in `derive/evidence.py` and
-passed in, so the carve decision stays in this one place while the measurement that feeds it lives
-with the other sequence work.
+The remaining 16 canonical columns are projected by bound rules and recorded in
+`final/audit/projection_provenance.tsv.gz`.
 
 Two things this module must not do, both of them boundary 1 in `docs/pipeline.md`:
 
@@ -52,7 +39,7 @@ QUALIFIER_COLUMNS = {
     "host_name": "host",
 }
 
-GEO_COLUMNS = ("country", "admin1", "locality")
+GEO_COLUMNS = ("country", "admin1")
 BIOSAMPLE_DATABASE = "BioSample"
 SOURCE_FEATURE_KEY = "source"
 ENTEROVIRUS_GENUS_TAXON = "Enterovirus"
@@ -264,7 +251,6 @@ def transport_metadata(
         geo = parse_geo_loc_name(qualifiers.get((record_id, GEO_QUALIFIER), ""))
         row["country"] = geo.country
         row["admin1"] = geo.admin1
-        row["locality"] = geo.locality
         row["biosample_accession"] = biosamples.get(record_id, "")
         rows.append(row)
 

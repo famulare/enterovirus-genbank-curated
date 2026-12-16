@@ -41,6 +41,7 @@ def build_record_views(
     evidence: Mapping[str, Mapping[str, str]] | None = None,
     membership_evidence: Mapping[str, Mapping[str, str]] | None = None,
     serotype_evidence: Mapping[str, Mapping[str, str]] | None = None,
+    review_statuses: Mapping[str, str] | None = None,
 ) -> list[RecordView]:
     """One view per requested version, in the corpus order the parser emitted.
 
@@ -130,6 +131,7 @@ def build_record_views(
     measured = evidence or {}
     membership_measured = membership_evidence or {}
     serotype_measured = serotype_evidence or {}
+    reviews = review_statuses or {}
     return [
         RecordView(
             version=record["version"],
@@ -144,6 +146,7 @@ def build_record_views(
             serotype_evidence=serotype_measured.get(record["version"], NO_EVIDENCE),
             features=tuple(features.get(record["version"], ())),
             submission_year=submission_years.get(record["version"]),
+            review_status=reviews.get(record["version"], ""),
         )
         for record in tables["records"]
         if record["version"] in wanted

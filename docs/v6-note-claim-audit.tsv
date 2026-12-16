@@ -1,0 +1,17 @@
+group	source	quoted	verdict	recorded	scope
+PV1-ISR-2024-1	groups.notes	SH-aLRT 97.6	stale	97.5	p1
+PV1-ISR-2024-1	groups.notes	monophyletic across all 4 trees	contradicted	masked=1	primary+masked+pos3+p1
+PV2-ANG-HUI-1	groups.notes	monophyletic in VP1 primary & masked trees)	contradicted	primary=1337,masked=1	primary+masked
+PV2-ANG-LNO-2	groups.notes	monophyletic in VP1 primary & masked trees)	contradicted	primary=1	primary+masked
+PV2-CAF-2019-5	groups.notes	SH-aLRT 95.2	stale	96.3	p1
+PV2-CHA-NDJ-1	groups.notes	SH-aLRT 100	unscoped		support for the 11-record Egypt sub-clade, not for the group's own clade
+PV2-COD-2007-1	groups.notes	SH-aLRT 99	rounded	98.8/98.9/99.7	primary+masked+pos3
+PV2-COD-2012-KA6	reconciliation.notes	SH-aLRT 90.5	unscoped		support at the primary-tree grandparent node; the table records the clade
+PV2-ISR-1998-1	groups.notes	SH-aLRT 100	rounded	99.9	p1
+PV2-ISR-2006-1	groups.notes	SH-aLRT 99.6	stale	99.8	p1
+PV2-IUUC-2022	groups.notes	SH-aLRT 97.0	stale	96.9	p1
+PV2-NGA-2006-BOS1	reconciliation.notes	SH-aLRT 87.5	stale	88.2	primary
+PV2-NGA-2011-1	groups.notes	SH-aLRT 99.5	stale	99.9	p1
+PV2-NGA-2014-1	groups.notes	SH-aLRT 97	rounded	97.2	p1
+PV2-NIE-ZAS-1	reconciliation.notes	SH-aLRT 94.0	stale	94.5	primary
+PV2-TCD-2012-1	reconciliation.notes	SH-aLRT 99.4	stale	99.5	p1

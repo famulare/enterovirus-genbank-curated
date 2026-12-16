@@ -7,8 +7,9 @@ This script is an OFFLINE curation/audit helper, never invoked by `evgc build-me
 1. `--prepare-fastas`: Extracts VDPV VP1 (>=250 unambiguous nt), gatekeeper-masked VP1,
    3rd-codon-position VP1, and P1 capsid (>=1500 unambiguous nt) FASTAs from
    `final/alignments/PV{1,2,3}_unified_aln.fasta.gz` and logs input alignment SHA-256s.
-2. `--run-trees`: Runs IQ-TREE2 (GTR+G4, SH-aLRT 1000, seed 42; plus UFBoot 1000 on
-   PV1 primary VP1 and all PV3 trees) on prepared FASTAs and logs version + exact flags.
+2. `--run-trees`: Runs IQ-TREE2 (GTR+G4, SH-aLRT 1000, seed 42, one thread; plus UFBoot
+   1000 on PV1 primary VP1 and all PV3 trees) on prepared FASTAs and logs version +
+   exact flags. One thread is what makes `--seed` bind; see `DEFAULT_THREADS`.
 3. `--verify`: Independently recomputes VP1/P1 unambiguous coverage, exact-VP1 clusters
    (>=250 nt), 4-tree MRCA extra-tip counts, support strings, and reconciliation actions
    from `--trees-dir`, checking exact agreement against `registry/vdpv_lineage_groups.tsv`
@@ -38,6 +39,17 @@ MIN_VP1_NT = 250
 MIN_P1_NT = 1500
 IQTREE_SEED = 42
 IQTREE_MODEL = "GTR+G4"
+# One, and measured rather than conservative: above one thread `--seed` does not determine the
+# result. IQ-TREE draws from SPRNG inside a parallel search, so the stream is consumed in
+# thread-timing order and two identical invocations land on different optima. Measured on
+# PV2_vdpv_vp1_masked (1,832 tips), same command, same seed: -T 4 gave -60698.491 and -60706.161
+# on two runs and -T 8 gave -60661.748, while -T 1 gave -60653.685 twice with byte-identical
+# treefiles; all 12 trees reproduced byte for byte across two full single-threaded runs. Normalised
+# Robinson-Foulds between the two -T 4 runs reached 0.360 on that tree and 0.377 on PV3 VP1, which
+# moved recorded support strings, MRCA extra-tip counts and 11 of 357 group reconciliation actions.
+# Single-threaded also searched better here (IQ-TREE itself warns that 8 threads is too many for
+# these short alignments) and costs about 2x per tree, roughly an hour for all twelve.
+DEFAULT_THREADS = 1
 GENERIC_STRAINS = frozenset(
     {
         "SABIN",
@@ -444,6 +456,10 @@ def run_trees(
     return {
         "iqtree_version": version,
         "seed": IQTREE_SEED,
+        # Reported next to the seed rather than left to be read out of `commands`, because the two
+        # together are what determine the result: a seed without its thread count does not say
+        # which tree this was.
+        "threads": threads,
         "model": IQTREE_MODEL,
         "commands": commands,
     }
@@ -964,7 +980,7 @@ def main(argv: list[str] | None = None) -> int:
         "--trees-dir", type=pathlib.Path, help="Directory holding the 12 IQ-TREE2 treefiles"
     )
     parser.add_argument("--iqtree-bin", default="iqtree2", help="IQ-TREE2 executable")
-    parser.add_argument("--threads", type=int, default=8)
+    parser.add_argument("--threads", type=int, default=DEFAULT_THREADS)
     parser.add_argument("--prepare-fastas", action="store_true")
     parser.add_argument("--run-trees", action="store_true")
     parser.add_argument("--verify", action="store_true")

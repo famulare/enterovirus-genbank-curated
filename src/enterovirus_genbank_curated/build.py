@@ -1,19 +1,13 @@
-"""Pipeline stages that regenerate release artifacts from `raw/`.
+"""Pipeline stages that build release artifacts from `raw/` and `registry/`.
 
-Two stages exist so far, and they are reproducible to different depths.
+* `build_source_layer`: parses the authenticated GenBank archive into 12 normalized tables (TSV.gz,
+  Parquet, and DuckDB).
+* `build_metadata_layer`: carves the canonical corpus, measures sequence evidence, projects all 16
+  derived columns with full provenance, validates cross-column and provenance-contract invariants,
+  reconciles `registry/review_register.tsv.gz`, and writes canonical, audit, curation, and
+  dictionary artifacts.
 
-The **source layer** is complete: `raw/sequence.gb.zip` in, twelve normalized relations out,
-byte-identical to the shipped release, with no registry, no curated master, no network, and no path
-outside the clone.
-
-The **canonical metadata transport** is partial by construction and says so. It carves the canonical
-row set and fills the thirteen columns whose value is a source value; the other thirteen need the
-curated master or a sequence-comparison stage that does not exist here yet. See
-`derive/metadata.py`.
-
-Nothing here reads `final/`. The comparisons against the shipped release live in
-`oracle/parity.py`, and `sandbox.install_input_guard` refuses a `final/` read outright, so that
-separation is a property of the runtime rather than of this docstring.
+Nothing here reads `final/`. `sandbox.install_input_guard` enforces that separation at runtime.
 """
 
 from __future__ import annotations
@@ -36,16 +30,14 @@ from enterovirus_genbank_curated.contracts import (
     LINEAGE_RECONCILIATION_PATH,
     LINEAGE_RECONCILIATION_SCHEMA_PATH,
     LINEAGE_RECONCILIATION_SCHEMA_TITLE,
-    PARITY_SPEC_PATH,
     RULES_SCHEMA_PATH,
     ContractError,
-    assert_raw_manifest_agrees,
     load_decision_contract,
+    load_raw_manifest,
     load_table_contract,
     validate_decision_ledger,
     validate_lineage_groups,
     validate_lineage_reconciliation,
-    validate_parity_spec,
     verify_raw_input,
 )
 from enterovirus_genbank_curated.curate.apply import (
@@ -86,9 +78,13 @@ from enterovirus_genbank_curated.export.dictionaries import (
     write_dictionaries,
     written_audit_shapes,
 )
-from enterovirus_genbank_curated.export.metadata import write_metadata_transport
 from enterovirus_genbank_curated.export.queue import write_curation_queue
-from enterovirus_genbank_curated.export.release import write_release_manifests
+from enterovirus_genbank_curated.export.release import write_build_manifest
+from enterovirus_genbank_curated.export.review import (
+    load_review_register,
+    publish_reviews,
+    review_statuses_by_version,
+)
 from enterovirus_genbank_curated.export.source import (
     write_source_relational,
     write_source_tsv,
@@ -113,6 +109,7 @@ from enterovirus_genbank_curated.validation.invariants import (
     assert_date_precision_invariant,
     assert_every_basis_is_declared,
     assert_locality_basis_invariant,
+    assert_provenance_contract_invariants,
     assert_vdpv_lineage_invariant,
 )
 
@@ -164,16 +161,8 @@ def reject_immutable_output(repository_root: Path, output_dir: Path) -> None:
 
 @contextmanager
 def extracted_flat_file(repository_root: Path) -> Iterator[Path]:
-    """Authenticate the frozen archive, then stream its declared member to a temp file.
-
-    Authentication is not optional and not a warning: `verify_raw_input` re-hashes the archive and
-    the member before anything is parsed, so a corrupted or substituted input fails closed here
-    rather than producing a plausible-looking release.
-    """
-    spec = validate_parity_spec(repository_root / PARITY_SPEC_PATH)
-    raw = spec["raw_input"]
-    assert_raw_manifest_agrees(repository_root, raw)
-    verify_raw_input(repository_root, raw)
+    """Authenticate `raw/` via `raw/raw_manifest.json`, then stream its declared member."""
+    raw = verify_raw_input(repository_root)
 
     member = raw["archive_member"]
     if Path(member).is_absolute() or ".." in Path(member).parts:
@@ -183,7 +172,7 @@ def extracted_flat_file(repository_root: Path) -> Iterator[Path]:
         target = Path(scratch) / member
         target.parent.mkdir(parents=True, exist_ok=True)
         with (
-            zipfile.ZipFile(repository_root / raw["path"]) as archive,
+            zipfile.ZipFile(repository_root / raw["archive"]) as archive,
             archive.open(member) as source,
             target.open("wb") as sink,
         ):
@@ -193,13 +182,8 @@ def extracted_flat_file(repository_root: Path) -> Iterator[Path]:
 
 
 def parse_authenticated_source(repository_root: Path) -> dict[str, list[dict[str, str]]]:
-    """Parse the frozen archive and refuse a corpus that is not the size the contract declares.
-
-    The archive is hash-authenticated, so its record count is a known quantity. Not checking it
-    meant a non-GenBank or empty input produced twelve header-only tables and exited 0.
-    """
-    spec = validate_parity_spec(repository_root / PARITY_SPEC_PATH)
-    expected_records = spec["raw_input"]["record_count"]
+    """Parse the authenticated archive and require its declared record count."""
+    expected_records = load_raw_manifest(repository_root)["record_count"]
 
     with extracted_flat_file(repository_root) as flat_file:
         tables = parse_source_tables(flat_file)
@@ -235,7 +219,12 @@ class MetadataBuildResult:
     output_dir: Path
 
 
-def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBuildResult:
+def build_metadata_layer(
+    repository_root: Path,
+    output_dir: Path,
+    *,
+    allow_review_downgrade: bool = False,
+) -> MetadataBuildResult:
     """Carve the canonical row set and transport every transportable column into it.
 
     The ledger is validated before it is used, not after. `load_excluded_accessions` reads three
@@ -317,6 +306,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # provenance row is not expressible — boundary 5 held structurally rather than by convention.
     evidence = measure_sequence_evidence(tables, sequences, transport.rows, membership_band)
 
+    review_register = load_review_register(repository_root)
     views = build_record_views(
         tables,
         (row["version"] for row in transport.rows),
@@ -324,6 +314,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         evidence,
         membership_band,
         serotype_evidence,
+        review_statuses_by_version(review_register),
     )
     bound = bind_rules(catalog)
     provenance = [
@@ -360,6 +351,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # appends provenance directly bypasses the declared-basis check entirely. This is the same
     # property over the finished table.
     assert_every_basis_is_declared(provenance, bound)
+    assert_provenance_contract_invariants(provenance, bound)
 
     # Every declined cell becomes exactly one queue row, grouped by the input the rule could not
     # decide from. A rule that declines has done its job; the value still has to come from a
@@ -386,7 +378,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         "excluded_as_non_enterovirus": transport.excluded_as_non_enterovirus,
         "included_by_membership_rescue": transport.included_by_membership_rescue,
         "provenance_rows": len(provenance),
-        "dates_not_applicable": not_applicable_dates,
+        "missing_collection_dates": not_applicable_dates,
         "localities_without_geography": locality_bases.get("no_geography_deposited", 0),
         "coherent_digest_groups": coherent_digest_groups,
         "curation_queue_groups": len(queue),
@@ -397,6 +389,20 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # record. This is the artifact a consumer wants; the transport and provenance beside it are how
     # the artifact is checked.
     canonical = assemble_canonical_rows(transport.rows, provenance)
+    row_counts.update(
+        publish_reviews(
+            repository_root,
+            output_dir,
+            canonical,
+            transport.rows,
+            provenance,
+            ledger_rows,
+            [item.as_row() for item in applications],
+            prior=review_register,
+            allow_downgrade=allow_review_downgrade,
+        )
+    )
+    assert_provenance_contract_invariants(provenance, bound)
     lineage_status_counts = assert_vdpv_lineage_invariant(
         canonical, lineage_catalog, lineage_reconciliation
     )
@@ -430,11 +436,6 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
         output_dir, lineage_reconciliation
     )
 
-    # Both counts go in before this call, because `write_metadata_transport` snapshots `row_counts`
-    # into the coverage JSON. A key added after it would reach the build manifest and not the
-    # coverage declaration, and two artifacts disagreeing about the same build is exactly the defect
-    # the coverage declaration exists to prevent.
-    write_metadata_transport(output_dir, transport.rows, row_counts, provenance)
     write_projection_provenance(output_dir, provenance)
     write_curation_queue(output_dir, queue)
     write_decision_applications(output_dir, applications)
@@ -473,6 +474,7 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
             canonical_rows=canonical,
             source_shapes=source_table_shapes(tables),
             audit_shapes=written_audit_shapes(output_dir),
+            provenance=provenance,
         )
     )
 
@@ -480,14 +482,14 @@ def build_metadata_layer(repository_root: Path, output_dir: Path) -> MetadataBui
     # leaves artifacts with no manifest, which is the right way round: an unstamped directory is
     # visibly not a release, where a manifest written first would describe a release that does not
     # exist.
-    write_release_manifests(
+    write_build_manifest(
         output_dir,
         repository_root,
         rows=canonical,
         provenance=provenance,
         row_counts=row_counts,
         application_tally=application_tally,
-        raw_input=validate_parity_spec(repository_root / PARITY_SPEC_PATH)["raw_input"],
+        raw_input=load_raw_manifest(repository_root),
     )
     return MetadataBuildResult(
         rows=transport.rows,

@@ -6,9 +6,11 @@ import pytest
 from enterovirus_genbank_curated.contracts import (
     DECISION_COLUMNS,
     DECISIONS_SCHEMA_PATH,
+    RAW_MANIFEST_PATH,
     ContractError,
     DecisionContract,
     load_decision_contract,
+    load_raw_manifest,
     validate_decision_ledger,
 )
 from enterovirus_genbank_curated.oracle.release import validate_contracts
@@ -46,6 +48,16 @@ def test_ledger_contract_is_derived_from_the_published_schema(
     }
     assert dict(decision_contract.enums)["status"] == {"active", "superseded", "retired"}
     assert [name for name, _ in decision_contract.patterns] == ["decision_id"]
+    # The two collection-date fields constrain `new_value`, and an unconditional pattern cannot
+    # say so: one column carries every registry field's values. Read from the schema's `allOf`
+    # rather than restated, for the same reason the rest of this contract is.
+    assert [
+        (field, column, pattern.pattern)
+        for field, column, pattern in decision_contract.conditional_patterns
+    ] == [
+        ("collection_year_curated", "new_value", "^[0-9]{4}$"),
+        ("collection_date_curated", "new_value", "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$"),
+    ]
 
 
 def test_fixture_ledger_is_human_readable_and_valid(
@@ -100,6 +112,46 @@ def test_fixture_ledger_is_human_readable_and_valid(
             id="renamed_column",
         ),
         pytest.param(
+            (
+                (
+                    "\tcountry\tPakistan\t",
+                    "\tcollection_date_curated\t24-Dec-2020\t",
+                ),
+            ),
+            "collection_date_curated new_value",
+            id="curated_date_is_not_iso",
+        ),
+        pytest.param(
+            (
+                (
+                    "\tcountry\tPakistan\t",
+                    "\tcollection_date_curated\t2022-13-45\t",
+                ),
+            ),
+            "not a valid calendar date",
+            id="curated_date_is_not_calendar_valid",
+        ),
+        pytest.param(
+            (
+                (
+                    "\tcountry\tPakistan\t",
+                    "\tcollection_date_curated\t2023-02-29\t",
+                ),
+            ),
+            "not a valid calendar date",
+            id="curated_date_non_leap_feb_29",
+        ),
+        pytest.param(
+            (
+                (
+                    "\tcountry\tPakistan\t",
+                    "\tcollection_year_curated\t2020-12\t",
+                ),
+            ),
+            "collection_year_curated new_value",
+            id="curated_year_carries_a_month",
+        ),
+        pytest.param(
             (("legacy/location.csv\tactive\t\t\t", "legacy/location.csv\tactive\t\t\t\textra"),),
             "more fields than the header",
             id="extra_field",
@@ -140,3 +192,63 @@ def test_schema_column_drift_fails_closed(tmp_path: Path, repository_root: Path)
     path.write_text(json.dumps(schema), encoding="utf-8")
     with pytest.raises(ContractError, match="must match the documented ledger column order"):
         load_decision_contract(path)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "expected"),
+    [
+        pytest.param(
+            lambda clause: clause.pop("description"),
+            "must declare exactly title, description, if and then",
+            id="undocumented_clause",
+        ),
+        pytest.param(
+            lambda clause: clause["if"]["properties"].update({"status": {"const": "active"}}),
+            "must require and constrain field_name alone",
+            id="conditioned_on_another_column",
+        ),
+        pytest.param(
+            lambda clause: clause["then"]["properties"]["new_value"].update({"minLength": 1}),
+            "must carry a pattern and nothing else",
+            id="unenforced_keyword",
+        ),
+        pytest.param(
+            lambda clause: clause["then"]["properties"].update(
+                {"collection_date": {"pattern": "^.$"}}
+            ),
+            "is not a ledger column",
+            id="unknown_column",
+        ),
+    ],
+)
+def test_a_conditional_the_loader_cannot_enforce_fails_closed(
+    tmp_path: Path, repository_root: Path, mutate, expected: str
+) -> None:
+    """Published as a constraint and enforced by nothing is the one outcome worth refusing.
+
+    `load_decision_contract` reads one shape of conditional — `if` pins `field_name` to a const,
+    `then` puts a pattern on a column — and silently skipping anything else would let the schema
+    promise a rule the ledger never checks.
+    """
+    schema = json.loads((repository_root / DECISIONS_SCHEMA_PATH).read_text(encoding="utf-8"))
+    mutate(schema["allOf"][1])
+    path = tmp_path / "decisions.schema.json"
+    path.write_text(json.dumps(schema), encoding="utf-8")
+    with pytest.raises(ContractError, match=expected):
+        load_decision_contract(path)
+
+
+def test_raw_manifest_validates_and_rejects_missing_keys(
+    tmp_path: Path, repository_root: Path
+) -> None:
+    manifest = load_raw_manifest(repository_root)
+    assert manifest["record_count"] == 25727
+    assert manifest["archive"] == "raw/sequence.gb.zip"
+
+    broken = dict(manifest)
+    broken.pop("archive_sha256")
+    raw_dir = tmp_path / "raw"
+    raw_dir.mkdir()
+    (tmp_path / RAW_MANIFEST_PATH).write_text(json.dumps(broken), encoding="utf-8")
+    with pytest.raises(ContractError, match="missing required keys"):
+        load_raw_manifest(tmp_path)

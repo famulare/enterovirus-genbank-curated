@@ -1,6 +1,6 @@
 # How this dataset was made
 
-A short history of how this dataset was built, April to November 2026. It covers:
+A short history of how this dataset was built, April to December 2026. It covers:
 
 - what data was chosen;
 - how curation worked;
@@ -30,11 +30,28 @@ The first three months of work happened in a prior private repo. This repo was c
 | 11-21 | this repo | Release 5.4.0. A membership rule already identified the poliovirus serotype from capsid amino-acid distance, but the typing rule never consumed it. That left 335 poliovirus records blank in `virus_type` and 332 of them out of the per-serotype alignments, 146 of those cVDPV. Wiring it in recovered 324 cells, all 322 shared with 2.4.1 agreeing, and rebuilt the five poliovirus-containing alignments. |
 | 12-12 | this repo | Release 5.5.0 (Issue #9). Appended `vdpv_lineage_group` and `vdpv_lineage_group_status` (columns 27–28, `R-LINEAGE-1` / `R-LINEAGE-STATUS-1`) backed by exhaustive Stage 1 + Stage 2 reconciliation: 357 active lineage groups and 2,752 offline 4-tree-reconciled VDPV records (2,523 `grouped`, 220 `singleton`, 9 honestly `unresolved` — 8 non-VP1/<250-nt fragments plus 1 verified deposit discrepancy, suspected duplicate upload `KX162715`, 21,553 `not_applicable`; reproducible 30-nt primer masks on 4 untrimmed CODEHOP partial VP1s; 9 genuinely undated groups with blank event years). Landed `R-DATE-2` 1.1.0 (Direct Submission year ceiling + `city_case_year` + numeric-range guard across 131 date transitions, including 4 Amish `2005`, Israel `OR537386` `2022`, and Brazil `KU198435` `2014` overrides), 460 classification/construct hygiene and peer-reviewed promotion overrides (21 prior overrides superseded; 140 Stage 2 hygiene exclusions including `E00768` patent construct and `KU598889` Biysk indel artifact; 279 cVDPV/iVDPV promotions including `PV2-IUUC-2022`), hardened `ISO-*`/`TECH-*`/`CLONE-*` replicate guards, interval-preserving group date bounds plus `countries_observed` in group audits, and Hardened Option C coloring + stacked-canvas cohort highlighting in `site/`. MSAs unchanged. |
 
+### Detailed release notes
+
+The README at the 5.5.0 revision preserves the original investigations,
+record identifiers, citations and links for each 5.x release. Some of the
+notes describe earlier builds in the present tense. For what can be
+verified in 5.5.0, see the [reproducibility guide](reproducibility.md).
+The [changelog](../CHANGELOG.md) summarizes changes to the data.
+
+- [5.5.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-550)
+- [5.4.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-540)
+- [5.3.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-530)
+- [5.2.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-520)
+- [5.1.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-510)
+- [5.0.0](https://github.com/famulare/enterovirus-genbank-curated/blob/04d159bc934497f8a9f9da205d1f09ecd12f40fe/README.md#release-500)
+
 ## 1. Data choice
 
 **Source.** NCBI GenBank Nucleotide was queried on 05-07 with poliovirus organism terms plus "polio" free-text terms, returning 25,727 records ([`raw/genbank_query.md`](../raw/genbank_query.md)).
-- The download is frozen in `raw/` and authenticated by `raw/raw_manifest.json`.
-- It has changed twice: the initial release and a manifest path fix.
+- [The retrieval record](../raw/raw_manifest.json) describes the frozen download.
+  In the 2.x–5.x era, the archive check verified the raw download against the 2.4.1 contract.
+- The initial import and a subsequent manifest path correction account for
+  the two changes to `raw/`.
 
 **Membership comes from metadata names, not from a sequence band.**
 - Poliovirus has been notifiable for decades, so a GenBank poliovirus organism call is very likely correct.
@@ -313,7 +330,7 @@ Most of these came from a specific failure described in sections 4 and 5.
   - Each of the four rounds of external review on the 2.1.5 release found a validation that could not fail.
   - On 07-29 Mike named the cause: "these task lists have been longer than the coherence time you can maintain".
   - After that, adversarial review was standing practice. The 07-29 sweep in this repo used four independent Opus reviewers and found about 59 defects.
-  - Single-reviewer recall was low, and fixing introduced close to one new defect per fix ([`review-backlog.md`](review-backlog.md)).
+  - Single-reviewer recall was low, and fixing introduced close to one new defect per fix (recorded in the historical 5.x review backlog).
   - The result was a working agreement: no guarantee without a test that fails, and nothing an agent writes is certified by that agent.
 - **Oracles that agents cannot game.**
   - Parity contracts recompute hashes from the bytes.

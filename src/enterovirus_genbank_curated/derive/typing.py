@@ -1,15 +1,7 @@
-"""`virus_type` — the enterovirus type, read out of the organism name.
+"""`virus_type` — enterovirus type from ledger, organism name, definition, or sequence evidence.
 
-The shipped `R-TYPE-1` projects a curated `enterovirus_type` or `serotype` and records
-`name_derived` as the basis for 12,792 of its rows. That basis is the whole method, and it is
-recoverable: the NCBI organism name a depositor chose *is* the type, in a naming convention regular
-enough to parse.
-
-Measured over the shipped release: of the 223 distinct organism names on `name_derived` rows, **220
-map to exactly one type**. The three that do not are `Enterovirus A`, `Enterovirus B` and
-`Enterovirus C` — bare species names, which carry no type at all and were typed upstream from the
-sequence. So the name determines the type wherever the name states one, and states nothing where it
-does not. That is the cleanest split in this whole rewrite.
+Implements `R-TYPE-2`. Bare species names (`Enterovirus A`, `Enterovirus B`, `Enterovirus C`) carry
+no type on their own and fall through to abbreviated definition tokens or sequence evidence.
 
 ## The convention, and the four traps in it
 
@@ -111,10 +103,14 @@ from collections.abc import Mapping
 from typing import Any
 
 from enterovirus_genbank_curated.derive.outcome import (
+    BASIS_UNRESOLVED,
     MEMBERSHIP_BAND_CODONS_KEY,
     MEMBERSHIP_BAND_DISTANCE_KEY,
     MEMBERSHIP_BAND_REFERENCE_KEY,
     MEMBERSHIP_BAND_SEROTYPE_KEY,
+    PREFIX_EVIDENCE,
+    PREFIX_LEDGER,
+    PREFIX_RECORD,
     RecordView,
     RuleOutcome,
 )
@@ -258,8 +254,8 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
         if not curated:
             return RuleOutcome(
                 value="",
-                evidence_basis="",
-                source_field=field,
+                evidence_basis=BASIS_UNRESOLVED,
+                source_field=f"{PREFIX_LEDGER}{field}",
                 source_value=raw,
                 unresolved_reason=UNRESOLVED_CURATED_UNKNOWN,
                 manual_override=True,
@@ -267,7 +263,7 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
         return RuleOutcome(
             value=curated,
             evidence_basis=BASIS_LEDGER,
-            source_field=field,
+            source_field=f"{PREFIX_LEDGER}{field}",
             source_value=raw,
             manual_override=True,
         )
@@ -278,7 +274,7 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
         return RuleOutcome(
             value=derived,
             evidence_basis=BASIS_SEROTYPE_NAME if serotype else BASIS_TYPE_NAME,
-            source_field=ORGANISM_FIELD,
+            source_field=f"{PREFIX_RECORD}{ORGANISM_FIELD}",
             source_value=organism,
         )
 
@@ -287,14 +283,10 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
         return RuleOutcome(
             value=from_definition,
             evidence_basis=BASIS_TYPE_DEFINITION,
-            source_field=DEFINITION_FIELD,
+            source_field=f"{PREFIX_RECORD}{DEFINITION_FIELD}",
             source_value=definition,
         )
 
-    # Poliovirus capsid-AA serotype evidence from R-MEMBERSHIP-AA-1's poliovirus band (<8% AA
-    # p-distance to nearest Sabin over >=50 capsid codons). Gated on `resolved_partition(view) ==
-    # POLIOVIRUS` so a curator ruling `is_poliovirus=FALSE` can never be contradicted by a
-    # poliovirus serotype call.
     if view.serotype_evidence and resolved_partition(view) == POLIOVIRUS:
         band_serotype = view.serotype_evidence.get(MEMBERSHIP_BAND_SEROTYPE_KEY, "")
         if band_serotype:
@@ -304,18 +296,16 @@ def virus_type(parameters: Mapping[str, Any], view: RecordView) -> RuleOutcome:
             return RuleOutcome(
                 value=band_serotype,
                 evidence_basis=BASIS_SEROTYPE_CAPSID_AA,
-                source_field=MEMBERSHIP_BAND_DISTANCE_KEY,
+                source_field=f"{PREFIX_EVIDENCE}{MEMBERSHIP_BAND_DISTANCE_KEY}",
                 source_value=(
                     f"{distance}% over {codons} capsid codons vs {band_serotype} ({reference})"
                 ),
             )
 
-    # The organism name is still what is reported as unresolved, not the definition line: it is the
-    # field a curator would fix, and the queue groups by it.
     return RuleOutcome(
         value="",
-        evidence_basis="",
-        source_field=ORGANISM_FIELD,
+        evidence_basis=BASIS_UNRESOLVED,
+        source_field=f"{PREFIX_RECORD}{ORGANISM_FIELD}",
         source_value=organism,
         unresolved_reason=UNRESOLVED_NO_TYPE_IN_NAME,
     )

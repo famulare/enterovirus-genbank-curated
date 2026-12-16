@@ -80,13 +80,7 @@ RULE_FIELD_ORDER = (
     "status",
 )
 ACTIVE_RULE_STATUS = "active"
-# Every rule in the catalog: the 28 release 2.4.1 published, plus the 13 the rewrite added
-# (including R-LINEAGE-1 and R-LINEAGE-STATUS-1 in release 5.5.0). Since 2026-08-12
-# `export/audit.py` publishes all of them, so this is also the shipped `rules.tsv.gz` row count.
-EXPECTED_RULE_COUNT = 41
-# `BASELINE_VIEW_RULE_COUNT = 28` stood here until 2026-08-12: how many rules carried 2.4.1's own
-# `rule_version` and so appeared in the frozen `final/audit/rules.tsv.gz`. The view is the whole
-# catalog now, so the number counts nothing and is gone rather than kept as prose.
+EXPECTED_RULE_COUNT = 17
 
 
 @dataclass(frozen=True)
@@ -121,7 +115,7 @@ class RuleImplementation:
     declared_bases: frozenset[str]
     fn: Callable[..., Any]
     # Canonical fields this body emits, when it emits more than the catalog's own `field_name`.
-    # R-DATE-RANGE-1 is the case that forced it: one rule, two columns. Empty means single-field.
+    # R-DATE-RANGE-2 is the case that requires it: one rule, two columns. Empty means single-field.
     fields: tuple[str, ...] = ()
 
 
@@ -134,65 +128,14 @@ class BoundRule:
 
 RULE_IMPLEMENTATIONS: dict[str, RuleImplementation] = {}
 
-# Every rule whose body does not exist yet, and the input it is waiting on. The same honesty
-# `derive/metadata.py`'s `PENDING_COLUMNS` provides for columns, at the rule layer. Two kinds:
-# superseded 2.4.1 keys retained so the published catalog still lists the rule its successor
-# replaced, and stages genuinely unwritten. 26 entries against 12 registered bodies, which is the
-# 38 the catalog declares. (This comment read "28 of 28 today" until 2026-08-12, a count that
-# matched neither number.)
 PENDING_IMPLEMENTATIONS: dict[str, str] = {
-    "derive.scope.sequence_scope_v241": (
-        "superseded by R-SCOPE-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.typing.virus_type_v241": (
-        "superseded by R-TYPE-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.classification.poliovirus_classification_v241": (
-        "superseded by R-CLASS-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.classification.reconcile_aa_band": "needs capsid AA p-distance",
-    "derive.epi.sample_origin_v241": (
-        "superseded by R-ORIGIN-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.epi.surveillance_stream_v241": (
-        "superseded by R-SURVEILLANCE-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.epi.specimen_type_v241": (
-        "superseded by R-SPECIMEN-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.dates.collection_date_v241": (
-        "superseded by R-DATE-2; retained only so the frozen 2.4.1 rule view still lists R-DATE-1"
-    ),
-    "derive.dates.collection_date_precision_v241": (
-        "superseded by R-DATE-PRECISION-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.dates.collection_year_bounds_v241": (
-        "superseded by R-DATE-RANGE-2; retained for the frozen 2.4.1 rule view"
-    ),
-    "derive.engineered.engineered_or_construct_v241": (
-        "superseded by R-CONSTRUCT-2; retained for the frozen 2.4.1 rule view"
-    ),
     "derive.carve.canonical_inclusion": (
-        "the carve predicate exists in derive/metadata.py but is not yet a bound rule"
+        "enforced in derive/metadata.py (carve predicate, not a single-column projection)"
     ),
-    "derive.geo.locality_v241": (
-        "superseded by R-GEO-LOCALITY-2; retained for the frozen 2.4.1 rule view"
+    "derive.evidence.poliovirus_membership": (
+        "parameters loaded at runtime in build.py for derive/evidence.py "
+        "(sequence band, not a single-column projection)"
     ),
-    "derive.evidence.sequence_tier_wild": "needs the pairwise sequence-evidence stage",
-    "derive.evidence.sequence_tier_sabin_like": "needs the pairwise sequence-evidence stage",
-    "derive.evidence.poliovirus_membership": "needs the pairwise sequence-evidence stage",
-    "derive.evidence.serotype_coverage_guard": "needs the pairwise sequence-evidence stage",
-    "derive.recombination.scoring_windows": "needs the pairwise sequence-evidence stage",
-    "derive.recombination.chimera_tier": "needs the pairwise sequence-evidence stage",
-    "derive.recombination.capsid_free_promotion": "needs the pairwise sequence-evidence stage",
-    "derive.ev_typing.nt_identity": (
-        "needs a per-EV-type reference panel, which no declared input carries"
-    ),
-    "derive.ev_typing.overlap_floor": "needs a per-EV-type reference panel",
-    "derive.ev_typing.polio_suspect_overlap_floor": "needs a per-EV-type reference panel",
-    "derive.ev_typing.kmer_prefilter": "needs a per-EV-type reference panel",
-    "derive.ev_typing.topk_same_type": "needs a per-EV-type reference panel",
-    "derive.ev_typing.topk_all": "needs a per-EV-type reference panel",
 }
 
 
@@ -453,20 +396,7 @@ def assert_parameters_are_described(specs: Iterable[RuleSpec]) -> None:
 #
 # Keep this small and keep the reasons. An entry added to silence the check, rather than because the
 # number really is a citation, converts the check back into the decoration it replaced.
-CITED_MEASUREMENTS: dict[str, frozenset[str]] = {
-    # The chunked-homogeneity guard's own calibration: the three broken windows that motivated the
-    # floor sit at these internal deviations, and the next-highest genuine one at 8.1. They are the
-    # evidence that the declared floor sits in a real gap rather than being fitted to three cases.
-    # ...and the span the named wild parents occupy relative to the Sabin strains derived from
-    # them. Reported to show why the divergence band cannot decide them: 1.6 is inside the
-    # Sabin-like ceiling's neighbourhood and 13.4 is below the wild floor, so every one of the 12
-    # lands in the middle. Neither is a threshold anything compares against.
-    "R-CLASS-2": frozenset({"21.5", "21.8", "55.2", "8.1", "1.6", "13.4"}),
-    # The coverage-geometry fit this rule replaced. R-SCOPE-2's description reports it to explain
-    # why the column was recorded as blocked for so long, and why the conclusion drawn from it was
-    # wrong: 86.7 percent was a real measurement of the wrong model.
-    "R-SCOPE-2": frozenset({"86.7"}),
-}
+CITED_MEASUREMENTS: dict[str, frozenset[str]] = {}
 
 _DECIMAL = re.compile(r"(?<![\d.])\d+\.\d+(?![\d.])")
 

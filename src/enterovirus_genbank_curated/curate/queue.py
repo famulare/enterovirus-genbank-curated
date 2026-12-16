@@ -87,10 +87,11 @@ RULE_PARAMETER_REASONS = frozenset(
 )
 
 # Declines that are *consequences* of another field declining, not work of their own.
-# `curation_status` is release policy over `virus_group`: resolving the membership resolves the
-# status too. Queueing both would ask for twice the decisions that exist, and a queue that
-# overstates its own size is worse than no queue.
-CONSEQUENTIAL_REASONS = frozenset({"follows_unresolved_virus_group"})
+# Declines that are consequential on an undecided partition or an intentional poliovirus-only scope
+# boundary are excluded from the curation queue so the queue stays focused on actionable questions.
+CONSEQUENTIAL_REASONS = frozenset(
+    {"follows_unresolved_virus_group", "not_determined_outside_poliovirus"}
+)
 
 EXAMPLES_PER_GROUP = 3
 

@@ -85,15 +85,16 @@ APPLICATION_STATUSES = frozenset(
 
 NOT_IN_FORCE = {"retired": NOT_IN_FORCE_RETIRED, "superseded": NOT_IN_FORCE_SUPERSEDED}
 
-# Ledger `field_name` -> the canonical fields it can reach. One ledger field may reach several: an
-# `is_poliovirus` assertion decides the partition, and `curation_status` follows from it. Backlog
-# B27
-# is the absence of exactly this map.
+# Ledger `field_name` -> the canonical fields it directly governs.
 REGISTRY_FIELD_TO_CANONICAL: dict[str, tuple[str, ...]] = {
-    "is_poliovirus": ("virus_group", "curation_status"),
+    "is_poliovirus": ("virus_group",),
     "origin_class": ("sample_origin",),
     "specimen_type": ("specimen_type",),
     "collection_year_curated": ("collection_date", "collection_date_precision"),
+    # Its precision-carrying sibling, and it has to reach both columns for the same reason: the
+    # table is where a reader sees that an override moved `collection_date_precision` as well as
+    # the date, with the counterfactual beside it.
+    "collection_date_curated": ("collection_date", "collection_date_precision"),
     "sampling_frame": ("surveillance_stream",),
     "classification": ("poliovirus_classification",),
     "verified_classification": ("poliovirus_classification",),

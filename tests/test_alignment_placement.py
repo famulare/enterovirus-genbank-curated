@@ -10,6 +10,7 @@ that the metric would *notice*, which the corpus alone cannot show while every a
 
 from __future__ import annotations
 
+import csv
 import gzip
 import json
 from pathlib import Path
@@ -134,14 +135,16 @@ def test_the_built_artifacts_place_their_addon_rows_well(
     `codon.drop_unsequenced_codon_columns` — the shipped CDS is 7,503 columns with 25,155 N — and
     the `--lop` fix this gate watches bought 0.13 pp of placement and no width at all.
     """
-    from enterovirus_genbank_curated.align import population
-
     built = repository_root / "final/alignments" / f"{name}_aln.fasta.gz"
     if not built.is_file():
         pytest.skip(f"{name} not promoted yet")
     lo, width = cds_block_bounds(repository_root, name)
-    records = population.load_all_records(repository_root)
-    tier = {key.split(".")[0]: value.tier for key, value in records.items()}
+    coverage_path = repository_root / "final/alignments" / f"{name}.coverage.tsv.gz"
+    tier: dict[str, str] = {}
+    with gzip.open(coverage_path, "rt", encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle, delimiter="\t"):
+            if row["block"] == "cds":
+                tier[row["accession"]] = row["tier"]
     summary, failures = placement.check_addon_placement(
         read_cds_block(built, lo, width), lambda acc: tier.get(acc, "backbone"), name
     )

@@ -1,36 +1,8 @@
-"""The four shipped data dictionaries, with every count measured rather than remembered.
+"""Generate the four release data dictionaries with build-measured counts and dependencies.
 
-These were carried from release 2.4.1 as opaque bytes, and by 2026-08-14 all four were wrong:
-
-* `canonical_data_dictionary.tsv` froze `nonempty_count`/`row_count` at 24,301 against a built carve
-  of 24,308, and still reported `sequence_scope` as 24,301-of-24,301 non-empty while the column
-  shipped **empty on every row**. A dictionary that calls a column fully populated when it is
-  entirely blank is worse than no dictionary.
-* `audit_data_dictionary.tsv` documented `manual_decisions`, which has not shipped since the
-  promotion, and `canonical_projection_provenance`, which ships as `projection_provenance.tsv.gz`.
-  It pinned `rules` at 28 rows and 4 columns against 39 and 5, and omitted three tables that do
-  ship — `classification_divergence`, `decision_applications` and `membership_rescue`.
-* `controlled_vocabularies.tsv` declared seven field vocabularies and omitted `sample_origin`,
-  `surveillance_stream`, `specimen_type` and `virus_type` — the four columns whose ledger assertions
-  are written with no vocabulary check at all, which is precisely where a declared vocabulary earns
-  its keep.
-* `source_schema_dictionary.tsv` pinned per-table row counts from a parse the build now regenerates
-  every run.
-
-## The split: prose is declared data, numbers are measurements
-
-The per-column prose is authored content and has to live somewhere, so it lives in
-`registry/dictionaries/` beside `registry/rules.json` — hand-editable, diffable, and an *input* to
-the build rather than a copy of its output. It was carried verbatim from what 2.4.1 shipped, because
-it was hand-written and good.
-
-Every **count** is computed here from the tables being written, in the build that writes them. That
-is the whole difference between this module and the bytes it replaces: a number in a dictionary is
-now a measurement of the release it ships with and has no second place to drift from.
-
-Putting the prose in Python literals was tried first and rejected: 769 lines of long strings in a
-module, exceeding the line limit and needing a lint exception, to hold data that `registry/` already
-exists to hold.
+Per-column prose lives in `registry/dictionaries/`; row counts, non-empty counts, and
+`input_dependencies` are measured directly from the build output so dictionary metadata cannot
+drift from the shipped tables.
 """
 
 from __future__ import annotations
@@ -52,13 +24,46 @@ AUDIT_RELATIVE = "dictionaries/audit_data_dictionary.tsv"
 SOURCE_RELATIVE = "dictionaries/source_schema_dictionary.tsv"
 VOCABULARIES_RELATIVE = "dictionaries/controlled_vocabularies.tsv"
 
-# The declared prose columns, and then the measured ones. Order is the shipped column order.
 CANONICAL_PROSE_COLUMNS = (
     "column_name", "definition", "logical_type", "physical_type", "nullable", "key_role",
     "controlled_vocabulary", "missing_value_semantics", "unit", "source_or_curated", "derivation",
-    "example", "ml_utility", "ml_leakage_risk",
+    "example",
 )
-CANONICAL_DICT_COLUMNS = (*CANONICAL_PROSE_COLUMNS, "nonempty_count", "row_count")
+CANONICAL_DICT_COLUMNS = (
+    *CANONICAL_PROSE_COLUMNS,
+    "input_dependencies",
+    "nonempty_count",
+    "row_count",
+)
+
+# Literal upstream input classes for the 12 transported canonical columns.
+TRANSPORTED_INPUT_DEPENDENCIES: Mapping[str, str] = {
+    "accession": "record",
+    "version": "record",
+    "sequence_sha256": "sequence",
+    "sequence_length_nt": "sequence",
+    "ncbi_taxid": "record",
+    "organism_name": "record",
+    "isolate_name": "qualifier",
+    "strain_name": "qualifier",
+    "host_name": "qualifier",
+    "country": "qualifier",
+    "admin1": "qualifier",
+    "biosample_accession": "record",
+}
+
+_SOURCE_PREFIX_TO_DEPENDENCY: Mapping[str, str] = {
+    "qualifier:": "qualifier",
+    "record:": "record",
+    "evidence:": "sequence_evidence",
+    "identifier:": "identifier",
+    "derived:": "derived",
+    "ledger:": "ledger",
+}
+
+# Tables documented in `audit_fields.tsv` whose files are carried or assembled outside
+# `build-metadata` (alignments coverage sidecars and release_file_manifest).
+EXTERNAL_AUDIT_TABLES = frozenset({"alignment_coverage", "release_file_manifest"})
 
 TABLE_PROSE_COLUMNS = (
     "table_name", "column_name", "definition", "logical_type", "physical_type", "nullable",
@@ -99,16 +104,43 @@ def read_declared(path: Path, columns: Sequence[str]) -> list[dict[str, str]]:
     return out
 
 
-def canonical_dictionary_rows(
-    declared: Sequence[Mapping[str, str]], rows: Sequence[Mapping[str, str]]
-) -> list[dict[str, str]]:
-    """One row per canonical column, with `nonempty_count` measured over `rows`.
+def _dependency_class(source_field: str) -> str:
+    if not source_field:
+        return ""
+    if source_field == "review_register":
+        return "review_register"
+    for prefix, label in _SOURCE_PREFIX_TO_DEPENDENCY.items():
+        if source_field.startswith(prefix):
+            return label
+    raise ContractError(f"cannot classify provenance source_field {source_field!r}")
 
-    Both directions are checked. A canonical column with no declared prose would otherwise ship a
-    blank definition, and a documented column the table does not have would describe nothing — which
-    is how `manual_decisions` stayed in the audit dictionary for three releases after it stopped
-    being written.
-    """
+
+def measure_input_dependencies(
+    provenance: Sequence[Mapping[str, str]],
+) -> dict[str, str]:
+    """Compute build-measured `input_dependencies` per canonical column."""
+    observed: dict[str, set[str]] = {}
+    for row in provenance:
+        dep = _dependency_class(row.get("source_field", ""))
+        if dep:
+            observed.setdefault(row["canonical_field"], set()).add(dep)
+    dependencies: dict[str, str] = {}
+    for column in CANONICAL_COLUMNS:
+        if column in observed:
+            dependencies[column] = ";".join(sorted(observed[column]))
+        elif column in TRANSPORTED_INPUT_DEPENDENCIES:
+            dependencies[column] = TRANSPORTED_INPUT_DEPENDENCIES[column]
+        else:
+            dependencies[column] = ""
+    return dependencies
+
+
+def canonical_dictionary_rows(
+    declared: Sequence[Mapping[str, str]],
+    rows: Sequence[Mapping[str, str]],
+    provenance: Sequence[Mapping[str, str]] = (),
+) -> list[dict[str, str]]:
+    """One row per canonical column, with `input_dependencies` and `nonempty_count` measured."""
     prose = {row["column_name"]: row for row in declared}
     undocumented = [column for column in CANONICAL_COLUMNS if column not in prose]
     if undocumented:
@@ -122,10 +154,12 @@ def canonical_dictionary_rows(
             f"{CANONICAL_FIELDS_PATH} documents columns the canonical table does not have: "
             f"{orphaned}"
         )
+    dependencies = measure_input_dependencies(provenance)
     total = len(rows)
     return [
         {
             **{name: prose[column][name] for name in CANONICAL_PROSE_COLUMNS},
+            "input_dependencies": dependencies[column],
             "nonempty_count": str(sum(1 for row in rows if row.get(column, ""))),
             "row_count": str(total),
         }
@@ -137,17 +171,14 @@ def table_dictionary_rows(
     declared: Sequence[Mapping[str, str]],
     shapes: Mapping[str, tuple[Sequence[str], int]],
     where: str,
+    *,
+    optional_tables: frozenset[str] = frozenset(),
 ) -> list[dict[str, str]]:
-    """Per-table column documentation plus that table's measured row count.
-
-    `shapes` maps table name to `(columns, row_count)` as actually written. Every documented table
-    must be present and every present table documented, and within a table every column must be
-    documented — the three ways this file went stale, each now a build failure.
-    """
+    """Per-table column documentation plus that table's measured row count."""
     documented = {(row["table_name"], row["column_name"]) for row in declared}
     documented_tables = {row["table_name"] for row in declared}
     missing_tables = sorted(set(shapes) - documented_tables)
-    extra_tables = sorted(documented_tables - set(shapes))
+    extra_tables = sorted(documented_tables - set(shapes) - optional_tables)
     if missing_tables or extra_tables:
         raise ContractError(
             f"{where} documents tables {extra_tables} that are not written and omits "
@@ -164,14 +195,14 @@ def table_dictionary_rows(
     stale = sorted(
         (table, column)
         for table, column in documented
-        if column not in shapes[table][0]
+        if table in shapes and column not in shapes[table][0]
     )
     if stale:
         raise ContractError(f"{where} documents columns that are not written: {stale}")
     return [
         {
             **{name: row[name] for name in TABLE_PROSE_COLUMNS},
-            "row_count": str(shapes[row["table_name"]][1]),
+            "row_count": str(shapes[row["table_name"]][1]) if row["table_name"] in shapes else "",
         }
         for row in declared
     ]
@@ -192,27 +223,7 @@ def source_table_shapes(
 
 
 def written_audit_shapes(output_dir: Path) -> dict[str, tuple[Sequence[str], int]]:
-    """`(columns, rows)` per audit table, read back off what this build just wrote.
-
-    Deliberately measured from the artifacts rather than from the writers' column constants. The
-    dictionary's job is to describe the tables it ships beside, and the only way to be sure it does
-    is to open them. It also means a table that stops being written fails here — `manual_decisions`
-    vanished three releases ago and the dictionary went on describing 2,912 rows of it.
-
-    The file set comes from `BUILD_ARTIFACT_RELATIVES`, not from listing the directory. An earlier
-    draft globbed `audit/` and the undeclared-input guard stopped the build on
-    `record_disposition.tsv.gz`, which was then a carried file written by nothing. It has a writer
-    now (`export/audit.py`) and is documented like any other. Globbing a build destination is how
-    you read the previous release by accident, which is the one thing this pipeline must never do,
-    so the file set is still declared rather than discovered.
-
-    So this documents what `build-metadata` writes, which is not everything under `final/audit/`.
-    Two files ship there and are deliberately absent from the dictionary rather than described from
-    a remembered shape: `sequence_evidence.tsv.gz`, carried without a producer until the deferred EV
-    reference-panel pass gives it one, and `release_file_manifest.tsv`, which is the manifest rather
-    than an audit table and declares its own columns while hashing the rest. Describing a carried
-    file from a remembered shape is how this dictionary went wrong in the first place.
-    """
+    """`(columns, rows)` per written audit, curation, and reference-region table."""
     import csv
     import gzip
 
@@ -220,8 +231,9 @@ def written_audit_shapes(output_dir: Path) -> dict[str, tuple[Sequence[str], int
 
     csv.field_size_limit(1 << 30)
     shapes: dict[str, tuple[Sequence[str], int]] = {}
+    prefixes = ("audit/", "curation/", "alignments/")
     for relative in BUILD_ARTIFACT_RELATIVES:
-        if not relative.startswith("audit/") or relative.endswith(".json"):
+        if not relative.startswith(prefixes) or not relative.endswith((".tsv", ".tsv.gz")):
             continue
         path = output_dir / relative
         opener = gzip.open if path.suffix == ".gz" else open
@@ -240,11 +252,13 @@ def write_dictionaries(
     canonical_rows: Sequence[Mapping[str, str]],
     source_shapes: Mapping[str, tuple[Sequence[str], int]],
     audit_shapes: Mapping[str, tuple[Sequence[str], int]],
+    provenance: Sequence[Mapping[str, str]] = (),
 ) -> dict[str, int]:
     """Write all four dictionaries. Returns row counts for the build manifest."""
     canonical = canonical_dictionary_rows(
         read_declared(repository_root / CANONICAL_FIELDS_PATH, CANONICAL_PROSE_COLUMNS),
         canonical_rows,
+        provenance,
     )
     write_tsv(output_dir / CANONICAL_RELATIVE, CANONICAL_DICT_COLUMNS, canonical)
 
@@ -259,6 +273,7 @@ def write_dictionaries(
         read_declared(repository_root / AUDIT_FIELDS_PATH, TABLE_PROSE_COLUMNS),
         audit_shapes,
         AUDIT_FIELDS_PATH,
+        optional_tables=EXTERNAL_AUDIT_TABLES,
     )
     write_tsv(output_dir / AUDIT_RELATIVE, TABLE_DICT_COLUMNS, audit)
 

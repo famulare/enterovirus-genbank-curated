@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Enterovirus GenBank Curated — data explorer</title>
-<meta name="description" content="An exploration surface for the enterovirus-genbank-curated data release: synonymous versus non-synonymous divergence, nucleotide and protein distance, and nucleotide and protein phylogeny over every curated GenBank enterovirus sequence.">
+<title>Curated GenBank sequences for Enterovirus C (EV-C)</title>
+<meta name="description" content="Explore curated GenBank sequences for Enterovirus C (EV-C). Poliovirus records received intensive human review. Coverage of other enterovirus species is incomplete.">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css">
 <script data-collect-dnt="true" async defer src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
@@ -15,7 +15,7 @@
 <a class="skip-link" href="#main-content">Skip to content</a>
 
 <header class="site-header">
-  <a class="wordmark" href="#top">ENTEROVIRUS GENBANK CURATED</a>
+  <a class="wordmark" href="#top">Curated GenBank sequences for Enterovirus C (EV-C)</a>
   <nav class="chapter-nav" aria-label="Sections">
     <a href="#divergence">Divergence</a>
     <a href="#distance">Distance</a>
@@ -42,19 +42,16 @@
 <main id="main-content" class="app-shell">
 
   <div class="hero">
-    <!-- The saffron band's wordmark is the visible page title; this carries the
-         same text into the document outline so the page is not h1-less. -->
-    <h1 class="visually-hidden">Enterovirus GenBank Curated — data explorer</h1>
-    <p class="lede">Curated GenBank enterovirus sequence data with all fields normalized and
-      missing epidemiological data pulled in from the many related papers. Descriptive data
-      visualizations, with one selection and one color driving all six views. Raw GenBank source
-      complete as of <span id="raw-date">…</span>.</p>
-    <p class="maintainer">Maintained by <a href="https://github.com/famulare">Mike Famulare</a> at
-      the <a href="https://www.idmod.org/">Institute for Disease Modeling</a>, part of the
-      <a href="https://www.gatesfoundation.org/">Gates Foundation</a>’s Global Health Division.
-      Data, provenance and pipeline:
-      <a href="https://github.com/famulare/enterovirus-genbank-curated">enterovirus-genbank-curated
-      on GitHub</a>.</p>
+    <h1 class="visually-hidden">Curated GenBank sequences for Enterovirus C (EV-C)</h1>
+    <p class="lede">Curated Enterovirus C (EV-C) sequences from GenBank (retrieved
+      <time id="raw-date">…</time>), with intensive human curation of poliovirus records.
+      Coverage outside EV-C is incomplete; non-polio records outside EV-C come from a broad
+      poliovirus search and cannot estimate genus-wide prevalence.</p>
+    <p class="maintainer">Maintained by <a href="https://github.com/famulare">Mike Famulare</a>
+      (<a href="https://www.idmod.org/">Institute for Disease Modeling</a>,
+      <a href="https://www.gatesfoundation.org/">Gates Foundation</a>) ·
+      <a href="https://github.com/famulare/enterovirus-genbank-curated">Data, provenance, and
+      pipeline on GitHub</a>.</p>
     <div class="summary-band" id="release-band" aria-live="off">
       <strong>Loading the release…</strong>
     </div>
@@ -276,79 +273,51 @@
 
   <section id="release" class="chapter closing" aria-labelledby="release-heading">
     <div class="chapter-heading">
-      <h2 class="chapter-number" id="release-heading">07 / The release, and what is wrong with
-        it</h2>
-      <p class="lede">Every number on this page is recomputed from the shipped release at build
-        time, so it cannot drift from the data. That includes the problems: this page reports
-        data-quality issues and never repairs them.</p>
+      <h2 class="chapter-number" id="release-heading">07 / Release overview and methods</h2>
+      <p class="lede">Counts and figures on this page are built directly from the published
+        release files. By count, the archive covers nearly all publicly available EV-C records
+        (16,838 explicitly labeled EV-C vs. 16,847 in a
+        <a href="https://github.com/famulare/enterovirus-genbank-curated/issues/13">retrospective
+        NCBI Nucleotide search</a> through the same date; exact accession overlap unverified),
+        plus ~7,400 non-polio records without an explicit EV-C designation. Coverage outside
+        EV-C is incomplete.</p>
     </div>
 
     <div class="ruled-list" id="release-facts"></div>
 
     <h3 class="section-subhead">Population per view</h3>
-    <p class="figure-lede">Coverage is bimodal rather than tapered — a region is either
-      near-complete or absent — so the four panels of a figure are four different populations.
-      P1 is fully populated because a record enters an alignment by capsid typing.</p>
-    <!-- Six columns do not fit the reading measure, and the whole point of this
-         table is comparing every selection at a glance, so it takes the wide
-         breakout rather than scrolling a column out of sight. -->
+    <p class="figure-lede">Coverage is bimodal (regions are typically near-complete or absent),
+      so each panel reflects the subset of sequences spanning that region.</p>
     <div class="table-wrap record-table wide-breakout" id="population-table"></div>
-
-    <h3 class="section-subhead">Known data-quality issues</h3>
-    <p class="figure-lede">Counted live from the release. Each entry disappears on its own once I
-      fix it in the generation pipeline.</p>
-    <div id="data-quality"></div>
 
     <div id="integrity-notes"></div>
 
     <details id="method">
       <summary>
         <span>Coordinate frames and reference choice</span>
-        <small>How partial sequences are made comparable, and what stands in for Sabin when
-          there is no vaccine reference.</small>
+        <small>How partial sequences are made comparable across regions and species.</small>
       </summary>
       <div class="method-body">
-        <p>Poliovirus records are read in their own serotype's alignment, whose reference-frame
-          line is exactly Sabin genome coordinates, so the shipped region coordinate map applies
-          without inference. Non-polio records are read in the genus-wide alignment, which
-          contains the Sabin genomes and whose coding block is a codon alignment; the
-          polyprotein cleavage boundaries are projected from Sabin 1 through it. Cleavage sites
-          are homologous across the genus, and the projected region widths reproduce the
-          per-serotype widths exactly.</p>
-        <p>Non-polio enterovirus has no vaccine reference, so divergence is measured against a
-          consensus of the record's own virus type. I give it no broader fallback than that: an
-          enterovirus species holds dozens of serotypes that differ by a quarter of their capsid,
-          so a consensus across one is a chimera, and distance from it would fold "how unusual is
-          this type" into "how far has this sequence drifted" on a single axis. A record whose
-          type is unrecorded, or holds too few sequences to support a consensus, is therefore
-          reported unmeasurable in this view rather than compared to something that does not mean
-          the same thing. Distance and phylogeny need no reference, and keep every record.</p>
-        <p class="warning">A consensus built from few sequences is defined largely by those
-          sequences, so they sit closer to it than a well-populated type would. Each reference
-          label carries the number of sequences that built it.</p>
-        <p class="warning">A known limitation, not yet fixed: a type's consensus carries a base
-          wherever <em>any</em> of its sequences does, so for a large and fragmentary type it is a
-          union of coverage rather than a typical genome. A partial record then reads as deleted
-          at every position it does not span but some relative does, which inflates its
-          non-synonymous rate. Counted live from this release, <span
-            id="consensus-inflation"></span> — which is why some of them sit far right and high
-          with almost all of that distance coming from indels rather than substitutions. The
-          consensus stands in for
-          per-type reference sequences the release does not yet carry, and I would rather fix that
-          by curating them than by patching the metric here.</p>
-        <p class="qualification">A record is compared to its reference only where both carry an
-          unambiguous base, so missing left and right tails cost coverage rather than counting as
-          difference, and an ambiguity code lowers the denominator instead of inventing a
-          mismatch. Insertions and deletions inside the covered span count as one non-synonymous
-          difference per codon they touch, and those codons join the denominator — which is what
-          keeps both axes inside zero and one. For poliovirus only deletions can ever be counted:
-          a serotype's alignment is read in that serotype's own Sabin coordinates, so the
-          reference has material at every column and an insertion relative to it has nowhere to
-          sit — <span id="sabin-frame-indels"></span>. Poliovirus indel counts are therefore
-          deletions, and a frameshift flag can only ever be raised by a deletion run. Non-polio
-          records are read in the genus-wide frame, which keeps insertion columns and charges
-          both. A record whose indels shift the reading frame is
-          marked rather than translated.</p>
+        <p>Poliovirus records use their serotype-specific alignment in Sabin genome coordinates,
+          applying the release region coordinate map directly. Non-polio records use the combined
+          alignment of all sequences in this release, with polyprotein cleavage boundaries
+          projected from Sabin 1 across the codon-aligned coding block.</p>
+        <p>Non-polio divergence is measured against a consensus of each record's own
+          <code>virus_type</code> rather than a cross-species consensus. Records without a
+          resolved type, or in types with too few sequences for a consensus, are omitted from
+          view 01 and retained in the reference-free distance and tree views (02–05).</p>
+        <p class="warning">A consensus built from few sequences is strongly influenced by those
+          sequences; each reference label reports its sample size. In fragmentary types, a
+          majority consensus spans the union of coverage across members, so partial records can
+          accumulate indel distance where relatives have sequence (<span
+            id="consensus-inflation"></span>).</p>
+        <p class="qualification">Pairwise divergence is scored only across columns where both
+          sequences carry unambiguous bases; missing flanking tails reduce coverage rather than
+          adding mismatches. Internal indels count as one non-synonymous difference per affected
+          codon. Because serotype-specific poliovirus alignments use Sabin reference coordinates
+          without reference gaps (<span id="sabin-frame-indels"></span>), poliovirus indel counts
+          capture deletions only, whereas the combined alignment frame captures both insertions
+          and deletions. Sequences with frameshifting indels are flagged rather than translated.</p>
       </div>
     </details>
   </section>

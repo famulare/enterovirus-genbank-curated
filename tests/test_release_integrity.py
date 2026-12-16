@@ -1,26 +1,4 @@
-"""A committed release must be what the committed code produces.
-
-The failure this exists to prevent, observed 2026-07-31: `derive/partition.py` changed so that a
-curated classification entails poliovirus membership, which moved 781 cells and `vouched_rows` from
-9,670 to 9,929. The code change, the moved parity pins and the tests were all committed — and
-`release/3.1.0/` was not rebuilt. It went into git describing a build that no longer existed, with a
-`code_sha256` naming code that was no longer in the tree.
-
-Nothing caught it. Every other gate compares the *build* against `final/`, so a build-time defect
-fails loudly and a stale *artifact* passes silently. The whole point of hashing four determinants
-into the manifest is to make that detectable, and until this test nothing actually read them back.
-
-Cheap on purpose: it re-hashes the four determinants and compares, without rebuilding. A drift here
-does not mean the release is wrong, it means nobody has demonstrated it is right — so the remedy is
-always the same, rebuild it and commit the result:
-
-    evgc build-metadata --output final --guard-inputs
-
-The destination moved on 2026-08-01. The release used to be staged under `release/<version>/` while
-`final/` held 2.4.1; `final/` is now the build's own destination, so that is where the manifest this
-test reads lives, and `release/4.0.0/` — a byte-identical staging copy — was deleted rather than
-left as a second thing to keep in step.
-"""
+"""Verify that the committed `final/` release matches the committed code and registries."""
 
 from __future__ import annotations
 
@@ -93,28 +71,7 @@ def test_the_release_states_its_own_version(repository_root: Path) -> None:
 
 @pytest.mark.slow
 def test_every_file_the_release_declares_is_present_and_unaltered(repository_root: Path) -> None:
-    """The manifest is only a claim until something recomputes it.
+    """Verify every release file and build manifest against the approved Git revision."""
+    from enterovirus_genbank_curated.inventory import verify_release
 
-    Covers the reverse direction too: an artifact in the directory that the manifest does not
-    declare means the release shipped a file nothing vouches for.
-    """
-    from enterovirus_genbank_curated.export.release import FILE_MANIFEST_RELATIVE
-    from enterovirus_genbank_curated.oracle.release import (
-        load_release_file_manifest,
-        verify_manifest_completeness,
-    )
-
-    root = repository_root / "final"
-    declared = load_release_file_manifest(root / FILE_MANIFEST_RELATIVE)
-    for relative, (scope, expected) in sorted(declared.items()):
-        artifact = root / relative
-        assert artifact.is_file(), f"{relative} is declared but absent"
-        if scope != "file_bytes":
-            continue  # the manifest's own `self` row, which cannot carry its own digest
-        assert sha256_file(artifact) == expected, f"{relative} does not match its declared hash"
-
-    # The reverse direction is `verify_manifest_completeness`, which is the check that knows about
-    # the carried 2.4.1 files still sitting under `final/`. A bare `present == declared` over the
-    # tree was right while the release was staged in a directory of its own and would now fail on
-    # every carried file.
-    verify_manifest_completeness(repository_root)
+    verify_release(repository_root, repository_root / "final", approved_rev="HEAD")

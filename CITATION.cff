@@ -1,12 +1,13 @@
 cff-version: 1.2.0
-message: "If you use this dataset, please cite it as below. Citation is a request, not a license condition — see LICENSE-DATA (CC0-1.0)."
+message: "If you use this dataset, please cite it using the metadata below and record the exact release version and commit."
 type: dataset
-title: "enterovirus-genbank-curated: a curated, provenance-tracked GenBank Enterovirus sequence database"
+title: "Curated GenBank sequences for Enterovirus C (EV-C)"
 authors:
   - family-names: Famulare
     given-names: Mike
-version: "5.5.0"
-date-released: "2026-12-12"
+version: "6.0.0"
+date-released: "2026-12-16"
+commit: "a06f1a8f40250ba02112f819ae4cb7acc0a23e74"
 license: CC0-1.0
 license-url: "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
 keywords:
@@ -16,7 +17,7 @@ keywords:
   - genomic surveillance
   - curated database
 abstract: >
-  A curated, versioned view of publicly available GenBank Enterovirus sequence data —
-  poliovirus (with Sabin 1/2/3 vaccine reference alignments) and non-polio enterovirus —
-  with epidemiology-first metadata, full field-level curation provenance, and reference
-  multiple-sequence alignments. See README.md for the reproducibility status of this release.
+  A curated EV-C collection with intensive human review of poliovirus records,
+  epidemiological metadata, documented curation decisions and reference alignments.
+  A broad search for potentially misclassified polioviruses also retrieved records
+  from other species. Coverage outside EV-C is incomplete.

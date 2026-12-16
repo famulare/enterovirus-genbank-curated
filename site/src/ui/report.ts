@@ -1,5 +1,4 @@
-/** The closing chapter: what the release contains, the per-view populations, and
- *  what is currently wrong with the data. All of it recomputed at build time. */
+/** The closing chapter: release counts, per-view populations, and alignment notes. */
 
 import type { Summary } from "../model/types.js";
 import { byId, esc, num } from "./dom.js";
@@ -43,10 +42,9 @@ export function renderFacts(summary: Summary): void {
     [
       "Vouched",
       `${num(release.n_vouched)} of ${num(release.n_records)}`,
-      `Records the maintainer has reviewed directly — against these figures and against the
-       poliovirus literature. The remaining ${num(release.n_provisional)} are provisional: not
-       known to be wrong, just not yet given that depth of review. The review has covered
-       poliovirus and not yet non-polio enterovirus, which is why the split falls where it does.`,
+      `Records with curation_status=vouched (batch-level human curation coverage; consult
+       field-level provenance and registry/decisions.tsv for individual field evidence).
+       The remaining ${num(release.n_provisional)} records are provisional.`,
     ],
     [
       "Human curation",
@@ -57,8 +55,8 @@ export function renderFacts(summary: Summary): void {
     [
       "Reference alignments",
       `${new Set(summary.selections.map((s) => s.alignment)).size} in use`,
-      `Per-serotype poliovirus alignments carry a Sabin coordinate frame; the genus-wide
-       alignment carries a consensus frame and supplies the non-polio views.`,
+      `Per-serotype poliovirus alignments use Sabin coordinates. The combined alignment
+       covers all sequences in this release and supplies the consensus frame for non-polio views.`,
     ],
   ];
 
@@ -107,29 +105,6 @@ export function renderPopulationTable(summary: Summary): void {
   `;
 }
 
-export function renderDataQuality(summary: Summary): void {
-  const target = byId("data-quality");
-  if (!summary.data_quality.length) {
-    target.innerHTML = `<p class="warning notice">No data-quality issues are currently
-      detected by the checks this page runs.</p>`;
-    return;
-  }
-  target.innerHTML = summary.data_quality
-    .map(
-      (finding) => `
-      <p class="finding">
-        <strong>${esc(finding.summary)}</strong>
-        <code>${esc(finding.field)}</code> · <b>${num(finding.n)}</b> records.
-        ${esc(finding.detail)}
-      </p>`,
-    )
-    .join("");
-}
-
-/** The consensus-coverage caveat in the method disclosure. Its numbers come from
- *  summary.json rather than the markup for the same reason every other number on the
- *  page does: this one was hand-written in two files and disagreed with the panel for
- *  four releases before anyone recomputed it. */
 export function renderConsensusInflation(summary: Summary): void {
   const { rate, n_assessed, n_exceeding, indel_share } = summary.consensus_inflation;
   byId("consensus-inflation").innerHTML =
@@ -151,9 +126,8 @@ export function renderIntegrityNotes(summary: Summary): void {
   const notes: string[] = [];
   if (discordant.length) {
     notes.push(
-      `<strong>Sequence-based typing disagrees with the curated type.</strong> ` +
-        `${discordant.join("; ")}. These are under investigation upstream, and are colorable ` +
-        `here as <em>Type concordance</em>.`,
+      `<strong>Type concordance notes.</strong> ` +
+        `${discordant.join("; ")}. Colorable here as <em>Type concordance</em>.`,
     );
   }
   const unaligned = summary.selections.find((selection) => selection.id === "all");

@@ -105,6 +105,7 @@ export function renderPinned(
   target.dataset.open = "true";
 
   const accession = records.accession(row);
+  const accessionVersion = records.text("version", row) || accession;
 
   const measured = panels
     .map(
@@ -156,7 +157,7 @@ export function renderPinned(
         <p class="detail-subhead detail-group">Measured in these figures</p>
         ${measured}
         <p class="detail-links">
-          <a href="${GENBANK}${encodeURIComponent(accession)}" rel="noopener">This record on
+          <a href="${GENBANK}${encodeURIComponent(accessionVersion)}" rel="noopener">This record on
             GenBank</a>
           ${
             records.hasManualDecision(row)

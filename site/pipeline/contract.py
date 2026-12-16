@@ -24,14 +24,8 @@ DATA_OUT = SITE / "data"
 
 CANONICAL_METADATA = FINAL / "canonical" / "sequence_metadata.tsv.gz"
 
-# `sequence_metadata_vouched.tsv.gz` is deliberately NOT read. It is a
-# byte-identical strict subset of the above — 10,086 rows, same 24 columns,
-# exactly `curation_status == "vouched"`, zero differing field values. It is a
-# filter, not a table, and is exposed in the UI as a curation_status toggle.
-
 RECORD_TAXONOMY = FINAL / "source" / "normalized_tsv" / "record_taxonomy.tsv.gz"
-# Carries `retrieval_date` — the day the frozen GenBank snapshot was pulled, which
-# is what "source complete as of" on the page means. Not the build date.
+# The explorer labels the snapshot with its retrieval date.
 RAW_MANIFEST = REPO_ROOT / "raw" / "raw_manifest.json"
 # What became of every recorded curator decision in this build. Replaced
 # `audit/manual_decisions.tsv.gz` on 2026-08-01: that was 2.4.1's synthesized copy of the
@@ -342,11 +336,12 @@ TRAITS = (
         "label": "Sequence scope",
         "kind": "discrete",
         "source": "canonical",
-        "note": "other_fragment for every non-polio record; polio-only in practice.",
+        "note": "For non-polio records, not_applicable means scope was not assessed.",
     },
     {
         "id": "collection_date_precision",
         "label": "Date precision",
+        "note": "NA means the collection date is missing. A range uses the midpoint year.",
         "kind": "discrete",
         "source": "canonical",
     },
@@ -425,6 +420,7 @@ CATEGORY_ORDER = {
 # Rendered as recessive unfilled gray rings (`MISSING_COLOR`) instead of consuming a loud
 # categorical color slot or triggering whole-panel cohort dimming on hover.
 RECESSIVE_CATEGORIES: dict[str, list[str]] = {
+    "sequence_scope": ["not_applicable"],
     "vdpv_lineage_group_status": ["not_applicable"],
 }
 

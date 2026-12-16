@@ -47,7 +47,6 @@ import {
   renderBuildLine,
   renderConsensusInflation,
   renderSabinFrameIndels,
-  renderDataQuality,
   renderFacts,
   renderIntegrityNotes,
   renderPopulationTable,
@@ -1084,7 +1083,6 @@ async function main(): Promise<void> {
   renderReleaseBand(summary);
   renderFacts(summary);
   renderPopulationTable(summary);
-  renderDataQuality(summary);
   renderConsensusInflation(summary);
   renderSabinFrameIndels(summary);
   renderIntegrityNotes(summary);
