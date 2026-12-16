@@ -4,9 +4,9 @@
 
 **6.0.0** uses schema **4.0.0** over the May 7, 2026 GenBank snapshot (24,305 canonical records, 28 columns, 70 files in [`final/`](final/)).
 
-- **Pinned build commit (`plan/v6-architecture`):** `a06f1a8f40250ba02112f819ae4cb7acc0a23e74` (`a06f1a8`; if merged into `main` via squash-merge, follow with a metadata-only commit on `main` re-pinning `RELEASES.md` and `CITATION.cff` to the squash commit SHA)
+- **Pinned build commit:** `47e1e92851401491c04513c580784c125c673e06` (`47e1e92`)
 - **Inventory SHA-256 (`final/audit/release_file_manifest.tsv`, commit-independent):** `496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099`
-- **Verify locally:** `pixi run -e align evgc verify-release --approved-rev a06f1a8f40250ba02112f819ae4cb7acc0a23e74` (or `--approved-digest 496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099`).
+- **Verify locally:** `pixi run -e align evgc verify-release --approved-rev 47e1e92851401491c04513c580784c125c673e06` (or `--approved-digest 496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099`).
 
 Coverage outside EV-C is incomplete; see [`docs/data.md`](docs/data.md) for sampling limits, schema 4.0.0 definitions, and the [`PV1-ISR-2024-1` annotation](docs/data.md#annotation-to-the-historical-record). Five [collection dates](docs/data.md#records-and-dates) are corrected at source-supported precision (`KU198435.1`, `ON604878.1`, `OR537385.1`, `OR537386.1`, `OR537392.1`).
 
@@ -21,7 +21,7 @@ canonical metadata table, including provisional records.
 
 | Version | Snapshot date | Directory at that commit | Records | Columns |
 |---|---|---|---:|---:|
-| 6.0.0 | 2026-12-16 | [`a06f1a8/final/`](https://github.com/famulare/enterovirus-genbank-curated/tree/a06f1a8f40250ba02112f819ae4cb7acc0a23e74/final) | 24,305 | 28 |
+| 6.0.0 | 2026-12-16 | [`47e1e92/final/`](https://github.com/famulare/enterovirus-genbank-curated/tree/47e1e92851401491c04513c580784c125c673e06/final) | 24,305 | 28 |
 | 5.5.0 | 2026-12-12 | [`04d159b/final/`](https://github.com/famulare/enterovirus-genbank-curated/tree/04d159bc934497f8a9f9da205d1f09ecd12f40fe/final) | 24,305 | 28 |
 | 5.4.0 | 2026-11-21 | [`5a6741b/final/`](https://github.com/famulare/enterovirus-genbank-curated/tree/5a6741becbcb504fbf9a32357b9819b724898e75/final) | 24,305 | 26 |
 | 5.3.0 | 2026-11-19 | [`99ca985/final/`](https://github.com/famulare/enterovirus-genbank-curated/tree/99ca985ba7d0241d2817ee8bf28625f066480a1f/final) | 24,305 | 26 |

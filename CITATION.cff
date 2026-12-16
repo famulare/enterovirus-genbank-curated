@@ -7,7 +7,7 @@ authors:
     given-names: Mike
 version: "6.0.0"
 date-released: "2026-12-16"
-commit: "a06f1a8f40250ba02112f819ae4cb7acc0a23e74"
+commit: "47e1e92851401491c04513c580784c125c673e06"
 license: CC0-1.0
 license-url: "https://creativecommons.org/publicdomain/zero/1.0/legalcode"
 keywords:
