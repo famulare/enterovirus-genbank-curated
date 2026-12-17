@@ -50,8 +50,8 @@ Follow these six steps when adding or updating a curation decision:
 2. **Link records:** Match external evidence to exact `accession` and `version` rows by isolate name, strain designation, collection date, country, and nucleotide/VP1 corroboration (`T02`); reject unverified name collisions.
 3. **Adjudicate:** Decide whether a recurring pattern belongs in a general deterministic rule (`registry/rules.json`) or a record-specific row in `registry/decisions.tsv`. Leave ambiguous cases declined when primary evidence is insufficient.
 4. **Record fields:** Append an `active` row to `registry/decisions.tsv` with explicit `decision_type`, `new_value`, concise `reason`, and verifiable `evidence_reference`; transition replaced entries to `superseded` or `retired` without deleting them.
-5. **Validate candidate build:** Run `evgc validate-ledger registry/decisions.tsv`, `evgc validate-contracts --skip-baseline-verification`, and a scratch build (`evgc build-metadata --output <scratch> --guard-inputs`, adding `--allow-review-downgrade` if previously vouched inputs changed); inspect `<scratch>/audit/decision_applications.tsv.gz` to verify every active row has an explained outcome (`evgc validate-contracts` alone verifies shipped `final/`, not scratch files).
-6. **Refresh review register and stage release:** Follow the curator workflow in `registry/README.md` (`C02`): refresh `registry/review_register.tsv.gz` via `evgc refresh-review-register --outcomes <scratch>/audit/review_outcomes.tsv.gz`, then stage and install via `scripts/stage_release.py` and `scripts/install_release.py` (`T12`).
+5. **Validate ledger and candidate build:** Run `evgc validate-ledger registry/decisions.tsv` and `evgc validate-contracts --skip-baseline-verification`, then follow the scratch-build and review-register workflow in `C02` (and `registry/README.md`) to inspect `<scratch>/audit/decision_applications.tsv.gz` and confirm every active row has an explained outcome.
+6. **Refresh review register, commit inputs, and stage release:** Follow `C02` for explicit sign-off flags (`--dry-run` preview plus `--vouch` / `--vouch-file` / `--vouch-changed` as appropriate; omitting vouch flags registers changed vouched records as `provisional`), commit `registry/` before staging, and promote via `scripts/stage_release.py` and `scripts/install_release.py` (`T12`).
 
 ## C02. Review Register and Batch-to-Record Sign-Off Governance
 
@@ -65,14 +65,14 @@ Follow these six steps when adding or updating a curation decision:
 
 ### Operational Review-Register Instructions
 
-Follow the curator workflow in `registry/README.md` when refreshing review status before a release (all intermediate inspection uses candidate outputs in `<scratch>`, distinct from shipped `final/`):
+Follow the authoritative curator workflow in `registry/README.md` when refreshing review status before a release (all intermediate inspection uses candidate outputs in `<scratch>`, distinct from shipped `final/`):
 
-1. **Acquire candidate diffs:** Run `evgc build-metadata --output <scratch> --guard-inputs --allow-review-downgrade` (without `--allow-review-downgrade`, a build that changes previously vouched inputs fails closed before writing the review report) and inspect `<scratch>/audit/review_outcomes.tsv.gz` for `new`, `version_changed`, or `inputs_changed` rows.
+1. **Acquire candidate diffs:** Run `evgc build-metadata --output <scratch> --guard-inputs --allow-review-downgrade` whenever previously vouched inputs may have changed (without `--allow-review-downgrade`, a build stops before writing `review_outcomes.tsv.gz`), then inspect `<scratch>/audit/review_outcomes.tsv.gz` for `new`, `version_changed`, or `inputs_changed` rows.
 2. **Link causes:** Join changed accessions against `<scratch>/audit/projection_provenance.tsv.gz` (`winning_rule_id`, `evidence_basis`) and `<scratch>/audit/decision_applications.tsv.gz` to identify the triggering rule or ledger edit.
 3. **Adjudicate batches:** Review every `new` or changed poliovirus batch and any cross-partition movement between `poliovirus` and `non_polio_enterovirus`; open corrective rule or ledger entries for unintended drift.
-4. **Record sign-off:** Preview with `evgc refresh-review-register --outcomes <scratch>/audit/review_outcomes.tsv.gz --dry-run`, then update `registry/review_register.tsv.gz` using `--vouch`, `--vouch-file`, or `--vouch-changed` (and `--allow-removals` only when exclusions were intentional).
-5. **Validate candidate and release:** Confirm an unflagged `evgc build-metadata --output <scratch> --guard-inputs` passes without `--allow-review-downgrade`, then stage and install via `scripts/stage_release.py` and `scripts/install_release.py` (`T12`); `evgc validate-contracts` verifies the installed `final/` tree against Git and current input hashes.
-6. **Commit register:** Commit the refreshed `registry/review_register.tsv.gz` alongside release metadata.
+4. **Preview and record sign-off:** Preview the **intended** sign-off selections with `evgc refresh-review-register --outcomes <scratch>/audit/review_outcomes.tsv.gz --dry-run` together with explicit vouch flags (`--vouch`, `--vouch-file`, or `--vouch-changed`; running without a vouch flag registers changed vouched records as `provisional`, and an ordinary build will then pass with those records provisional). Pass `--allow-removals` only for intentional exclusions, then rerun without `--dry-run` to update `registry/review_register.tsv.gz`.
+5. **Confirm unflagged build and commit `registry/` before staging:** Verify an unflagged `evgc build-metadata --output <scratch> --guard-inputs` succeeds without `--allow-review-downgrade`, then commit the updated `registry/` files (`decisions.tsv`, `rules.json`, `review_register.tsv.gz`) **before** staging (`scripts/stage_release.py` rejects a dirty `registry/`).
+6. **Stage, install, and validate release:** Stage and install via `scripts/stage_release.py` and `scripts/install_release.py` (`T12`); run `evgc validate-contracts` once the installed `final/` release and updated manifest are committed to `HEAD`.
 
 ## T02. Sabin Reference Coordinate Frame and Ungapped k-mer Sequence Evidence Engine
 
@@ -130,7 +130,7 @@ Canonical records split into two disjoint `virus_group` partitions (`derive/part
 
 ### Scope Origin and EV-C Ascertainment
 
-The 2026-05-07 GenBank search was submitted for poliovirus; NCBI's query translation expanded the search to include *Enterovirus C* (`raw/genbank_query.md`, `docs/history.md`), and the curators retained the resulting non-polio enteroviruses as a comparator partition. Exact *Enterovirus C* ascertainment (`record_taxonomy.tsv.gz` `taxon_name` or `records.tsv.gz` `organism_name` in `{"Enterovirus C", "Enterovirus coxsackiepol"}`, excluding *Rhinovirus C* `"Enterovirus cerhino"`) yields `16,838` labeled EV-C records in the `25,727`-record archive and `16,834` canonical EV-C records (`10,052` poliovirus + `6,782` non-polio), compared with `16,847` records returned by a retrospective NCBI Nucleotide EV-C search (a count comparison only; exact record-level overlap is unverified). An additional `37` poliovirus records lack an explicit EV-C label in GenBank, and `7,434` non-polio records lie outside EV-C or are genus-only (`Table S1`). Coverage outside EV-C is incomplete by construction, and GenBank is not a surveillance denominator.
+The 2026-05-07 GenBank search was submitted for poliovirus; NCBI's query translation expanded the search to include *Enterovirus C* (`raw/genbank_query.md`, `docs/history.md`), and the curators retained the resulting non-polio enteroviruses as a comparator partition. Exact *Enterovirus C* ascertainment (`record_taxonomy.tsv.gz` `taxon_name` or `records.tsv.gz` `organism_name` in `{"Enterovirus C", "Enterovirus coxsackiepol"}`, excluding *Rhinovirus C* `"Enterovirus cerhino"`) yields `16,838` labeled EV-C records in the `25,727`-record archive and `16,834` canonical EV-C records (`10,052` poliovirus + `6,782` non-polio), compared with `16,847` records returned by a retrospective NCBI Nucleotide EV-C search. The counts are similar; the overlap in accessions remains unverified. An additional `37` poliovirus records lack an explicit EV-C label in GenBank, and `7,434` non-polio records lie outside EV-C or are genus-only (`Table S1`). Coverage outside EV-C is incomplete by construction, and GenBank is not a surveillance denominator.
 
 ### Operational Membership Curation Instructions
 
@@ -140,8 +140,8 @@ Follow these six steps when auditing corpus inclusion and partition boundaries:
 2. **Link records:** Inspect GenBank features, linked publications (`references.tsv.gz`), and capsid homology profiles to distinguish polioviruses, non-polio enteroviruses, and non-viral constructs or contaminants.
 3. **Adjudicate:** Exclude non-viral contaminants/vectors from the corpus (`membership_exclusion`: `172` active; `carve_exclusion`: `4` active; `176` total), confirm mislabeled polioviruses (`membership_confirmation_polio` / `polio_recovery_confirmation`), or retain confirmed non-polio records in the comparator partition (`membership_confirmation_not_polio`).
 4. **Record fields:** Append rows to `registry/decisions.tsv` (`C01`) documenting `decision_type`, `new_value`, `reason`, and `evidence_reference`.
-5. **Validate candidate:** Run a scratch `evgc build-metadata --output <scratch> --guard-inputs` (with `--allow-review-downgrade` if vouched inputs changed) and verify `<scratch>/audit/record_disposition.tsv.gz`, `<scratch>/audit/membership_rescue.tsv`, and partition totals (`10,089` poliovirus + `14,216` non-polio = `24,305` canonical).
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`, `registry/README.md`) so any record entering `poliovirus` receives maintainer batch sign-off.
+5. **Validate candidate:** Follow the scratch-build sequence in `C02` (`registry/README.md`) and verify `<scratch>/audit/record_disposition.tsv.gz`, `<scratch>/audit/membership_rescue.tsv`, and partition totals (`10,089` poliovirus + `14,216` non-polio = `24,305` canonical).
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
 
 ### Historical Case Studies
 
@@ -190,8 +190,8 @@ Follow these six steps when adjudicating classification or construct status:
 2. **Link records:** Match published tables, strain lists, and phylogenetic figures to exact GenBank `accession` and `version` rows by isolate code, collection year, country, and VP1 divergence (`final/audit/classification_divergence.tsv.gz`).
 3. **Adjudicate:** Assign a controlled poliovirus classification value (`Sabin`, `Sabin-like`, `VDPV`, `VDPV-n`, `cVDPV`, `cVDPV-n`, `iVDPV`, `nOPV`, `nOPV-L`, `wild`, `vaccine`, `reference/lab`, `engineered/lab`, `recombinant/lab`, `chimera`, or `defective-interfering particle`) and adjudicate `engineered_or_construct` (`TRUE` when someone assembled that specific genotype for a purpose and it did not occur in nature; re-deposits of a natural reference take that reference's label). Leave `poliovirus_classification` blank when evidence is insufficient or contradictory; note that although `unresolved` appears in `controlled_vocabularies.tsv`, none of the `461` declined classifications stores that literal (unlike `vdpv_lineage_group_status`, where `unresolved` is stored on `9` records).
 4. **Record fields:** Append `manual_override`, `legacy_classification_override`, `isolate_linkage_approval`, or `canonical_reference_confirmation` rows to `registry/decisions.tsv` (`C01`) with `new_value` and a verified `evidence_reference`.
-5. **Validate candidate:** Run `evgc validate-ledger registry/decisions.tsv` and a scratch `evgc build-metadata --output <scratch> --guard-inputs` (with `--allow-review-downgrade` if vouched inputs changed) and inspect `<scratch>/audit/classification_divergence.tsv.gz` and `<scratch>/audit/decision_applications.tsv.gz`.
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`, `registry/README.md`).
+5. **Validate candidate:** Run `evgc validate-ledger registry/decisions.tsv`, then follow the scratch-build sequence in `C02` (`registry/README.md`) and inspect `<scratch>/audit/classification_divergence.tsv.gz` and `<scratch>/audit/decision_applications.tsv.gz`.
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
 
 ### Historical Case Studies
 
@@ -241,8 +241,8 @@ Follow these six steps when curating temporal or epidemiologic metadata:
 2. **Link records:** Verify that any published sampling date, host status, clinical presentation (`AFP/clinical` vs. `healthy/community`), or environmental sampling site maps unambiguously to the specific GenBank `accession` and `version` via isolate identifier and `country` / `admin1` / `locality`.
 3. **Adjudicate:** Preserve the exact reported temporal granularity (`day`, `month`, `year`, or `range` with midpoint year rounded down in `collection_date` and explicit bounds in `collection_year_earliest` and `collection_year_latest`). Assign `vaccine`, `vaccine/reference`, or `engineered/lab` tiers only when primary documentation establishes non-surveillance origin; never infer `stool` or `AFP/clinical` from absence of evidence.
 4. **Record fields:** Append `date_override` or `manual_override` rows to `registry/decisions.tsv` (`C01`) with `new_value`, `reason`, and `evidence_reference`.
-5. **Validate candidate:** Run a scratch `evgc build-metadata --output <scratch> --guard-inputs` and `pytest tests/test_curated_date_precision.py` to verify precision-field coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records).
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`, `registry/README.md`).
+5. **Validate candidate:** Follow the scratch-build sequence in `C02` (`registry/README.md`, using `--allow-review-downgrade` when previously vouched inputs changed) and run `pytest tests/test_curated_date_precision.py` to verify precision-field coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records).
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
 
 ### Historical Case Studies
 
@@ -360,8 +360,8 @@ Follow these six steps when curating VDPV lineage assignments:
 2. **Link records:** Compare each assignment with the phylogenetic evidence available for that record or its group (`T06`; `351` of the `2,752` reconciled records meet neither the VP1 nor P1 tree coverage minimum), keeping replicate/clone flags (`ISO-*`, `TECH-*`/`REP-*`, `CLONE-*`; guarded by `_vp1_and_year_compatible`) separate from lineage grouping.
 3. **Adjudicate:** Record each accession's reconciliation action in `registry/vdpv_lineage_reconciliation.tsv` (exported to `final/audit/vdpv_lineage_reconciliation.tsv.gz`; exact shipped action labels in `Table S3`, including `221` `epidemiology_overrides_vp1_topology` rows), editorially confirming, splitting, or merging groups as warranted, or leaving ambiguous records `unresolved` (`9` rows).
 4. **Record fields:** Update `registry/vdpv_lineage_groups.tsv`, `registry/decisions.tsv` (`vdpv_lineage_assignment`), and `registry/vdpv_lineage_reconciliation.tsv`.
-5. **Validate candidate:** Run `scripts/audit_note_claims.py --check` to compare selected quoted tree statistics and monophyly claims in lineage notes against shipped registry tables, then run a scratch `evgc build-metadata --output <scratch> --guard-inputs` (`registry/README.md`).
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`).
+5. **Validate candidate:** Run `scripts/audit_note_claims.py --check` to compare selected quoted tree statistics and monophyly claims in lineage notes against shipped registry tables, then follow the scratch-build sequence in `C02` (`registry/README.md`, using `--allow-review-downgrade` when previously vouched inputs changed).
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
 
 ### Historical Case Studies
 
@@ -394,7 +394,7 @@ Every projected cell (`16` projected columns × `24,305` canonical rows = `388,8
 
 `accession`, `version`, `canonical_field`, `final_value`, `source_field`, `source_value`, `winning_rule_id`, `evidence_basis`, `manual_override`, `unresolved_reason`.
 
-- **Cell identity and companion joins:** Each cell is keyed by `(version, canonical_field)`. Rule versions ship in `final/audit/rules.tsv.gz`, joined on `projection_provenance.winning_rule_id = rules.rule_id`. Ledger applications ship in `final/audit/decision_applications.tsv.gz` (joined on `accession` and `canonical_field`) and `final/audit/decision_index.tsv.gz`. Because `decision_applications.tsv.gz` retains historical outcomes—`59` canonical `(accession, canonical_field)` pairs carry multiple application rows (e.g., `CS406483` has two superseded classification decisions and one value-changing decision)—analysts must filter on `application_status` before treating a decision as current.
+- **Cell identity and companion joins:** Each cell is keyed by `(version, canonical_field)`. Rule versions ship in `final/audit/rules.tsv.gz`, joined on `projection_provenance.winning_rule_id = rules.rule_id`. Ledger applications ship in `final/audit/decision_applications.tsv.gz` (joined on `accession` and `canonical_field`) and `final/audit/decision_index.tsv.gz`. Because `decision_applications.tsv.gz` retains historical outcomes—`59` canonical `(accession, canonical_field)` pairs carry multiple application rows (e.g., `CS406483` has two superseded classification decisions and one value-changing decision)—analysts must filter on `application_status` before treating a decision as current. A current decision need not be unique for a given cell: even after removing retired and superseded outcomes, two current `applied_unchanged` entries can share one `(accession, canonical_field)` pair (e.g., `KP793687` carries both `serotype` and `confirmed_serotype` entries for type 1), so joins must deduplicate before counting observations.
 - **Blanks vs. refusals:** The file carries no `outcome_status` column; distinguish an assigned value, a refusal/decline, and an out-of-scope blank by inspecting `final_value`, `evidence_basis`, and `unresolved_reason`.
 - **Analytical independence warnings:** Neither `manual_override=FALSE` nor immediate `source_field` alone establishes independence of a label from sequence or from another curated field. First, in Release 6.0.0, `247` text-refined VDPV calls (`vdpv_refinement_in_record_text`) and `22` attested low-divergence calls (`transmission_or_host_attestation_over_sabin_like`) record `source_field = record:definition` even though a Sabin divergence measurement entered the branch, and `188` automatic sibling calls (`isolate_linked_inference`) record `qualifier:isolate` or `qualifier:strain`—all with `manual_override=FALSE`. Second, as documented in `T03`, for `2,662` records the curators' classification decision also established poliovirus membership (`entailed_by_classification_decision`), so membership provides no independent corroboration of those classifications.
 
@@ -403,12 +403,12 @@ Every projected cell (`16` projected columns × `24,305` canonical rows = `388,8
 Separate row-level mechanical checks in `validation/invariants.py` from cross-file release parity checks:
 
 - **Provenance contract invariants (`validation/invariants.py::assert_provenance_contract_invariants`):** Enforces five row-level checks across every provenance row: (1) `evidence_basis` is non-blank; (2) `(unresolved_reason != "") == (evidence_basis == "unresolved")` with `final_value == ""`; (3) `(manual_override == "TRUE") == source_field.startswith("ledger:")`; (4) every non-blank `source_field` equals `"review_register"` or starts with an allowed typed prefix (`qualifier:`, `record:`, `ledger:`, `evidence:`, `derived:`, `identifier:`) and never equals `canonical_field`; (5) every non-unresolved `evidence_basis` is declared by its winning rule.
-- **Cross-table and release checks (`validation/invariants.py`, `oracle/release.py`, `build.py`):** Enforce controlled-vocabulary membership, partition and date-precision coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records), and cross-file key parity across `sequence_metadata.tsv.gz`, `sequences.fasta.gz`, `record_disposition.tsv.gz`, and `review_outcomes.tsv.gz`.
+- **Cross-table and release checks (`validation/invariants.py`, `oracle/release.py`, `build.py`):** Enforce controlled-vocabulary membership, partition and date-precision coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records), and cross-file ordering. In release 6.0.0, the 24,305 versions marked `canonical_included = TRUE` in `final/audit/record_disposition.tsv.gz` occur in the same order in `sequence_metadata.tsv.gz`, `sequences.fasta.gz`, and `review_outcomes.tsv.gz`. The disposition table also records the 1,422 exclusions (25,727 rows total).
 
 ### Dictionaries and Schema 4.0.0 Contract (`export/dictionaries.py`)
 
 Four dictionaries ship under `final/dictionaries/`:
-- `canonical_data_dictionary.tsv`: all 28 columns with `nonempty_count`, `row_count`, and `input_dependencies`, which reports grouped **source classes** (computed by `_dependency_class` from immediate `source_field` prefixes for projected fields and from a declared mapping for transported fields—coarser than raw `source_field` and measuring direct computational inputs rather than transitive scientific independence).
+- `canonical_data_dictionary.tsv`: all 28 columns with `nonempty_count`, `row_count`, and `input_dependencies`. The `input_dependencies` column reports grouped **source classes** computed by `_dependency_class` from immediate `source_field` prefixes for projected fields and from a declared mapping for transported fields; these classes are coarser than raw `source_field` and measure direct computational inputs rather than transitive scientific independence.
 - `source_schema_dictionary.tsv` and `audit_data_dictionary.tsv`: normalized source and audit schemas with `row_count`.
 - `controlled_vocabularies.tsv`: closed enums and open-vocabulary definitions.
 
@@ -434,7 +434,7 @@ The pipeline exposes separate build commands in `src/enterovirus_genbank_curated
 - **`final/audit/release_file_manifest.tsv` (`inventory_sha256` `496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099`):** Contains `69` `file_bytes` SHA-256 hashes plus one self entry, tagging each file's `origin` (`build-source`, `build-metadata`, `carried@<commit>`, or `assembly`).
 - **`final/audit/build_manifest.json`:** Release version (`6.0.0`), Schema `4.0.0`, release date (`2026-12-16`), row counts, column coverage, and rule/decision tallies.
 
-`scripts/stage_release.py` stages a candidate release outside `final/` and verifies its manifest digest and contract invariants (`evgc validate-contracts`). `scripts/install_release.py` verifies the candidate against its approved digest (independent of any later `CITATION.cff` commit or git tag) and, under `replace_final=True`, installs via a two-step backup-and-rename swap that removes the backup only after post-install verification succeeds.
+`scripts/stage_release.py` requires a clean committed `registry/` tree, stages a candidate release outside `final/`, and verifies the candidate against its own manifest digest. `scripts/install_release.py` verifies the candidate against its approved digest (independent of any later `CITATION.cff` commit or git tag) and, under `replace_final=True`, installs via a two-step backup-and-rename swap that removes the backup only after post-install verification succeeds. Default `evgc validate-contracts` compares the installed `final/` release against `HEAD` (including the committed manifest and `registry/review_register.tsv.gz`) and passes once the installed release and updated manifest are committed to `HEAD`.
 
 ## T13. Browser Explorer Analytical Algorithms and Binary Raster Format
 
@@ -594,14 +594,12 @@ Divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): 
 | `recombinant/lab` | 1 |
 | `reference/lab` | 1 |
 
-| VDPV Assignment Status / Source | Rows |
-|---|---:|
-| `grouped` | 2,523 |
-| `singleton` | 220 |
-| `unresolved` | 9 |
-| Direct ledger assignment | 2,494 |
-| Same-isolate inference (zero VP1) | 240 |
-| Same-isolate inference (with VP1) | 9 |
+| Assignment source | Grouped | Singleton | Unresolved | Records |
+|---|---:|---:|---:|---:|
+| Direct ledger decision | 2,274 | 220 | 0 | 2,494 |
+| Same-isolate inference | 249 | 0 | 0 | 249 |
+| No assignment | 0 | 0 | 9 | 9 |
+| **Total** | **2,523** | **220** | **9** | **2,752** |
 
 | VDPV Reconciliation Action | Rows |
 |---|---:|

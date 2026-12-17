@@ -14,8 +14,8 @@ Follow these six steps when curating VDPV lineage assignments:
 2. **Link records:** Compare each assignment with the phylogenetic evidence available for that record or its group (`T06`; `351` of the `2,752` reconciled records meet neither the VP1 nor P1 tree coverage minimum), keeping replicate/clone flags (`ISO-*`, `TECH-*`/`REP-*`, `CLONE-*`; guarded by `_vp1_and_year_compatible`) separate from lineage grouping.
 3. **Adjudicate:** Record each accession's reconciliation action in `registry/vdpv_lineage_reconciliation.tsv` (exported to `final/audit/vdpv_lineage_reconciliation.tsv.gz`; exact shipped action labels in `Table S3`, including `221` `epidemiology_overrides_vp1_topology` rows), editorially confirming, splitting, or merging groups as warranted, or leaving ambiguous records `unresolved` (`9` rows).
 4. **Record fields:** Update `registry/vdpv_lineage_groups.tsv`, `registry/decisions.tsv` (`vdpv_lineage_assignment`), and `registry/vdpv_lineage_reconciliation.tsv`.
-5. **Validate candidate:** Run `scripts/audit_note_claims.py --check` to compare selected quoted tree statistics and monophyly claims in lineage notes against shipped registry tables, then run a scratch `evgc build-metadata --output <scratch> --guard-inputs` (`registry/README.md`).
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`).
+5. **Validate candidate:** Run `scripts/audit_note_claims.py --check` to compare selected quoted tree statistics and monophyly claims in lineage notes against shipped registry tables, then follow the scratch-build sequence in `C02` (`registry/README.md`, using `--allow-review-downgrade` when previously vouched inputs changed).
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
 
 ### Historical Case Studies
 

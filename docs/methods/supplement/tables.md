@@ -100,14 +100,12 @@ Divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): 
 | `recombinant/lab` | 1 |
 | `reference/lab` | 1 |
 
-| VDPV Assignment Status / Source | Rows |
-|---|---:|
-| `grouped` | 2,523 |
-| `singleton` | 220 |
-| `unresolved` | 9 |
-| Direct ledger assignment | 2,494 |
-| Same-isolate inference (zero VP1) | 240 |
-| Same-isolate inference (with VP1) | 9 |
+| Assignment source | Grouped | Singleton | Unresolved | Records |
+|---|---:|---:|---:|---:|
+| Direct ledger decision | 2,274 | 220 | 0 | 2,494 |
+| Same-isolate inference | 249 | 0 | 0 | 249 |
+| No assignment | 0 | 0 | 9 | 9 |
+| **Total** | **2,523** | **220** | **9** | **2,752** |
 
 | VDPV Reconciliation Action | Rows |
 |---|---:|

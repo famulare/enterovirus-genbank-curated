@@ -1179,10 +1179,11 @@ def collect_data_context(
     membership_rescue = read_tsv(repo_root / "final/audit/membership_rescue.tsv")
     meta_by_ver = {r["version"]: r for r in canonical}
 
-    # Audit provenance breakdowns (membership, classification, dates, NPEV manual overrides)
+    # Audit provenance breakdowns (membership, classification, dates, VDPV source x status, NPEV)
     vg_polio_basis: Counter[str] = Counter()
     cls_basis_counts: Counter[tuple[str, str, str]] = Counter()
     date_basis_counts: Counter[tuple[str, str, str]] = Counter()
+    vdpv_src_status: Counter[tuple[str, str]] = Counter()
     npev_manual_counts: Counter[str] = Counter()
     npev_manual_type_declined = 0
     with gzip.open(
@@ -1201,6 +1202,10 @@ def collect_data_context(
             elif fld == "collection_date":
                 prec = meta_by_ver[ver]["collection_date_precision"]
                 date_basis_counts[(prec, prow["evidence_basis"], prow["manual_override"])] += 1
+            elif fld == "vdpv_lineage_group":
+                st = meta_by_ver[ver]["vdpv_lineage_group_status"]
+                if st != "not_applicable":
+                    vdpv_src_status[(prow["evidence_basis"], st)] += 1
             if vg == "non_polio_enterovirus" and prow["manual_override"] == "TRUE":
                 npev_manual_counts[fld] += 1
                 if fld == "virus_type" and not prow["final_value"]:
@@ -1596,6 +1601,10 @@ def collect_data_context(
         "sv1_grouped_rows": f"{sv1_status['grouped']:,}",
         "sing_lit_only_rows": f"{sing_action['literature_only_non_vp1']:,}",
         "multi_app_cell_count": f"{multi_app_cell_count:,}",
+        "vdpv_direct_grouped": f"{vdpv_src_status[('curated_vdpv_lineage', 'grouped')]:,}",
+        "vdpv_direct_singleton": f"{vdpv_src_status[('curated_vdpv_lineage', 'singleton')]:,}",
+        "vdpv_inferred_grouped": f"{vdpv_src_status[('isolate_linked_vdpv_lineage', 'grouped')]:,}",
+        "vdpv_unassigned_unresolved": f"{vdpv_src_status[('unresolved', 'unresolved')]:,}",
     }
 
     return {
@@ -1740,14 +1749,16 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
     s3_lines.extend(
         [
             "",
-            "| VDPV Assignment Status / Source | Rows |",
-            "|---|---:|",
-            f"| `grouped` | {t['vdpv_grouped_rows']} |",
-            f"| `singleton` | {t['vdpv_singleton_rows']} |",
-            f"| `unresolved` | {t['vdpv_unresolved_rows']} |",
-            f"| Direct ledger assignment | {t['vdpv_direct_rows']} |",
-            f"| Same-isolate inference (zero VP1) | {t['vdpv_sibling_zero_vp1']} |",
-            f"| Same-isolate inference (with VP1) | {t['vdpv_sibling_with_vp1']} |",
+            "| Assignment source | Grouped | Singleton | Unresolved | Records |",
+            "|---|---:|---:|---:|---:|",
+            f"| Direct ledger decision | {t['vdpv_direct_grouped']} "
+            f"| {t['vdpv_direct_singleton']} | 0 | {t['vdpv_direct_rows']} |",
+            f"| Same-isolate inference | {t['vdpv_inferred_grouped']} "
+            f"| 0 | 0 | {t['vdpv_sibling_rows']} |",
+            f"| No assignment | 0 | 0 | {t['vdpv_unassigned_unresolved']} "
+            f"| {t['vdpv_unresolved_rows']} |",
+            f"| **Total** | **{t['vdpv_grouped_rows']}** | **{t['vdpv_singleton_rows']}** "
+            f"| **{t['vdpv_unresolved_rows']}** | **{t['vdpv_reconciled_rows']}** |",
             "",
             "| VDPV Reconciliation Action | Rows |",
             "|---|---:|",
@@ -1903,12 +1914,15 @@ def build_all(
             f"[`{nid}`](../{graph['scale2_nodes'][nid]['output']})"
             for nid in bspec["telescopes_to"]
         )
+        standalone_body = body
+        if bspec.get("standalone_note"):
+            standalone_body = f"{body} {bspec['standalone_note']}"
         standalone = (
             f"# {bid}. {bspec['title']}\n\n"
             f"> *Snapshot:* `enterovirus-genbank-curated` v{tokens['release_version']} "
             f"(Schema {tokens['schema_version']}, commit `{tokens['dataset_commit_short']}`, "
             f"GenBank query `{tokens['query_date']}`).\n\n"
-            f"{body}\n\n"
+            f"{standalone_body}\n\n"
             f"**Telescopes to (Scale 2 roots):** {roots}\n"
         )
         _put(bspec["output"], standalone)
@@ -1921,9 +1935,10 @@ def build_all(
     ).strip()
     handoff_standalone = (
         "# Study-Specific Handoff Template\n\n"
-        "Append the following sentence immediately after the assembled Scale 1 methods "
-        "paragraph(s) and replace each bracketed placeholder with your study's exact "
-        f"parameters:\n\n> {handoff_body}\n"
+        "When assembling Scale 1 blocks manually, append this paragraph once after the "
+        "selected methods block(s) and replace each bracketed placeholder "
+        "(`--assemble --tier main` appends it automatically):\n\n"
+        f"> {handoff_body}\n"
     )
     _put(graph["aux_templates"]["handoff"]["output"], handoff_standalone)
 
@@ -2141,7 +2156,12 @@ def assemble_main(
     if auto_anchor and "M0" not in selected:
         selected.insert(0, "M0")
     selected.sort(key=block_order.index)
-    paragraphs = [m_bodies[b] for b in selected]
+    paragraphs: list[str] = []
+    for b in selected:
+        p = m_bodies[b]
+        if "M0" not in selected and blocks[b].get("standalone_note"):
+            p = f"{p} {blocks[b]['standalone_note']}"
+        paragraphs.append(p)
     paragraphs.append(handoff_body)
     return "\n\n".join(paragraphs) + "\n"
 

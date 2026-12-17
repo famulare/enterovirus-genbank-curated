@@ -696,3 +696,30 @@ def test_external_exported_supplements_resolve_all_links_and_tables(
     # Every Table S1-S4 referenced in prose is present in the exported supplement
     for tid in sorted(set(re.findall(r"Table (S[1-4])\b", text))):
         assert f"### Table {tid}." in text, f"Missing referenced Table {tid} in {name}"
+
+
+def test_v3_crosstab_m5_dedup_parity_and_commit_order(tmp_path: Path) -> None:
+    # Table S3 2D cross-tab counts
+    tables_md = (METHODS_DIR / "supplement/tables.md").read_text(encoding="utf-8")
+    assert "| Direct ledger decision | 2,274 | 220 | 0 | 2,494 |" in tables_md
+    assert "| Same-isolate inference | 249 | 0 | 0 | 249 |" in tables_md
+    assert "| No assignment | 0 | 0 | 9 | 9 |" in tables_md
+    assert "| **Total** | **2,523** | **220** | **9** | **2,752** |" in tables_md
+
+    # M5 carries denominator caveat standalone, but M0 M4b M5 prints it exactly once
+    m5_standalone = (METHODS_DIR / "main/M5-npev-comparator.md").read_text(encoding="utf-8")
+    assert "GenBank is not a surveillance denominator." in m5_standalone
+    out_main = tmp_path / "m0_m4b_m5.md"
+    assert bmd.main(["--assemble", "--tier", "main", "M0", "M4b", "M5", "-o", str(out_main)]) == 0
+    assert (
+        out_main.read_text(encoding="utf-8").count("GenBank is not a surveillance denominator.")
+        == 1
+    )
+
+    # T11 states canonical_included = TRUE; C02 commits registry/ before staging
+    t11 = (METHODS_DIR / "supplement/T11-provenance-invariants-dictionaries.md").read_text(
+        encoding="utf-8"
+    )
+    assert "canonical_included = TRUE" in t11
+    c02 = (METHODS_DIR / "supplement/C02-review-register-signoff.md").read_text(encoding="utf-8")
+    assert c02.index("commit the updated `registry/`") < c02.index("6. **Stage, install")

@@ -84,7 +84,8 @@
       "template": "main/M5-npev-comparator.md.tmpl",
       "output": "main/M5-npev-comparator.md",
       "telescopes_to": ["C03", "T04", "T05", "C05"],
-      "tables": ["S1"]
+      "tables": ["S1"],
+      "standalone_note": "GenBank is not a surveillance denominator."
     },
     "M6": {
       "title": "Interactive Read-Only Browser Explorer",
