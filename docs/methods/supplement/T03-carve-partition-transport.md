@@ -12,10 +12,10 @@ Starting from 25,727 normalized GenBank records (`T01`), `derive/partition.py` e
 
 ### Partitioning and Review-Status Assignment
 
-Canonical records split into two disjoint `virus_group` partitions:
+Canonical records split into two disjoint `virus_group` partitions (`derive/partition.py`):
 
-- **`poliovirus` (10,089 rows, `curation_status = vouched`):** Records carrying poliovirus organism/definition corroboration, Sabin capsid evidence (`T02`), or a `membership_confirmation_polio` / `polio_recovery_confirmation` decision (`10,052` explicitly labeled *Enterovirus C* in GenBank; `37` without), minus records assigned to non-polio enterovirus by `membership_confirmation_not_polio`.
-- **`non_polio_enterovirus` (14,216 rows, `curation_status = provisional`):** All remaining canonical enterovirus records (`6,782` explicitly labeled *Enterovirus C*; `7,434` outside EV-C or genus-only).
+- **`poliovirus` (10,089 rows, `curation_status = vouched`):** Evaluated in strict precedence order: (1) explicit partition decision (`curated_partition`: `24` rows); (2) entailed by a curated poliovirus classification decision (`entailed_by_classification_decision`: `2,662` rows); (3) NCBI `organism_name` (`7,268` rows); (4) capsid amino-acid membership band fallback for uninformative organism names (`135` rows). The definition line can inform typing elsewhere (`T04`) but is absent from partition membership. For `2,662` records, the curators' classification also established that the record belonged in the poliovirus set; membership provides no independent corroboration of those classifications (`T11`). Across the `10,089` poliovirus rows, `10,052` carry an explicit *Enterovirus C* label in GenBank and `37` do not.
+- **`non_polio_enterovirus` (14,216 rows, `curation_status = provisional`):** All remaining canonical enterovirus records (`6,782` explicitly labeled *Enterovirus C*; `7,434` outside EV-C or genus-only), including records assigned to non-polio enterovirus by `membership_confirmation_not_polio`.
 
 ### Transported vs. Projected Schema Columns
 

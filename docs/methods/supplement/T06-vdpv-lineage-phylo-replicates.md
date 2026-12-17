@@ -21,6 +21,8 @@
 | High-support clade criterion | `SH-aLRT >= 80` OR `UFBoot >= 90` |
 | Audit vs. curator ruling | Phylogenetic observations inform rather than dictate grouping; epidemiology superseded VP1 topology on `221` records (`Table S3`) |
 
+Coverage eligibility varies across the `2,752` records in `final/audit/vdpv_lineage_reconciliation.tsv.gz`: `1,050` meet both the VP1 (`>=250` nt) and P1 (`>=1,500` nt) minima, `1,342` meet the VP1 minimum alone, `9` meet the P1 minimum alone, and `351` meet neither (eligibility counts from the reconciliation table without assuming actual tree inclusion).
+
 ### Replicate and Clone Flags (`specimen_replicate_group`)
 
 `compute_specimen_replicate_groups()` assigns deterministic flags exported in `final/audit/vdpv_lineage_reconciliation.tsv.gz` (`581` records across `213` groups) in four ordered tiers: (1) curated cross-submission technical replicates (`TECH-*`/`REP-*`: `72` records in `26` groups, absorbing compatible unassigned same-isolate siblings); (2) curated multi-clone intrahost co-variants (`CLONE-*`) and (3) regex-matched same-day clone sets (`CLONE-*` combined: `48` records in `13` groups); (4) automatic `ISO-*` matching (`461` records in `174` groups) for same-lineage-group records sharing a normalized non-generic isolate/strain token. Within replicate grouping (not lineage merging), `_vp1_and_year_compatible` vetoes grouping whenever canonical collection years are disjoint OR pairwise VP1 overlap is `>=50` nt with `>2` nt differences. Because `ISO-*` can include complementary fragments of one isolate and `CLONE-*` can include distinct within-host variants, deduplication depends on the downstream unit of analysis.

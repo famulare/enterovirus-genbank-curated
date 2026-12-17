@@ -14,8 +14,8 @@ Follow these six steps when curating temporal or epidemiologic metadata:
 2. **Link records:** Verify that any published sampling date, host status, clinical presentation (`AFP/clinical` vs. `healthy/community`), or environmental sampling site maps unambiguously to the specific GenBank `accession` and `version` via isolate identifier and `country` / `admin1` / `locality`.
 3. **Adjudicate:** Preserve the exact reported temporal granularity (`day`, `month`, `year`, or `range` with midpoint year rounded down in `collection_date` and explicit bounds in `collection_year_earliest` and `collection_year_latest`). Assign `vaccine`, `vaccine/reference`, or `engineered/lab` tiers only when primary documentation establishes non-surveillance origin; never infer `stool` or `AFP/clinical` from absence of evidence.
 4. **Record fields:** Append `date_override` or `manual_override` rows to `registry/decisions.tsv` (`C01`) with `new_value`, `reason`, and `evidence_reference`.
-5. **Validate:** Run `evgc build-metadata` and `pytest tests/test_curated_date_precision.py` alongside `validation/invariants.py` (`T11`) to verify precision-field coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records).
-6. **Refresh review register:** Reconcile modified poliovirus batches in `registry/review_register.tsv.gz` (`C02`).
+5. **Validate candidate:** Run a scratch `evgc build-metadata --output <scratch> --guard-inputs` and `pytest tests/test_curated_date_precision.py` to verify precision-field coupling (`collection_date_precision == "NA"` iff `collection_date == ""`; `collection_year_earliest` and `collection_year_latest` populated for interval records).
+6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`, `registry/README.md`).
 
 ### Historical Case Studies
 

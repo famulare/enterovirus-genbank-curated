@@ -8,10 +8,10 @@ Starting from {{source_records}} normalized GenBank records (`T01`), `derive/par
 
 ### Partitioning and Review-Status Assignment
 
-Canonical records split into two disjoint `virus_group` partitions:
+Canonical records split into two disjoint `virus_group` partitions (`derive/partition.py`):
 
-- **`poliovirus` ({{vouched_records}} rows, `curation_status = vouched`):** Records carrying poliovirus organism/definition corroboration, Sabin capsid evidence (`T02`), or a `membership_confirmation_polio` / `polio_recovery_confirmation` decision (`{{polio_evc_rows}}` explicitly labeled *Enterovirus C* in GenBank; `{{polio_non_evc_rows}}` without), minus records assigned to non-polio enterovirus by `membership_confirmation_not_polio`.
-- **`non_polio_enterovirus` ({{provisional_records}} rows, `curation_status = provisional`):** All remaining canonical enterovirus records (`{{npev_evc_rows}}` explicitly labeled *Enterovirus C*; `{{npev_non_evc_rows}}` outside EV-C or genus-only).
+- **`poliovirus` ({{vouched_records}} rows, `curation_status = vouched`):** Evaluated in strict precedence order: (1) explicit partition decision (`curated_partition`: `{{vg_polio_curated_partition}}` rows); (2) entailed by a curated poliovirus classification decision (`entailed_by_classification_decision`: `{{vg_polio_entailed_cls}}` rows); (3) NCBI `organism_name` (`{{vg_polio_organism}}` rows); (4) capsid amino-acid membership band fallback for uninformative organism names (`{{vg_polio_capsid_band}}` rows). The definition line can inform typing elsewhere (`T04`) but is absent from partition membership. For `{{vg_polio_entailed_cls}}` records, the curators' classification also established that the record belonged in the poliovirus set; membership provides no independent corroboration of those classifications (`T11`). Across the `{{vouched_records}}` poliovirus rows, `{{polio_evc_rows}}` carry an explicit *Enterovirus C* label in GenBank and `{{polio_non_evc_rows}}` do not.
+- **`non_polio_enterovirus` ({{provisional_records}} rows, `curation_status = provisional`):** All remaining canonical enterovirus records (`{{npev_evc_rows}}` explicitly labeled *Enterovirus C*; `{{npev_non_evc_rows}}` outside EV-C or genus-only), including records assigned to non-polio enterovirus by `membership_confirmation_not_polio`.
 
 ### Transported vs. Projected Schema Columns
 

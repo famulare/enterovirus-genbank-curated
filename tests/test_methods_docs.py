@@ -637,3 +637,62 @@ def test_packet_consistency_links_and_parenthesis_density() -> None:
                 buf.append(ch)
         tot_in += len("".join(buf).split())
     assert (100.0 * tot_in / tot_all) < 15.0
+
+
+def test_round2_counts_retired_key_and_no_verified_overclaim() -> None:
+    ctx = bmd.collect_data_context(REPO_ROOT, SOURCES_DIR)
+    t = ctx["tokens"]
+    assert t["vg_polio_entailed_cls"] == "2,662"
+    assert t["dates_day_deposited"] == "6,837"
+    assert t["dates_month_deposited"] == "1,456"
+    assert t["cls_vdpv_total"] == "465"
+    assert t["rec_elig_neither"] == "351"
+    assert t["sv1_singleton_rows"] == "219"
+    assert t["sv1_grouped_rows"] == "55"
+    assert t["multi_app_cell_count"] == "59"
+
+    lit = bmd.load_json(SOURCES_DIR / "literature_metadata.json")
+    assert "Vollnberg2008_RKI" in lit["reserved_citekeys"]
+    assert (
+        "Vollnberg2008_RKI"
+        in lit["works"]["dissertation:Vollnberg2008_Charite"]["retired_citekeys"]
+    )
+
+    overclaims = ("verified scholarly support", "verified bibliography entries", "verified entries")
+    for p in sorted(METHODS_DIR.rglob("*.md")):
+        if p.relative_to(METHODS_DIR).as_posix().startswith("sources/"):
+            continue
+        low = p.read_text(encoding="utf-8").lower()
+        for phrase in overclaims:
+            assert phrase not in low, f"Overclaim {phrase!r} found in {p}"
+
+
+@pytest.mark.parametrize(
+    ("name", "ids"),
+    [
+        ("polio-epi", ["M0", "M1", "M2", "M3"]),
+        ("polio-genomics", ["M0", "M1", "M4a"]),
+        ("comparative-genomics", ["M0", "M4b", "M5"]),
+        ("visual-exploration", ["M0", "M6"]),
+        ("ai-curation", ["M7"]),
+    ],
+)
+def test_external_exported_supplements_resolve_all_links_and_tables(
+    tmp_path: Path, name: str, ids: list[str]
+) -> None:
+    out = tmp_path / f"{name}.md"
+    rc = bmd.main(["--assemble", "--tier", "supplement", "--with-tables", *ids, "-o", str(out)])
+    assert rc == 0
+    text = out.read_text(encoding="utf-8")
+
+    # Every relative markdown link resolves from tmp_path outside the repository
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    for target in link_re.findall(text):
+        if target.startswith(("http://", "https://", "#")):
+            continue
+        resolved = (out.parent / target.split("#", 1)[0]).resolve()
+        assert resolved.exists(), f"Broken exported link {target!r} in {name}"
+
+    # Every Table S1-S4 referenced in prose is present in the exported supplement
+    for tid in sorted(set(re.findall(r"Table (S[1-4])\b", text))):
+        assert f"### Table {tid}." in text, f"Missing referenced Table {tid} in {name}"

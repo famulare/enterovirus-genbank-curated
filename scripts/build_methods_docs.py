@@ -13,6 +13,7 @@ import csv
 import gzip
 import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -102,7 +103,7 @@ MANUAL_WORKS: dict[str, dict[str, Any]] = {
         "citekey": "Vollnberg2008_Charite",
         "entry_type": "phdthesis",
         "identifier_aliases": ["dissertation:Vollnberg2008_Charite"],
-        "retired_citekeys": [],
+        "retired_citekeys": ["Vollnberg2008_RKI"],
         "merged_into": None,
         "pmid": "",
         "pmcid": "",
@@ -1178,7 +1179,8 @@ def collect_data_context(
     membership_rescue = read_tsv(repo_root / "final/audit/membership_rescue.tsv")
     meta_by_ver = {r["version"]: r for r in canonical}
 
-    # Audit provenance breakdowns (classification, dates, NPEV manual overrides)
+    # Audit provenance breakdowns (membership, classification, dates, NPEV manual overrides)
+    vg_polio_basis: Counter[str] = Counter()
     cls_basis_counts: Counter[tuple[str, str, str]] = Counter()
     date_basis_counts: Counter[tuple[str, str, str]] = Counter()
     npev_manual_counts: Counter[str] = Counter()
@@ -1190,7 +1192,9 @@ def collect_data_context(
             fld = prow["canonical_field"]
             ver = prow["version"]
             vg = meta_by_ver[ver]["virus_group"]
-            if fld == "poliovirus_classification" and vg == "poliovirus":
+            if fld == "virus_group" and prow["final_value"] == "poliovirus":
+                vg_polio_basis[prow["evidence_basis"]] += 1
+            elif fld == "poliovirus_classification" and vg == "poliovirus":
                 cls_basis_counts[
                     (prow["final_value"], prow["evidence_basis"], prow["manual_override"])
                 ] += 1
@@ -1201,6 +1205,28 @@ def collect_data_context(
                 npev_manual_counts[fld] += 1
                 if fld == "virus_type" and not prow["final_value"]:
                     npev_manual_type_declined += 1
+
+    # Multi-application canonical (accession, canonical_field) pairs
+    app_cell_counts: Counter[tuple[str, str]] = Counter()
+    for arow in read_tsv(repo_root / "final/audit/decision_applications.tsv.gz"):
+        cfld = arow.get("canonical_field", "")
+        acc = arow.get("accession", "")
+        if acc and cfld:
+            app_cell_counts[(acc, cfld)] += 1
+    multi_app_cell_count = sum(1 for c in app_cell_counts.values() if c > 1)
+
+    # Reconciliation tree coverage eligibility & singleton_vp1 x status
+    rec_elig: Counter[tuple[bool, bool]] = Counter()
+    sv1_status: Counter[str] = Counter()
+    sing_action: Counter[str] = Counter()
+    for rrow in reconciliation:
+        vp1_ok = int(rrow["vp1_unambiguous_nt"] or 0) >= 250
+        p1_ok = int(rrow["p1_unambiguous_nt"] or 0) >= 1500
+        rec_elig[(vp1_ok, p1_ok)] += 1
+        if rrow["reconciliation_action"] == "singleton_vp1":
+            sv1_status[rrow["vdpv_lineage_group_status"]] += 1
+        if rrow["vdpv_lineage_group_status"] == "singleton":
+            sing_action[rrow["reconciliation_action"]] += 1
 
     rescue_basis = Counter(r["membership_basis"] for r in membership_rescue)
     engineered_polio = sum(
@@ -1551,6 +1577,25 @@ def collect_data_context(
         "transported_columns_md": ", ".join(
             f"`{c}`" for c, v in col_cov.items() if v["source"] == "transported"
         ),
+        "vg_polio_curated_partition": f"{vg_polio_basis['curated_partition']:,}",
+        "vg_polio_entailed_cls": f"{vg_polio_basis['entailed_by_classification_decision']:,}",
+        "vg_polio_organism": f"{vg_polio_basis['organism_name']:,}",
+        "vg_polio_capsid_band": f"{vg_polio_basis['capsid_aa_membership_band']:,}",
+        "dates_day_deposited": f"{date_basis_counts[('day', 'deposited_date', 'FALSE')]:,}",
+        "dates_month_deposited": f"{date_basis_counts[('month', 'deposited_month', 'FALSE')]:,}",
+        "cls_vdpv_total": f"{polio_class_counts['VDPV']:,}",
+        "cls_vdpv_isolate_linked": (
+            f"{cls_basis_counts[('VDPV', 'isolate_linked_inference', 'FALSE')]:,}"
+        ),
+        "cls_vdpv_curated": f"{cls_basis_counts[('VDPV', 'curated_classification', 'TRUE')]:,}",
+        "rec_elig_both": f"{rec_elig[(True, True)]:,}",
+        "rec_elig_vp1_only": f"{rec_elig[(True, False)]:,}",
+        "rec_elig_p1_only": f"{rec_elig[(False, True)]:,}",
+        "rec_elig_neither": f"{rec_elig[(False, False)]:,}",
+        "sv1_singleton_rows": f"{sv1_status['singleton']:,}",
+        "sv1_grouped_rows": f"{sv1_status['grouped']:,}",
+        "sing_lit_only_rows": f"{sing_action['literature_only_non_vp1']:,}",
+        "multi_app_cell_count": f"{multi_app_cell_count:,}",
     }
 
     return {
@@ -1641,14 +1686,15 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
         f"(`{t['active_decisions']}` active, `{t['retired_decisions']}` retired, "
         f"`{t['superseded_decisions']}` superseded; `{t['decision_applications']}` "
         f"decision applications; `{t['decision_source_links']}` source links; "
-        f"`{t['decision_citation_pairs']}` citation pairs). Verified scholarly support: "
-        f"`{t['active_decisions_with_supporting_bib_ref']}` active decisions and "
-        f"`{t['active_groups_with_supporting_bib_ref']}`/`{t['vdpv_groups']}` active "
-        f"lineage groups link to `{t['bib_entry_count']}` distinct bibliography entries "
-        "(86 unrelated-PMID links quarantined pending GitHub #18). Review register "
-        f"(`registry/review_register.tsv.gz`): `{t['vouched_records']}` `vouched`, "
-        f"`{t['provisional_records']}` `provisional` (all `unchanged` against the "
-        f"`{t['release_version']}` committed register).",
+        f"`{t['decision_citation_pairs']}` citation pairs). The bibliography links "
+        f"`{t['bib_entry_count']}` works to `{t['active_decisions_with_supporting_bib_ref']}` "
+        f"of `{t['active_decisions']}` active decisions and "
+        f"`{t['active_groups_with_supporting_bib_ref']}` of `{t['vdpv_groups']}` active "
+        "lineage groups; 86 erroneous citation links were excluded from the export "
+        "(GitHub #18), and a release-wide audit of the remaining links is pending. "
+        f"Review register (`registry/review_register.tsv.gz`): `{t['vouched_records']}` "
+        f"`vouched`, `{t['provisional_records']}` `provisional` (all `unchanged` against "
+        f"the `{t['release_version']}` committed register).",
         "",
         "| Rule ID | Version | Target Field | Implementation |",
         "|---|---|---|---|",
@@ -1672,26 +1718,18 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
     s3_lines = [
         "### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Flags",
         "",
-        "VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 "
-        "(`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` (PV1/PV3) "
-        "and `<0.6%` (PV2); wild `>=15.0%`; unattested intermediate divergence emits "
-        f"`VDPV` (`{t['cls_vdpv_unrefined']}` rows). "
-        "Offline 12-tree VDPV sensitivity audit (4 trees per serotype: primary VP1, "
-        "gatekeeper-masked VP1, 3rd-codon-position VP1, P1 capsid; `IQ-TREE2`, `GTR+G4`, "
-        "`DEFAULT_THREADS=1`, seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, "
-        "`-B 1000 -nstop 50` on PV1 primary VP1 and all PV3 trees; high support "
-        "`SH-aLRT >= 80 OR UFBoot >= 90`; gatekeeper VP1 codons PV1 `99, 106, 134`, "
-        f"PV2 `143`, PV3 `6, 54`): `{t['vdpv_resolved_rows']}`/`{t['vdpv_reconciled_rows']}` "
-        f"(`{t['vdpv_resolved_pct']}%`) assigned across `{t['vdpv_groups']}` active groups "
-        f"(`{t['vdpv_grouped_rows']}` `grouped`, `{t['vdpv_singleton_rows']}` `singleton`, "
-        f"`{t['vdpv_unresolved_rows']}` `unresolved`; `{t['vdpv_direct_rows']}` direct + "
-        f"`{t['vdpv_sibling_rows']}` same-isolate inferences [`{t['vdpv_sibling_zero_vp1']}` "
-        f"with zero VP1, `{t['vdpv_sibling_with_vp1']}` with unambiguous VP1]). "
-        f"Replicate flags (`vdpv_lineage_reconciliation.tsv.gz`): `{t['replicate_rows']}` "
-        f"records across `{t['replicate_groups']}` groups (`{t['rep_iso_rows']}` `ISO` in "
-        f"`{t['rep_iso_groups']}` groups, `{t['rep_tech_rep_rows']}` `TECH`/`REP` in "
-        f"`{t['rep_tech_rep_groups']}` groups, `{t['rep_clone_rows']}` `CLONE` in "
-        f"`{t['rep_clone_groups']}` groups).",
+        "Divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): "
+        "Sabin-like `<1.0%` for PV1/PV3 and `<0.6%` for PV2; wild `>=15.0%`; unattested "
+        f"intermediate divergence emits `VDPV` (`{t['cls_vdpv_unrefined']}` of "
+        f"`{t['cls_vdpv_total']}` total `VDPV` rows). Across `{t['vdpv_reconciled_rows']}` "
+        f"eligible VDPV records, `{t['vdpv_resolved_rows']}` (`{t['vdpv_resolved_pct']}%`) "
+        f"resolve to `{t['vdpv_groups']}` active groups and `{t['vdpv_unresolved_rows']}` "
+        "remain unresolved (tree settings and coverage eligibility in `T06`). Readers "
+        "counting singletons should use `vdpv_lineage_group_status = singleton` "
+        f"(`{t['vdpv_singleton_rows']}` rows: `{t['sv1_singleton_rows']}` `singleton_vp1` "
+        f"+ `{t['sing_lit_only_rows']}` `literature_only_non_vp1`), whereas the "
+        f"`{t['sv1_singleton_rows']}` + `{t['sv1_grouped_rows']}` = `274` `singleton_vp1` "
+        "reconciliation actions also include grouped records.",
         "",
         "| Poliovirus Classification (`virus_group=poliovirus`) | Rows |",
         "|---|---:|",
@@ -1699,9 +1737,37 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
     for cls, cnt in sorted(ctx["polio_class_counts"].items(), key=lambda kv: (-kv[1], kv[0])):
         label = f"`{cls}`" if cls else "`(blank / declined)`"
         s3_lines.append(f"| {label} | {cnt:,} |")
-    s3_lines.extend(["", "| VDPV Reconciliation Action | Rows |", "|---|---:|"])
+    s3_lines.extend(
+        [
+            "",
+            "| VDPV Assignment Status / Source | Rows |",
+            "|---|---:|",
+            f"| `grouped` | {t['vdpv_grouped_rows']} |",
+            f"| `singleton` | {t['vdpv_singleton_rows']} |",
+            f"| `unresolved` | {t['vdpv_unresolved_rows']} |",
+            f"| Direct ledger assignment | {t['vdpv_direct_rows']} |",
+            f"| Same-isolate inference (zero VP1) | {t['vdpv_sibling_zero_vp1']} |",
+            f"| Same-isolate inference (with VP1) | {t['vdpv_sibling_with_vp1']} |",
+            "",
+            "| VDPV Reconciliation Action | Rows |",
+            "|---|---:|",
+        ]
+    )
     for act, cnt in sorted(ctx["rec_action_counts"].items(), key=lambda kv: (-kv[1], kv[0])):
         s3_lines.append(f"| `{act}` | {cnt:,} |")
+    s3_lines.extend(
+        [
+            "",
+            "| Replicate Flag Category (`vdpv_lineage_reconciliation.tsv.gz`) | Rows | Groups |",
+            "|---|---:|---:|",
+            f"| `ISO-*` (automatic same-isolate match) | {t['rep_iso_rows']} "
+            f"| {t['rep_iso_groups']} |",
+            f"| `TECH-*` / `REP-*` (technical replicate) | {t['rep_tech_rep_rows']} "
+            f"| {t['rep_tech_rep_groups']} |",
+            f"| `CLONE-*` (intrahost clone) | {t['rep_clone_rows']} | {t['rep_clone_groups']} |",
+            f"| Total flagged | {t['replicate_rows']} | {t['replicate_groups']} |",
+        ]
+    )
 
     # Table S4
     s4_lines = [
@@ -1992,6 +2058,7 @@ def build_all(
 
     release_consulted = [
         "audit/build_manifest.json",
+        "audit/decision_applications.tsv.gz",
         "audit/decision_sources.tsv.gz",
         "audit/membership_rescue.tsv",
         "audit/projection_provenance.tsv.gz",
@@ -2089,6 +2156,7 @@ def assemble_supplement(
     closure: str = "standard",
     with_curation: bool = False,
     with_tables: bool = False,
+    link_prefix: str = "../",
 ) -> str:
     ordered_nodes = compute_closure(graph, items, closure=closure, with_curation=with_curation)
     included_set = set(ordered_nodes)
@@ -2105,7 +2173,7 @@ def assemble_supplement(
     sections = [header]
     for nid in ordered_nodes:
         nspec = graph["scale2_nodes"][nid]
-        nav = _node_nav_header(graph, nid, included_nodes=included_set)
+        nav = _node_nav_header(graph, nid, included_nodes=included_set, link_prefix=link_prefix)
         sections.append(f"## {nid}. {nspec['title']}\n\n{nav}\n\n{node_bodies[nid]}\n")
 
     if with_tables:
@@ -2410,6 +2478,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for nid, nspec in graph["scale2_nodes"].items()
                 }
                 tables = render_tables_by_id(ctx)
+                if args.out:
+                    rel_prefix = os.path.relpath(
+                        METHODS_DIR.resolve(), args.out.resolve().parent
+                    ).replace("\\", "/")
+                    link_prefix = rel_prefix if rel_prefix.endswith("/") else rel_prefix + "/"
+                else:
+                    link_prefix = "docs/methods/"
                 out_text = assemble_supplement(
                     graph,
                     args.ids,
@@ -2419,6 +2494,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     closure=args.closure,
                     with_curation=args.with_curation,
                     with_tables=args.with_tables,
+                    link_prefix=link_prefix,
                 )
             if args.out:
                 args.out.parent.mkdir(parents=True, exist_ok=True)

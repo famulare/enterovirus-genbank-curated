@@ -134,6 +134,7 @@
     "Tushabe2023_PMID37059887",
     "VanderSanden2009_PMID19515771",
     "Vollnberg2008_Charite",
+    "Vollnberg2008_RKI",
     "WHO2025_IHR43",
     "Walter2023_PMID36993386",
     "Weil2019_PMID30953828",
@@ -179,7 +180,9 @@
       "note": "Promoted 21 November 2008; work performed at the Robert Koch Institute; associated with GenBank accessions DQ411554-DQ411569.",
       "pmcid": "",
       "pmid": "",
-      "retired_citekeys": [],
+      "retired_citekeys": [
+        "Vollnberg2008_RKI"
+      ],
       "school": "Charité–Universitätsmedizin Berlin",
       "title": "Phänotypische und molekulargenetische Untersuchungen an Poliovirus Serotyp 1-Isolaten eines Poliovirus-Dauerausscheiders",
       "type": "Dr. med. dissertation",

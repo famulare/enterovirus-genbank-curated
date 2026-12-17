@@ -9,4 +9,4 @@
 
 ### Stitching and Gap Interpretation
 
-`align/stitch.py` concatenates the `cmalign` 5'NCR block (`T08`), the codon-aligned CDS block, and the `cmalign` 3'NCR block (`Table S4`), gap-padding missing or out-of-window spans. Analysts should distinguish unsequenced assembly-gap runs (`unsequenced_nt` in `*.coverage.tsv.gz`), unplaced/non-coding spans (`absence_reason` in `*.provenance.json`), and true deletions.
+`align/stitch.py` concatenates the `cmalign` 5'NCR block (`T08`), the codon-aligned CDS block, and the `cmalign` 3'NCR block (`Table S4`), gap-padding missing or out-of-window spans. For each block, `*.coverage.tsv.gz` records `absence_reason`, `unsequenced_nt`, and `unplaced_nt` per record, while `*.provenance.json` aggregates `absence_reasons`. Because a block total cannot locate or explain an individual gap, a gap in the alignment alone does not establish a deletion.

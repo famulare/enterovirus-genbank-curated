@@ -14,8 +14,8 @@ Follow these six steps when auditing corpus inclusion and partition boundaries:
 2. **Link records:** Inspect GenBank features, linked publications (`references.tsv.gz`), and capsid homology profiles to distinguish polioviruses, non-polio enteroviruses, and non-viral constructs or contaminants.
 3. **Adjudicate:** Exclude non-viral contaminants/vectors from the corpus (`membership_exclusion`: `172` active; `carve_exclusion`: `4` active; `176` total), confirm mislabeled polioviruses (`membership_confirmation_polio` / `polio_recovery_confirmation`), or retain confirmed non-polio records in the comparator partition (`membership_confirmation_not_polio`).
 4. **Record fields:** Append rows to `registry/decisions.tsv` (`C01`) documenting `decision_type`, `new_value`, `reason`, and `evidence_reference`.
-5. **Validate:** Run `evgc build-metadata` and verify `final/audit/record_disposition.tsv.gz`, `final/audit/membership_rescue.tsv`, and partition totals (`10,089` poliovirus + `14,216` non-polio = `24,305` canonical).
-6. **Refresh review register:** Update `registry/review_register.tsv.gz` (`C02`) so any record entering `poliovirus` receives maintainer batch sign-off.
+5. **Validate candidate:** Run a scratch `evgc build-metadata --output <scratch> --guard-inputs` (with `--allow-review-downgrade` if vouched inputs changed) and verify `<scratch>/audit/record_disposition.tsv.gz`, `<scratch>/audit/membership_rescue.tsv`, and partition totals (`10,089` poliovirus + `14,216` non-polio = `24,305` canonical).
+6. **Refresh review register:** Update `registry/review_register.tsv.gz` via `evgc refresh-review-register` (`C02`, `registry/README.md`) so any record entering `poliovirus` receives maintainer batch sign-off.
 
 ### Historical Case Studies
 

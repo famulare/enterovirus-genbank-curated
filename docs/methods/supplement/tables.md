@@ -41,7 +41,7 @@ Snapshot: Release `6.0.0` (Schema `4.0.0`, commit `47e1e92`, NCBI GenBank query 
 
 ### Table S2. Active Rule Catalog, Decision Ledger, and Review Register Summary
 
-Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7,904` rows (`7,650` active, `210` retired, `44` superseded; `10,414` decision applications; `17,056` source links; `11,399` citation pairs). Verified scholarly support: `4,647` active decisions and `253`/`357` active lineage groups link to `152` distinct bibliography entries (86 unrelated-PMID links quarantined pending GitHub #18). Review register (`registry/review_register.tsv.gz`): `10,089` `vouched`, `14,216` `provisional` (all `unchanged` against the `6.0.0` committed register).
+Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7,904` rows (`7,650` active, `210` retired, `44` superseded; `10,414` decision applications; `17,056` source links; `11,399` citation pairs). The bibliography links `152` works to `4,647` of `7,650` active decisions and `253` of `357` active lineage groups; 86 erroneous citation links were excluded from the export (GitHub #18), and a release-wide audit of the remaining links is pending. Review register (`registry/review_register.tsv.gz`): `10,089` `vouched`, `14,216` `provisional` (all `unchanged` against the `6.0.0` committed register).
 
 | Rule ID | Version | Target Field | Implementation |
 |---|---|---|---|
@@ -78,7 +78,7 @@ Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7
 
 ### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Flags
 
-VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` (PV1/PV3) and `<0.6%` (PV2); wild `>=15.0%`; unattested intermediate divergence emits `VDPV` (`395` rows). Offline 12-tree VDPV sensitivity audit (4 trees per serotype: primary VP1, gatekeeper-masked VP1, 3rd-codon-position VP1, P1 capsid; `IQ-TREE2`, `GTR+G4`, `DEFAULT_THREADS=1`, seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, `-B 1000 -nstop 50` on PV1 primary VP1 and all PV3 trees; high support `SH-aLRT >= 80 OR UFBoot >= 90`; gatekeeper VP1 codons PV1 `99, 106, 134`, PV2 `143`, PV3 `6, 54`): `2,743`/`2,752` (`99.67%`) assigned across `357` active groups (`2,523` `grouped`, `220` `singleton`, `9` `unresolved`; `2,494` direct + `249` same-isolate inferences [`240` with zero VP1, `9` with unambiguous VP1]). Replicate flags (`vdpv_lineage_reconciliation.tsv.gz`): `581` records across `213` groups (`461` `ISO` in `174` groups, `72` `TECH`/`REP` in `26` groups, `48` `CLONE` in `13` groups).
+Divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` for PV1/PV3 and `<0.6%` for PV2; wild `>=15.0%`; unattested intermediate divergence emits `VDPV` (`395` of `465` total `VDPV` rows). Across `2,752` eligible VDPV records, `2,743` (`99.67%`) resolve to `357` active groups and `9` remain unresolved (tree settings and coverage eligibility in `T06`). Readers counting singletons should use `vdpv_lineage_group_status = singleton` (`220` rows: `219` `singleton_vp1` + `1` `literature_only_non_vp1`), whereas the `219` + `55` = `274` `singleton_vp1` reconciliation actions also include grouped records.
 
 | Poliovirus Classification (`virus_group=poliovirus`) | Rows |
 |---|---:|
@@ -100,6 +100,15 @@ VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`
 | `recombinant/lab` | 1 |
 | `reference/lab` | 1 |
 
+| VDPV Assignment Status / Source | Rows |
+|---|---:|
+| `grouped` | 2,523 |
+| `singleton` | 220 |
+| `unresolved` | 9 |
+| Direct ledger assignment | 2,494 |
+| Same-isolate inference (zero VP1) | 240 |
+| Same-isolate inference (with VP1) | 9 |
+
 | VDPV Reconciliation Action | Rows |
 |---|---:|
 | `concordant_monophyletic` | 1,042 |
@@ -113,6 +122,13 @@ VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`
 | `unresolved_non_vp1_unlinked` | 3 |
 | `literature_only_non_vp1` | 1 |
 | `unresolved_deposit_anomaly` | 1 |
+
+| Replicate Flag Category (`vdpv_lineage_reconciliation.tsv.gz`) | Rows | Groups |
+|---|---:|---:|
+| `ISO-*` (automatic same-isolate match) | 461 | 174 |
+| `TECH-*` / `REP-*` (technical replicate) | 72 | 26 |
+| `CLONE-*` (intrahost clone) | 48 | 13 |
+| Total flagged | 581 | 213 |
 
 ---
 

@@ -78,4 +78,4 @@ pixi run -e align pytest -m slow
 - **Data and documentation** — CC0-1.0 (public domain dedication), see [`LICENSE-DATA`](LICENSE-DATA): `final/`, `registry/`, `releases/`, and documentation.
 - **Upstream GenBank records and cited literature** — see [`NOTICE`](NOTICE) for submitter-rights caveats and literature citation details.
 - **Citation** — appreciated but not required; see [`CITATION.cff`](CITATION.cff) and [`RELEASES.md`](RELEASES.md).
-- **Describing this dataset in manuscripts** — see [`docs/methods/README.md`](docs/methods/README.md) for the CC0-1.0 two-scale methods packet (main-manuscript abstracts, supplemental DAG for auditing and reimplementing the analytical logic, and formal BibTeX with cohort extraction).
+- **Describing this dataset in manuscripts** — see [`docs/methods/README.md`](docs/methods/README.md) for the CC0-1.0 two-scale methods packet (main-manuscript abstracts, supplemental technical and curation DAG linked to source code, and formal BibTeX with cohort extraction).
