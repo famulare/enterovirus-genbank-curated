@@ -204,16 +204,16 @@ def test_dual_rendering_main_and_supplement(tmp_path: Path) -> None:
     assert "> *Snapshot:*" not in txt
     assert "# Study-Specific Handoff Template" not in txt
     assert "Telescopes to" not in txt
-    assert "25,727 NCBI GenBank records" in txt  # M0 auto-prepended
-    assert "Global Polio Laboratory Network" in txt  # M1
+    assert "25,727 records retrieved" in txt  # M0 auto-prepended
+    assert "unrefined `VDPV` label" in txt  # M1
     assert "12-tree `IQ-TREE2`" in txt  # M3
-    assert "we retained [N] records" in txt  # handoff paragraph
+    assert "we defined eligibility using" in txt  # handoff paragraph
 
     # --no-auto-anchor omits M0
     out_m7 = tmp_path / "m7.md"
     rc = bmd.main(["--assemble", "--tier", "main", "--no-auto-anchor", "M7", "-o", str(out_m7)])
     assert rc == 0
-    assert "25,727 NCBI GenBank records" not in out_m7.read_text(encoding="utf-8")
+    assert "25,727 records retrieved" not in out_m7.read_text(encoding="utf-8")
 
     # --tier main rejects Scale 2 IDs
     rc = bmd.main(["--assemble", "--tier", "main", "T01"])
@@ -239,16 +239,20 @@ def test_dual_rendering_main_and_supplement(tmp_path: Path) -> None:
 def test_references_bib_valid_and_complete() -> None:
     bib_text = (METHODS_DIR / "references.bib").read_text(encoding="utf-8")
     entries = parse_bibtex(bib_text)
-    assert len(entries) == 157
+    assert len(entries) == 152
     keys = [e["citekey"] for e in entries]
     assert len(set(keys)) == len(keys)
     assert keys == sorted(keys)
 
     by_key = {e["citekey"]: e for e in entries}
-    assert by_key["Vollnberg2008_RKI"]["entry_type"] == "phdthesis"
-    assert by_key["Vollnberg2008_RKI"]["fields"]["school"] == "Robert Koch Institute"
+    assert by_key["Vollnberg2008_Charite"]["entry_type"] == "phdthesis"
+    assert "Charit" in by_key["Vollnberg2008_Charite"]["fields"]["school"]
+    assert by_key["Vollnberg2008_Charite"]["fields"]["type"] == "Dr. med. dissertation"
+    assert "Bernd Olaf" in by_key["Vollnberg2008_Charite"]["fields"]["author"]
     assert by_key["WHO2025_IHR43"]["entry_type"] == "techreport"
     assert by_key["WHO2025_IHR43"]["fields"]["author"] == "{World Health Organization}"
+    assert "11-11-2025-statement" in by_key["WHO2025_IHR43"]["fields"]["url"]
+    assert "\xa0" not in bib_text
     for e in entries:
         f = e["fields"]
         assert f.get("author"), f"Missing author in {e['citekey']}"
@@ -300,7 +304,7 @@ def test_subset_bib_semantic_fixtures(tmp_path: Path) -> None:
         "Pavlov2005_PMID15996707",
         "Gmyl1993_PMID8396686",
         "Shimizu2004_PMID15564462",
-        "Vollnberg2008_RKI",
+        "Vollnberg2008_Charite",
     }
     assert "12404204" not in bib_text
 
@@ -309,7 +313,7 @@ def test_subset_bib_semantic_fixtures(tmp_path: Path) -> None:
     assert by_ck["Pavlov2005_PMID15996707"]["n_inherited_only"] == "1"
     assert by_ck["Gmyl1993_PMID8396686"]["n_direct_only"] == "1"
     assert by_ck["Shimizu2004_PMID15564462"]["n_both"] == "1"
-    assert by_ck["Vollnberg2008_RKI"]["entry_type"] == "phdthesis"
+    assert by_ck["Vollnberg2008_Charite"]["entry_type"] == "phdthesis"
 
     # Zero-citation canonical accession -> empty .bib
     with gzip.open(
@@ -501,3 +505,135 @@ def test_mutation_snapshot_and_lockfile_errors(tmp_path: Path) -> None:
     links_path.write_text("\n".join(links_lines[:1]) + "\n", encoding="utf-8")
     with pytest.raises(bmd.BuildError, match="Unreviewed"):
         bmd.collect_data_context(REPO_ROOT, sdir)
+
+
+# --- 8. Schema headers, evidence-basis counts, quarantined PMIDs, links & density ---
+
+
+def test_schema_headers_and_no_phantom_symbols() -> None:
+    forbidden = (
+        "country_iso3",
+        "collection_date_range",
+        "lineage_class",
+        "curator_date",
+        "`evgc build`",
+    )
+    for p in sorted(METHODS_DIR.rglob("*.md")):
+        if p.relative_to(METHODS_DIR).as_posix().startswith("sources/"):
+            continue
+        text = p.read_text(encoding="utf-8")
+        for sym in forbidden:
+            assert sym not in text, f"Phantom symbol {sym!r} found in {p}"
+
+    # Verify exact 10-column projection_provenance header appears in T11
+    with gzip.open(REPO_ROOT / "final/audit/projection_provenance.tsv.gz", "rt") as fh:
+        prov_hdr = fh.readline().strip().split("\t")
+    t11_text = (METHODS_DIR / "supplement/T11-provenance-invariants-dictionaries.md").read_text(
+        encoding="utf-8"
+    )
+    for col in prov_hdr:
+        assert f"`{col}`" in t11_text, f"Missing provenance column {col} in T11"
+
+    # Verify exact 12 transported columns appear in T03
+    bm = bmd.load_json(REPO_ROOT / "final/audit/build_manifest.json")
+    t03_text = (METHODS_DIR / "supplement/T03-carve-partition-transport.md").read_text(
+        encoding="utf-8"
+    )
+    for col, cov in bm["column_coverage"].items():
+        if cov["source"] == "transported":
+            assert f"`{col}`" in t03_text, f"Missing transported column {col} in T03"
+
+
+def test_evidence_basis_counts_match_release() -> None:
+    ctx = bmd.collect_data_context(REPO_ROOT, SOURCES_DIR)
+    t = ctx["tokens"]
+    assert t["cls_vdpv_unrefined"] == "395"
+    assert t["cls_wild_ref"] == "20"
+    assert t["cls_text_total"] == "567"
+    assert t["cls_isolate_linked"] == "188"
+    assert t["rescue_byte_identical"] == "14"
+    assert t["rescue_distance"] == "9"
+    assert t["excluded_membership"] == "172"
+    assert t["excluded_carve"] == "4"
+    assert t["engineered_polio_rows"] == "41"
+    assert t["engineered_npev_rows"] == "5"
+    assert t["rep_iso_rows"] == "461"
+    assert t["rep_tech_rep_rows"] == "72"
+    assert t["rep_clone_rows"] == "48"
+    assert t["pv2_cds"] == "6,624" and t["pv2_3ncr"] == "68"
+    assert t["pv3_cds"] == "6,621" and t["pv3_3ncr"] == "69"
+    assert t["ev_addon_rows"] == "5,152"
+
+
+@pytest.mark.parametrize(
+    ("acc", "bad_pmid", "expected_good_pmid"),
+    [
+        ("AF405662.1", "11991271", "11896235"),
+        ("AY928383.1", "15138183", "16188964"),
+        ("AF448782.1", "18034880", "12857906"),
+        ("AF083931.1", "18077726", "9738040"),
+        ("KF322152.1", "26789505", "24558390"),
+    ],
+)
+def test_quarantined_pmids_excluded_and_lineage_support_retained(
+    tmp_path: Path, acc: str, bad_pmid: str, expected_good_pmid: str
+) -> None:
+    full_bib = (METHODS_DIR / "references.bib").read_text(encoding="utf-8")
+    assert f"pmid        = {{{bad_pmid}}}" not in full_bib
+
+    in_file = tmp_path / f"{acc}.txt"
+    in_file.write_text(f"{acc}\n", encoding="utf-8")
+    bib_text, _ = bmd.extract_subset_bib(in_file, REPO_ROOT, SOURCES_DIR)
+    assert f"pmid        = {{{bad_pmid}}}" not in bib_text
+    assert f"pmid        = {{{expected_good_pmid}}}" in bib_text
+
+
+def test_packet_consistency_links_and_parenthesis_density() -> None:
+    # Enterovirus supplement omits Table S3 when T06 is absent
+    ev_sup = (METHODS_DIR / "presets/total-enterovirus-supplement.md").read_text(encoding="utf-8")
+    assert "### Table S1." in ev_sup
+    assert "### Table S2." in ev_sup
+    assert "### Table S3." not in ev_sup
+    assert "### Table S4." in ev_sup
+
+    # Every relative markdown link in generated docs/methods/ resolves to an existing file
+    link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+    for p in sorted(METHODS_DIR.rglob("*.md")):
+        if p.relative_to(METHODS_DIR).as_posix().startswith("sources/"):
+            continue
+        for target in link_re.findall(p.read_text(encoding="utf-8")):
+            if target.startswith(("http://", "https://", "#")):
+                continue
+            target_path = (p.parent / target.split("#", 1)[0]).resolve()
+            assert target_path.exists(), f"Broken link {target!r} in {p}"
+
+    # Combined Scale 1 parenthetical word share < 15%
+    tot_in = 0
+    tot_all = 0
+    for p in sorted((METHODS_DIR / "main").glob("M*.md")):
+        body = [
+            ln
+            for ln in p.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+            and not ln.startswith("#")
+            and not ln.startswith(">")
+            and not ln.startswith("**Telescopes")
+        ][0]
+        tot_all += len(body.split())
+        buf: list[str] = []
+        depth = 0
+        for ch in body:
+            if ch == "(":
+                depth += 1
+                if depth == 1:
+                    buf.append(" ")
+                    continue
+            elif ch == ")" and depth > 0:
+                depth -= 1
+                if depth == 0:
+                    buf.append(" ")
+                    continue
+            if depth > 0:
+                buf.append(ch)
+        tot_in += len("".join(buf).split())
+    assert (100.0 * tot_in / tot_all) < 15.0

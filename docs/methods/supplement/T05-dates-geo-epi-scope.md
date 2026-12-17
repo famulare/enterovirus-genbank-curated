@@ -2,26 +2,26 @@
 
 > **Node:** `T05` (`computational`) | **Supports:** `M2`, `M5` | **Requires:** `T03`, `C01` | **References:** none | **Companion curation:** `C05`
 
-### Collection Dates (`collection_date`, `collection_date_precision`, `collection_date_range`)
+### Collection Dates (`collection_date`, `collection_date_precision`, `collection_year_earliest`, `collection_year_latest`)
 
-`derive/dates.py` and `derive/date_identifiers.py` parse temporal metadata under strict non-imputation guards:
+`derive/dates.py` and `derive/date_identifiers.py` parse temporal metadata while keeping precision and source distinct:
 
-1. **Ledger override:** Active `date_override` entries in `registry/decisions.tsv` take precedence (`C05`).
-2. **Deposited `/collection_date`:** Parsed into ISO-8601 `day` (`YYYY-MM-DD`, `6,841` rows), `month` (`YYYY-MM`, `1,457` rows), `year` (`YYYY`, `12,992` rows), or bounded `range` (`121` rows, where `collection_date` stores the midpoint year rounded down and `collection_date_range` stores `earliest..latest`). **Refusal guard:** if `/collection_date` is present but malformed or unparseable, the parser **declines** without falling through to isolate-identifier year extraction.
-3. **Identifier year recovery:** Invoked only when `/collection_date` is absent. Extracts unambiguous 4-digit years (or structured country/year isolate tokens) while suppressing ambiguous numeric serials; an explicit-designation second pass can recover a year after the numeric-token suppressor when an explicit isolate/strain year format is present. Missing dates receive `collection_date_precision = NA` (`2,894` rows).
+1. **Ledger override:** Active `date_override` entries in `registry/decisions.tsv` take precedence (`9` year, `4` day, `1` month curated dates).
+2. **Deposited `/collection_date`:** Parsed into `day` (`YYYY-MM-DD`, `6,841` total), `month` (`YYYY-MM`, `1,457` total), `year` (`YYYY`, `11,311` deposited), or bounded `range` (`121` rows, where `collection_date` stores the midpoint year rounded down and `collection_year_earliest` / `collection_year_latest` store the interval bounds). **Refusal guard:** if `/collection_date` is present but malformed or unparseable, the parser declines without falling through to isolate-identifier year extraction.
+3. **Surveillance-identifier year recovery:** Invoked only when `/collection_date` is absent, recovering `1,672` year-precision dates (bringing total year-precision rows to `12,992`) while suppressing ambiguous numeric serials; an explicit-designation second pass can recover a year after the numeric-token suppressor. After recovery, `2,894` records remain undated (`collection_date_precision = NA`; zero date declines in `Table S1`).
 
-### Geographic Normalization (`country_iso3`)
+### Geography (`country`, `admin1`, `locality`)
 
-`derive/geo.py` maps `/geo_loc_name` and legacy `/country` prefixes (splitting on `:` before subnational detail) through a deterministic synonym table to ISO-3166-1 alpha-3 codes (`country_iso3`), resolving historical country names (e.g., `Zaire` -> `COD`, `Czechoslovakia` -> declined if post-split ambiguous) and declining unresolvable or multi-country strings.
+`derive/geo.py` parses `/geo_loc_name` using the grammar `country[: region[, finer detail]]`. `country` and `admin1` are transported directly as parsed deposit names (no ISO-3166 crosswalk is applied). `locality` is projected by `R-GEO-LOCALITY-2`, holding the full remainder after the first colon when a comma supplies finer sub-admin1 detail and blanking duplicates under three explicit provenance bases: `duplicate_of_admin1_suppressed`, `no_admin1_deposited`, and `no_geography_deposited`.
 
 ### Epidemiologic Metadata (`sample_origin`, `surveillance_stream`, `specimen_type`)
 
-`derive/epi.py` runs identical evidence-first rules across **both** poliovirus and NPEV partitions (populating `11,975` NPEV `sample_origin`, `3,316` `surveillance_stream`, and `8,279` `specimen_type` rows; declining `4,969`, `18,356`, and `12,617` records across the corpus):
+`derive/epi.py` applies evidence-first rules across both partitions (`11,975` NPEV `sample_origin`, `3,316` `surveillance_stream`, and `8,279` `specimen_type` populated; `4,969`, `18,356`, and `12,617` declined corpus-wide):
 
-- **`sample_origin`:** `human` (human `/host`, human specimen keyword in `/isolation_source`, or `ENV` division), `non-human` (named non-human `/host` or `PAT` division), or `vaccine` (ledger-only; never emitted by rule).
-- **`surveillance_stream`:** Tested in priority order: `healthy/community` (tested **before** clinical because healthy contacts of cases mention both), `AFP/clinical`, `environmental` (sewage/wastewater keywords or valueless `/environmental_sample` flag when no specimen is named); `vaccine/reference` and `engineered/lab` are ledger-only.
-- **`specimen_type`:** `stool` (only when explicitly named—no `default_stool` assumption), `respiratory`, `environmental`, `CNS`, or `serum`.
+- **`sample_origin`:** Curated override (`vaccine` is ledger-only), `/host` pattern (`human` or `non-human`), GenBank division (`ENV` -> `human`, `PAT` -> `non-human`), and finally specimen-text inference from `/isolation_source`—which is **restricted to `virus_group == "poliovirus"`** (non-polio records lacking `/host` and division decline rather than applying an uncalibrated heuristic).
+- **`surveillance_stream`:** Curated override (`vaccine/reference` and `engineered/lab` are ledger-only), then `/isolation_source` tested in strict order: (1) `environmental`, (2) `healthy/community` (tested before clinical because healthy contacts of AFP cases mention both), (3) `AFP/clinical`; if none match, the valueless `/environmental_sample` qualifier emits `environmental` unless `/isolation_source` names an individual clinical specimen.
+- **`specimen_type`:** `stool` (emitted only when named; legacy `default_stool` is not inherited), `respiratory`, `environmental`, `CNS`, or `serum`.
 
 ### Genomic Coverage (`sequence_scope`)
 
-`derive/scope.py` assigns `sequence_scope` for `virus_group == "poliovirus"` (`not_applicable` for all NPEV records) using GenBank feature labels, definition text, and Sabin VP1 length bounds: `complete_genome`, `capsid` (P1/capsid precursor), `vp1_complete` (VP1 feature at canonical length), `vp1_partial` (VP1 named below canonical length), or `other_fragment` (named non-VP1 region or other fragment).
+`derive/scope.py` assigns `sequence_scope` by annotation and length (not observed aligned coverage) for `virus_group == "poliovirus"`: `complete_genome`, `capsid`, `vp1_complete`, `vp1_partial`, or `other_fragment`. All `14,216` non-polio records receive `not_applicable`.

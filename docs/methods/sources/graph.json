@@ -26,7 +26,7 @@
   "tables": {
     "S1": "Table S1. Corpus Disposition, Enterovirus C Ascertainment, and Schema 4.0.0 Column Coverage",
     "S2": "Table S2. Active Rule Catalog, Decision Ledger, and Review Register Summary",
-    "S3": "Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Hygiene",
+    "S3": "Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Flags",
     "S4": "Table S4. Reference Multiple-Sequence Alignments, NCR Acceptance Windows, and Pinned Toolchain"
   },
   "scale1_blocks": {
@@ -44,7 +44,7 @@
       "template": "main/M1-polio-classification.md.tmpl",
       "output": "main/M1-polio-classification.md",
       "telescopes_to": ["T04", "C04"],
-      "tables": ["S2", "S3"]
+      "tables": ["S2"]
     },
     "M2": {
       "title": "Temporal, Geographic, Epidemiologic, and Sequence-Scope Harmonization",
@@ -55,7 +55,7 @@
       "tables": ["S1", "S2"]
     },
     "M3": {
-      "title": "VDPV Emergence and Longitudinal Patient Lineage Grouping and Replicate Hygiene",
+      "title": "VDPV Emergence and Longitudinal Patient Lineage Grouping and Replicate Flags",
       "anchor": false,
       "template": "main/M3-vdpv-lineages.md.tmpl",
       "output": "main/M3-vdpv-lineages.md",
@@ -121,7 +121,7 @@
       "output": "supplement/T02-sabin-frame-sequence-evidence.md",
       "requires": ["T01"],
       "references": [],
-      "tables": ["S3"],
+      "tables": [],
       "anchors": ["src/enterovirus_genbank_curated/derive/regions.py", "src/enterovirus_genbank_curated/derive/evidence.py"]
     },
     "T03": {
@@ -142,7 +142,7 @@
       "requires": ["T02", "T03", "C01"],
       "references": [],
       "companion_curation": "C04",
-      "tables": ["S2", "S3"],
+      "tables": ["S2"],
       "anchors": ["src/enterovirus_genbank_curated/derive/typing.py", "src/enterovirus_genbank_curated/derive/classification.py", "src/enterovirus_genbank_curated/derive/isolate_linkage.py", "src/enterovirus_genbank_curated/derive/engineered.py"]
     },
     "T05": {
@@ -274,7 +274,7 @@
       "output": "supplement/C04-classification-literature-construct-curation.md",
       "requires": ["T04", "C01"],
       "references": [],
-      "tables": ["S3"],
+      "tables": ["S2"],
       "anchors": ["docs/history.md", "docs/engineered-readjudication.md", "docs/engineered-full-population-readjudication.md", "docs/classification-migration-gap.md"]
     },
     "C05": {

@@ -4,7 +4,7 @@
 
 ### Table S1. Corpus Disposition, Enterovirus C Ascertainment, and Schema 4.0.0 Column Coverage
 
-Snapshot: Release `6.0.0` (Schema `4.0.0`, commit `47e1e92`, NCBI GenBank query `2026-05-07`). Archive records: `25,727` (`16,838` explicitly labeled EV-C vs. `16,847` in retrospective NCBI search). Canonical records: `24,305` (`10,089` `vouched` poliovirus [`10,052` explicit EV-C, `37` without]; `14,216` `provisional` non-polio EV [`6,782` explicit EV-C, `7,434` outside EV-C/genus-only]; `16,834` canonical EV-C). Excluded: `1,422` (`1,246` non-Enterovirus, `176` ledger-excluded); capsid-AA rescued: `23`.
+Snapshot: Release `6.0.0` (Schema `4.0.0`, commit `47e1e92`, NCBI GenBank query `2026-05-07`). Archive records: `25,727` (`16,838` explicitly labeled EV-C vs. `16,847` in retrospective NCBI search; count comparison only, exact record-level overlap unverified). Canonical records: `24,305` (`10,089` `vouched` poliovirus [`10,052` explicit EV-C, `37` without]; `14,216` `provisional` non-polio EV [`6,782` explicit EV-C, `7,434` outside EV-C/genus-only]; `16,834` canonical EV-C). Excluded: `1,422` (`1,246` non-Enterovirus, `172` `membership_exclusion`, `4` `carve_exclusion`); rescued within retained set: `23` (`14` byte-identical, `9` capsid-AA distance).
 
 | Column | Class | Filled | Blank | Declined | Measured Immediate `input_dependencies` |
 |---|---|---:|---:|---:|---|
@@ -41,7 +41,7 @@ Snapshot: Release `6.0.0` (Schema `4.0.0`, commit `47e1e92`, NCBI GenBank query 
 
 ### Table S2. Active Rule Catalog, Decision Ledger, and Review Register Summary
 
-Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7,904` rows (`7,650` active, `210` retired, `44` superseded; `10,414` decision applications; `17,056` source links; `11,399` citation pairs). Review register (`registry/review_register.tsv.gz`): `10,089` `vouched`, `14,216` `provisional` (all `unchanged` in `6.0.0`).
+Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7,904` rows (`7,650` active, `210` retired, `44` superseded; `10,414` decision applications; `17,056` source links; `11,399` citation pairs). Verified scholarly support: `4,647` active decisions and `253`/`357` active lineage groups link to `152` distinct bibliography entries (86 unrelated-PMID links quarantined pending GitHub #18). Review register (`registry/review_register.tsv.gz`): `10,089` `vouched`, `14,216` `provisional` (all `unchanged` against the `6.0.0` committed register).
 
 | Rule ID | Version | Target Field | Implementation |
 |---|---|---|---|
@@ -76,9 +76,9 @@ Active deterministic rules: `17`. Decision ledger (`registry/decisions.tsv`): `7
 
 ---
 
-### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Hygiene
+### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Flags
 
-VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` (PV1/PV3) and `<0.6%` (PV2); wild `>=15.0%`. Offline VDPV reconciliation (`IQ-TREE2`, `GTR+G4`, `DEFAULT_THREADS=1`, seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, `-B 1000 -nstop 50` on PV1 primary VP1 and all PV3 trees; high support `SH-aLRT >= 80 OR UFBoot >= 90`; gatekeeper VP1 codons PV1 `99, 106, 134`, PV2 `143`, PV3 `6, 54`): `2,743`/`2,752` (`99.67%`) assigned across `357` active groups (`2,523` `grouped`, `220` `singleton`, `9` `unresolved`; `2,494` direct + `249` same-isolate non-VP1 siblings). Replicate/clone hygiene (`vdpv_lineage_reconciliation.tsv.gz`): `581` records across `213` groups.
+VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` (PV1/PV3) and `<0.6%` (PV2); wild `>=15.0%`; unattested intermediate divergence emits `VDPV` (`395` rows). Offline 12-tree VDPV sensitivity audit (4 trees per serotype: primary VP1, gatekeeper-masked VP1, 3rd-codon-position VP1, P1 capsid; `IQ-TREE2`, `GTR+G4`, `DEFAULT_THREADS=1`, seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, `-B 1000 -nstop 50` on PV1 primary VP1 and all PV3 trees; high support `SH-aLRT >= 80 OR UFBoot >= 90`; gatekeeper VP1 codons PV1 `99, 106, 134`, PV2 `143`, PV3 `6, 54`): `2,743`/`2,752` (`99.67%`) assigned across `357` active groups (`2,523` `grouped`, `220` `singleton`, `9` `unresolved`; `2,494` direct + `249` same-isolate inferences [`240` with zero VP1, `9` with unambiguous VP1]). Replicate flags (`vdpv_lineage_reconciliation.tsv.gz`): `581` records across `213` groups (`461` `ISO` in `174` groups, `72` `TECH`/`REP` in `26` groups, `48` `CLONE` in `13` groups).
 
 | Poliovirus Classification (`virus_group=poliovirus`) | Rows |
 |---|---:|
@@ -118,7 +118,7 @@ VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 (`AY184219.1`
 
 ### Table S4. Reference Multiple-Sequence Alignments, NCR Acceptance Windows, and Pinned Toolchain
 
-Pinned native tools (`registry/toolchain.json`): `MAFFT 7.526` and `Infernal 1.1.5` (`cmalign`, `--threads 8`). Release `6.0.0` carries forward the verified `5.5.0` alignment bytes (24 files); future from-scratch `evgc alignment-build` runs route all CDS rows through the unified `--add` pass.
+Pinned native tools (`registry/toolchain.json`): `MAFFT 7.526` and `Infernal 1.1.5` (`cmalign`, `--cpu` pinned to build worker count, `8` in carried provenance). Unified alignments preserve insertions in the coding block only; structural NCR `cmalign` retains model match columns and drops inserts. Release `6.0.0` carries forward the verified `5.5.0` alignment bytes (24 files, retaining `5,152` historical `addon` rows in `EV_unified`); future from-scratch `evgc alignment-build` runs route all CDS rows through the unified `--add` pass.
 
 | Artifact | Stack | Rows | Width (nt) | Blocks (5'NCR / CDS / 3'NCR) | 5'NCR Window | 3'NCR Window | `unsequenced_nt` | `flung_codons` |
 |---|---|---:|---:|---|---|---|---:|---|

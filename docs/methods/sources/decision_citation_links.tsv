@@ -1,22 +1,31 @@
 decision_id	ledger_field	identifier	role	rationale
 D-020475e1245d	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason (blank evidence_reference) for miscoded record correction.
+D-029b0540b6d3	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-030564407a12	reason	pmid:26018960	supporting	Supporting PMID cited in reason for Brunenders type-1 poliovirus passage history.
 D-03d09b89e1e4	reason	pmc:459	contextual	Truncated text fragment of PMC4593449 already recorded in evidence_reference.
 D-0434a722ae39	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
+D-060ddb1dc573	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-07ae2416438d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-090224bcf8da	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-09b53a98addc	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-0ba0927fe814	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-0ba47f17cab0	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-0e9b60686fb9	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-0ebaad7ee2a9	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-0fe717cc2de2	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-10a57167d48c	reason	pmid:26018960	supporting	Supporting PMID cited in reason for Brunenders type-1 poliovirus passage history.
+D-10d02c37e5f2	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-14c1f0d1c4a2	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-15f183a5bc1e	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-15fcf654fefa	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-1641bdb17763	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-179681cc4d76	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-192207332d6f	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-1abf0bbde695	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-1bee5b61e799	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-1c019c9b10e0	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-1c4977acc458	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-1d9d7ae10d07	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-1e1f956e6172	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-2013fef41efa	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-214358650a30	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason (blank evidence_reference) for miscoded record correction.
@@ -24,27 +33,39 @@ D-215380c42fbe	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-215871b0d74b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-2172907a8cf8	reason	pmid:3021340	supporting	Supporting PMID cited in reason (Kirkegaard & Baltimore 1986 Cell) for engineered recombinant.
 D-21a1fe860e5a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-21c068b1dc00	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-22985c4e9508	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-2304fdc99985	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-23fffbae6dfb	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-2470e8b5b224	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-25556825998c	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-26405d5ef232	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-269b63e155b8	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-28c76b8d2717	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-29d7d225a37a	reason	pmc:4593449	supporting	Supporting PMC URL cited in reason for Indian immunodeficient patient series.
+D-2a06cd861aa7	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-2a880ff59de1	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-2c4546dc68a0	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-2d72c11e89a1	reason	pmid:12404204	rejected	Explicitly rejected in reason as wrong paper/country/class (Philippines cVDPV1 vs Taiwan iVDPV).
 D-2ffc2e448051	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3039625867df	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-30b3c96d3774	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-30c6fd91bf33	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3179cde883d4	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-3258f6f4f271	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-3325ad53ae59	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason (blank evidence_reference) for miscoded record correction.
 D-3397cc90589e	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-33fe2e955344	reason	pmid:8396686	supporting	Supporting PMID cited in reason (J Virol 1993, blank evidence_reference) for PV1/Delta 8 pseudorevertant.
 D-34717dab1448	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-36d7adeb18da	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-3ab70f964c51	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3bc27974f233	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3d403581d837	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3d6874996f1d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-3d947018f73b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-3de61f96dd6f	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-3df925f7ce27	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-4037fb71d8ba	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-41d073ea24a3	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-4217f935caf5	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-43cb258b9fe8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -54,27 +75,39 @@ D-4867396caa1c	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-494b95dc0324	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-4a332ee6296b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-4d44de0bd0b8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-4efe5191da1b	evidence_reference	pmid:15138183	rejected	Unrelated PMID (Kalra 2004 nicotine patch study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-4fc88fa482c7	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-50bb90b73442	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-5339e49b3b11	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-587c117e80e1	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-589fdbcbd6f5	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-59035b5b81a4	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-59e3668a0d09	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-5ac0d51a9238	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-5b24ec2a949e	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-5b2adbade9d8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-5b92b23b07e8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-5c52d045e968	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-5ed177c30436	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-5f2e23e9b529	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-6085d216d4d0	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-609160fb92a8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-61efe9908518	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-6211c8cbefea	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-622fc2767fde	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-6292def851e0	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-62d4cd6933b1	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-63ffd26d334e	reason	pmc:13170175	supporting	Supporting PMC identifier cited in reason for orphan nOPV2-derived VDPV2-n singleton.
 D-63ffd26d334e	reason	pmid:42023833	supporting	Supporting PMID cited in reason for orphan nOPV2-derived VDPV2-n singleton.
+D-6434ead17aa0	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-64b647d4b1c9	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-651a0a0cb731	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-6534062d52ae	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-655893762271	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-66692f884d9c	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-67e15c2e8c7e	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-6af4bae54515	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-6b5bd6c263a8	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-6bd6f1e1d8e0	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-6d1433871849	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-6dbffb6bb7eb	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -82,10 +115,14 @@ D-6e836ca92952	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-6f4b690e33cd	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-6f6d32e9151e	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-70a135757b8b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-716f9e6407a5	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-71964f995e29	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-72306622c45e	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason (blank evidence_reference) for miscoded record correction.
 D-726b6120e898	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-72a045b95181	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-7309d5261389	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-73bd7f39417c	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-76046c1eb29c	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-765f74d14eb8	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-76f2b74ca7fb	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-77694484432a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -95,6 +132,13 @@ D-78fc83975278	reason	pmid:26018960	supporting	Supporting PMID cited in reason f
 D-79a3d6817c64	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-7e37f8883ae1	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-7f4b89e678c7	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-7fa2fd119c13	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-8042596474a8	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-808d424da63b	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-813a54233e75	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-821be3a06479	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-821c55e74819	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-82549ba160c5	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-826c51684d65	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-82bf1f0ec89c	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-852044a2fb2b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -105,29 +149,42 @@ D-877bbf6f4f0b	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason 
 D-8874b95d98b6	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-89205e8fab43	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-89967e2353aa	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-899e44d6c120	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-8a2590cac539	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-8b558c31d783	reason	pmid:12404204	rejected	Explicitly rejected in reason as wrong paper/country/class (Philippines cVDPV1 vs Taiwan iVDPV).
 D-8b646920db1d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-8b8ec366d149	reason	pmid:8396686	supporting	Supporting PMID cited in reason (J Virol 1993, blank evidence_reference) for PV1/Delta 8 pseudorevertant.
+D-8d4d773b3493	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-8dc7bcb05331	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-8fdbf8787314	reason	pmid:8396686	supporting	Supporting PMID cited in reason (J Virol 1993, blank evidence_reference) for PV1/Delta 8 pseudorevertant.
 D-8ffe27fc2a41	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-922039048326	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-92bbff11cfe8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-93a91c6dbc42	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-943e549400d9	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-9491a46e9c25	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-95e1a90e5332	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-9808158a46e7	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-98b871c60d8c	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-98bfbe81e3c5	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-99293e7cf94c	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-9b8b49b86d8a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-9d779864c1ee	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-9d826070ef15	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-9fd4c70853a4	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-a0bad2153f02	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-a1784bd5a85a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-a1b3aff62df6	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-a430de9cf662	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-a4c529d245bb	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-a54824dd204d	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-a60deefc4ec4	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-a61674e6af14	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-a628f520838c	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-a80cdc1b04eb	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-a87a2590d637	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-a8d6bcdc81a3	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-a994fc2bf1c1	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-aabb720ce8f5	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-abee90ebb591	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-ac5299c1e821	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -150,12 +207,16 @@ D-b8e7b4c910c1	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-ba8d17d334a2	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-bab45b7723c5	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-bba92ad1b0d7	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-bc1abcbe3cc6	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-be0cf52e00d2	evidence_reference	pmid:15138183	rejected	Unrelated PMID (Kalra 2004 nicotine patch study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-c0a5897b2c27	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-c1678c9c26fa	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-c1c740100e04	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-c1d18c082d77	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-c23bd1f6e132	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-c2a213e0f805	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-c3c4e6fdb1c2	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-c3cb67c89462	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-c438f390d7b8	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-c4eb8b725aa5	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-c765df752eaa	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -165,6 +226,7 @@ D-c9c245b81e0a	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-c9e9503dd38c	reason	pmid:26018960	supporting	Supporting PMID cited in reason for Brunenders type-1 poliovirus passage history.
 D-ca1bf4cc485e	reason	pmc:4593449	supporting	Supporting PMC URL cited in reason for Indian immunodeficient patient series.
 D-cab8d3cabeb9	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-cc4723d7cdf5	evidence_reference	pmid:15138183	rejected	Unrelated PMID (Kalra 2004 nicotine patch study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-cc4ae11498ed	reason	pmid:12404204	rejected	Explicitly rejected in reason as wrong paper/country/class (Philippines cVDPV1 vs Taiwan iVDPV).
 D-d0beaf655827	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-d1f4ebf2f5ab	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
@@ -172,32 +234,56 @@ D-d23392ab0ace	reason	pmid:23840537	rejected	Explicitly rejected in reason as ba
 D-d4fe05cd1c8d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-d50912df431d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-d60456254273	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-d6543c21deb2	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-d7c091738e9b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-d8048db75140	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-d9083fe94d50	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-d9a1d565f58e	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-da8bf258963b	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-da8e0d324e9d	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-dae55690beb9	reason	pmc:4658552	supporting	Supporting PMC URL cited in reason (blank evidence_reference) for miscoded record correction.
+D-db41e73202bd	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-dbe7dd3f146a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-dc0f97ac83fb	evidence_reference	pmid:26789505	rejected	Unrelated PMID (Johnson 2014 university health insurance study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-dc7a369ff8a1	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-dd36a9de4e64	evidence_reference	pmid:15138183	rejected	Unrelated PMID (Kalra 2004 nicotine patch study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-df659aa84199	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-e0dda89e9c1d	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-e1384c191ca4	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-e2b43be7a00c	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-e2c488b1b155	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-e4707b8e06f8	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-e57e05a7c1cd	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-e57f129a0c94	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-e65e2790e677	reason	pmc:459	contextual	Truncated text fragment of PMC4593449 already recorded in evidence_reference.
+D-e7e2f944e3b9	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-e8a6611dc21a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-e988af52e397	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-ea75f73b7c88	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-ec0212d0465d	evidence_reference	pmid:15138183	rejected	Unrelated PMID (Kalra 2004 nicotine patch study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-ec2307875226	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-ec7c3f8d3143	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-ecfb41e798f7	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-ed21ab532fa6	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
+D-edb676b1e12d	evidence_reference	pmid:18077726	rejected	Unrelated PMID (Wu 2008 avian H5N1 influenza study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-edc12a5862df	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-ee964eeb186a	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-eecfac549c0d	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-eee8a3f640a4	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
+D-ef4fa07a000e	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-f173e7c8f97b	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-f37ab65150ad	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-f3bf880cc216	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
 D-f3e73523aebf	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-f5dd22f543b1	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-f635cdf629df	reason	pmid:8388482	supporting	Supporting PMID cited in reason (J Virol 1993) for engineered 3-prime pseudoknot mutant.
+D-f7b9f7108769	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-f81b04e7e6dd	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-f8cec7e317f2	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-f976a1870d6b	reason	pmid:22457288	supporting	Supporting PMID cited in reason for Madagascar 2005 cVDPV2/cVDPV3 outbreak.
+D-faa9c0491e4c	evidence_reference	pmid:11991271	rejected	Unrelated PMID (Goldman 2002 leg veins trial) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-fb723362e071	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
+D-fbc809d11e88	evidence_reference	pmid:18034880	rejected	Unrelated PMID (Loscher 2007 mouse retinal miRNA study) in frozen v6.0.0 ledger; quarantined from bibliography pending full citation audit (GitHub #18).
 D-fbd8858907e1	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-fcaff18f6129	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).
 D-fdfecd3c65e0	reason	pmid:23840537	rejected	Explicitly rejected in reason as batch-citation artifact (Hovi 2013 Slovakia PV2 paper vs Egypt WPV1).

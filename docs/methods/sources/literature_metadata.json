@@ -133,7 +133,7 @@
     "Toyoda1984_PMID6202874",
     "Tushabe2023_PMID37059887",
     "VanderSanden2009_PMID19515771",
-    "Vollnberg2008_RKI",
+    "Vollnberg2008_Charite",
     "WHO2025_IHR43",
     "Walter2023_PMID36993386",
     "Weil2019_PMID30953828",
@@ -160,29 +160,30 @@
   ],
   "schema": 1,
   "works": {
-    "dissertation:Vollnberg2008_RKI": {
+    "dissertation:Vollnberg2008_Charite": {
       "authors": [
         {
           "corporate": false,
           "family": "Vollnberg",
-          "given": "Birgit"
+          "given": "Bernd Olaf"
         }
       ],
-      "canonical_id": "dissertation:Vollnberg2008_RKI",
-      "citekey": "Vollnberg2008_RKI",
+      "canonical_id": "dissertation:Vollnberg2008_Charite",
+      "citekey": "Vollnberg2008_Charite",
       "doi": "",
       "entry_type": "phdthesis",
       "identifier_aliases": [
-        "dissertation:Vollnberg2008_RKI"
+        "dissertation:Vollnberg2008_Charite"
       ],
       "merged_into": null,
-      "note": "PhD dissertation (RKI); associated with GenBank accessions DQ411554-DQ411569.",
+      "note": "Promoted 21 November 2008; work performed at the Robert Koch Institute; associated with GenBank accessions DQ411554-DQ411569.",
       "pmcid": "",
       "pmid": "",
       "retired_citekeys": [],
-      "school": "Robert Koch Institute",
-      "title": "Genetic drift of poliovirus type 1 during 51 months of prolonged intestinal replication in an immunodeficient patient",
-      "url": "",
+      "school": "Charité–Universitätsmedizin Berlin",
+      "title": "Phänotypische und molekulargenetische Untersuchungen an Poliovirus Serotyp 1-Isolaten eines Poliovirus-Dauerausscheiders",
+      "type": "Dr. med. dissertation",
+      "url": "https://refubium.fu-berlin.de/bitstream/handle/fub188/11823/DissVollnberg-online-1.pdf",
       "year": "2008"
     },
     "pmid:10211959": {
@@ -7136,7 +7137,7 @@
       "pmcid": "PMC6189175",
       "pmid": "30323210",
       "retired_citekeys": [],
-      "title": "Complex virome in feces from Amerindian children in isolated Amazonian villages",
+      "title": "Complex virome in feces from Amerindian children in isolated Amazonian villages",
       "url": "",
       "volume": "9",
       "year": "2018"
@@ -10007,7 +10008,7 @@
       "pmcid": "",
       "pmid": "39284332",
       "retired_citekeys": [],
-      "title": "Environmental surveillance of a circulating vaccine-derived poliovirus type 2 outbreak in Israel between 2022 and 2023: a genomic epidemiology study",
+      "title": "Environmental surveillance of a circulating vaccine-derived poliovirus type 2 outbreak in Israel between 2022 and 2023: a genomic epidemiology study",
       "url": "",
       "volume": "5",
       "year": "2024"
@@ -11703,7 +11704,7 @@
       "pmid": "",
       "retired_citekeys": [],
       "title": "Statement of the Forty-Third Meeting of the Polio IHR Emergency Committee",
-      "url": "https://www.who.int/groups/poliovirus-ihr-emergency-committee",
+      "url": "https://www.who.int/news/item/11-11-2025-statement-of-the-forty-third-meeting-of-the-polio-ihr-emergency-committee",
       "year": "2025"
     }
   }

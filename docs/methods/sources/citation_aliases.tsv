@@ -1,6 +1,6 @@
 match_type	pattern	category	canonical_id	notes
 exact	http://www.ncbi.nlm.nih.gov/pubmed/11991962	scholarly	pmid:11991962	PubMed URL mapped to PMID:11991962.
-exact	Vollnberg 2008 dissertation (RKI)	scholarly	dissertation:Vollnberg2008_RKI	RKI PhD dissertation cited for DQ411554-DQ411569.
+exact	Vollnberg 2008 dissertation (RKI)	scholarly	dissertation:Vollnberg2008_Charite	Bernd Olaf Vollnberg 2008 Dr. med. dissertation (Charité–Universitätsmedizin Berlin; work at RKI) cited for DQ411554-DQ411569.
 exact	MMWR:mm6025a3	scholarly	pmid:21716199	MMWR 2011;60(25):846-850 VDPV update.
 exact	MMWR:mm6025a3 (medium confidence)	scholarly	pmid:21716199	MMWR 2011;60(25):846-850 VDPV update.
 exact	PMID: Twenty-eight years of poliovirus replication in an immunodeficient individual	scholarly	pmid:26313548	Dunn et al. 2015 PLoS Pathog (KR817053).

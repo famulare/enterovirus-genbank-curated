@@ -4,15 +4,17 @@
 
 ### Batch-to-Record Sign-Off Contract
 
-`registry/review_register.tsv.gz` tracks curation coverage for every canonical record across releases (`export/review.py` -> `final/audit/review_outcomes.tsv.gz`). In Release 6.0.0, the register partitions the `24,305` canonical records into `10,089` `vouched` poliovirus records and `14,216` `provisional` NPEV records (all `unchanged` relative to the prior signed-off baseline).
+`registry/review_register.tsv.gz` tracks curation coverage across releases (`export/review.py` -> `final/audit/review_outcomes.tsv.gz`). Lookup keys on `accession` and checks both `version` and an input digest against the committed register, emitting four outcomes: `unchanged`, `new`, `version_changed`, and `inputs_changed` (record removals are handled during register refresh). In Release 6.0.0, all `24,305` canonical rows carry `reviewed_release = 6.0.0` and outcome `unchanged` against the committed register—confirming agreement with the committed register rather than proving unchanged values since `5.5.0` or individual human inspection of every cell.
 
-**Scope caveat:** `vouched` indicates **batch-level curation coverage**—the record sits within the reviewed poliovirus partition whose rules, conflict queues, and targeted audits were signed off by the maintainer—**not** a guarantee that every individual metadata cell of that record was manually verified against primary literature. `provisional` denotes records receiving deterministic rule derivation without per-record manual review.
+`vouched` (`10,089` poliovirus rows) indicates **batch-level curation coverage**: the record belongs to the poliovirus partition whose rules, conflict queues, and targeted audits were signed off by the maintainer, not a guarantee that every individual metadata cell of that record was manually verified against primary literature. `provisional` (`14,216` non-polio rows) indicates that the comparator partition has not had the systematic batch review applied to poliovirus, even though targeted overrides exist (`1,378` partition decisions, `25` typing outcomes including `21` declines, plus single overrides on origin, stream, and construct status).
 
-### Six-Step Operational Review-Register Protocol
+### Operational Review-Register Instructions
 
-1. **Evidence acquisition:** After any rule change (`registry/rules.json`), ledger edit (`C01`), or GenBank refresh, `export/review.py` compares newly derived canonical rows against the prior signed-off `registry/review_register.tsv.gz` snapshot to classify each record as `unchanged`, `new`, `changed`, or `removed`.
-2. **Record linkage:** Diffs are joined 1-to-1 on `accession` and `version`, cross-linked to the triggering `rule_id` or `decision_id` in `final/audit/projection_provenance.tsv.gz` and `final/audit/decision_applications.tsv.gz`.
-3. **Adjudication:** The maintainer reviews every `new` or `changed` poliovirus batch (and any cross-partition movement between `poliovirus` and `non_polio_enterovirus`), confirming intended scientific behavior or opening corrective ledger/rule tickets.
-4. **Recorded fields:** Approved batches update `registry/review_register.tsv.gz` with release version, `curation_status` (`vouched` or `provisional`), and sign-off provenance; unreviewed comparator additions remain `provisional`.
-5. **Validation:** `validation/invariants.py` (`T11`) verifies exact row parity between `sequence_metadata.tsv.gz`, `registry/review_register.tsv.gz`, and `final/audit/review_outcomes.tsv.gz`, failing the build if any `poliovirus` row lacks a valid review status or if unexplained drift remains unsigned.
-6. **Review-register refresh:** The refreshed `registry/review_register.tsv.gz` is committed alongside release metadata prior to `scripts/stage_release.py` promotion (`T12`).
+Follow these six steps when refreshing review status before a release:
+
+1. **Acquire diffs:** Run `evgc build-metadata` and inspect `review_outcomes.tsv.gz` for any `new`, `version_changed`, or `inputs_changed` records relative to the committed `registry/review_register.tsv.gz`.
+2. **Link causes:** Join changed accessions to `final/audit/projection_provenance.tsv.gz` (`winning_rule_id`, `evidence_basis`) and `final/audit/decision_applications.tsv.gz` to identify the triggering rule or ledger edit.
+3. **Adjudicate batches:** Review every `new` or changed poliovirus batch and any cross-partition movement between `poliovirus` and `non_polio_enterovirus`; open corrective rule or ledger entries for unintended drift.
+4. **Record sign-off:** Refresh `registry/review_register.tsv.gz` with `reviewed_release`, `curation_status` (`vouched` or `provisional`), and updated input digests; drop removed accessions during refresh.
+5. **Validate:** Run `evgc validate-contracts` (`validation/invariants.py`, `T11`) to confirm exact row parity across `sequence_metadata.tsv.gz`, `registry/review_register.tsv.gz`, and `final/audit/review_outcomes.tsv.gz`.
+6. **Commit before staging:** Commit the refreshed `registry/review_register.tsv.gz` prior to `scripts/stage_release.py` (`T12`).

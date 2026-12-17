@@ -97,25 +97,29 @@ PROTECTED_TERMS = (
 )
 
 MANUAL_WORKS: dict[str, dict[str, Any]] = {
-    "dissertation:Vollnberg2008_RKI": {
-        "canonical_id": "dissertation:Vollnberg2008_RKI",
-        "citekey": "Vollnberg2008_RKI",
+    "dissertation:Vollnberg2008_Charite": {
+        "canonical_id": "dissertation:Vollnberg2008_Charite",
+        "citekey": "Vollnberg2008_Charite",
         "entry_type": "phdthesis",
-        "identifier_aliases": ["dissertation:Vollnberg2008_RKI"],
+        "identifier_aliases": ["dissertation:Vollnberg2008_Charite"],
         "retired_citekeys": [],
         "merged_into": None,
         "pmid": "",
         "pmcid": "",
         "doi": "",
-        "authors": [{"family": "Vollnberg", "given": "Birgit", "corporate": False}],
+        "authors": [{"family": "Vollnberg", "given": "Bernd Olaf", "corporate": False}],
         "title": (
-            "Genetic drift of poliovirus type 1 during 51 months of prolonged "
-            "intestinal replication in an immunodeficient patient"
+            "Phänotypische und molekulargenetische Untersuchungen an Poliovirus "
+            "Serotyp 1-Isolaten eines Poliovirus-Dauerausscheiders"
         ),
-        "school": "Robert Koch Institute",
+        "type": "Dr. med. dissertation",
+        "school": "Charité–Universitätsmedizin Berlin",
         "year": "2008",
-        "url": "",
-        "note": "PhD dissertation (RKI); associated with GenBank accessions DQ411554-DQ411569.",
+        "url": "https://refubium.fu-berlin.de/bitstream/handle/fub188/11823/DissVollnberg-online-1.pdf",
+        "note": (
+            "Promoted 21 November 2008; work performed at the Robert Koch Institute; "
+            "associated with GenBank accessions DQ411554-DQ411569."
+        ),
     },
     "report:WHO2025_IHR43": {
         "canonical_id": "report:WHO2025_IHR43",
@@ -131,8 +135,11 @@ MANUAL_WORKS: dict[str, dict[str, Any]] = {
         "title": "Statement of the Forty-Third Meeting of the Polio IHR Emergency Committee",
         "institution": "World Health Organization",
         "year": "2025",
-        "url": "https://www.who.int/groups/poliovirus-ihr-emergency-committee",
-        "note": "November 2025.",
+        "url": (
+            "https://www.who.int/news/item/"
+            "11-11-2025-statement-of-the-forty-third-meeting-of-the-polio-ihr-emergency-committee"
+        ),
+        "note": "11 November 2025.",
     },
 }
 
@@ -409,8 +416,7 @@ def collect_active_citations(
                         f"decision_sources.tsv.gz cites ({did}, {fld}, {ident}) missed by extractor"
                     )
             elif (
-                ident not in ev_ref_ids_by_decision[did]
-                and (did, fld, ident) not in link_overrides
+                ident not in ev_ref_ids_by_decision[did] and (did, fld, ident) not in link_overrides
             ):
                 raise BuildError(
                     f"decision_sources.tsv.gz non-evidence citation ({did}, {fld}, "
@@ -823,7 +829,7 @@ def fetch_literature(repo_root: Path, sources_dir: Path, email: str = "") -> Pat
 
 
 def escape_bibtex(text: str, *, protect_terms: bool = False) -> str:
-    s = unicodedata.normalize("NFC", text or "")
+    s = re.sub(r"\s+", " ", unicodedata.normalize("NFC", text or "")).strip()
     out: list[str] = []
     for ch in s:
         if ch in LATEX_ACCENTS:
@@ -875,8 +881,11 @@ def render_bibtex_entry(work: Mapping[str, Any]) -> str:
         fields.append(("title", escape_bibtex(work["title"], protect_terms=True)))
     if etype == "article" and work.get("journal"):
         fields.append(("journal", escape_bibtex(work["journal"])))
-    elif etype == "phdthesis" and work.get("school"):
-        fields.append(("school", escape_bibtex(work["school"])))
+    elif etype == "phdthesis":
+        if work.get("type"):
+            fields.append(("type", escape_bibtex(work["type"])))
+        if work.get("school"):
+            fields.append(("school", escape_bibtex(work["school"])))
     elif etype in {"techreport", "misc"} and work.get("institution"):
         fields.append(("institution", escape_bibtex(work["institution"])))
     if work.get("year"):
@@ -1164,8 +1173,71 @@ def collect_data_context(
     toolchain = load_json(repo_root / "registry/toolchain.json")
     decisions = read_tsv(repo_root / "registry/decisions.tsv")
     groups = read_tsv(repo_root / "registry/vdpv_lineage_groups.tsv")
-    reconciliation = read_tsv(repo_root / "registry/vdpv_lineage_reconciliation.tsv")
+    reconciliation = read_tsv(repo_root / "final/audit/vdpv_lineage_reconciliation.tsv.gz")
     review_outcomes = read_tsv(repo_root / "final/audit/review_outcomes.tsv.gz")
+    membership_rescue = read_tsv(repo_root / "final/audit/membership_rescue.tsv")
+    meta_by_ver = {r["version"]: r for r in canonical}
+
+    # Audit provenance breakdowns (classification, dates, NPEV manual overrides)
+    cls_basis_counts: Counter[tuple[str, str, str]] = Counter()
+    date_basis_counts: Counter[tuple[str, str, str]] = Counter()
+    npev_manual_counts: Counter[str] = Counter()
+    npev_manual_type_declined = 0
+    with gzip.open(
+        repo_root / "final/audit/projection_provenance.tsv.gz", "rt", encoding="utf-8"
+    ) as fh:
+        for prow in csv.DictReader(fh, delimiter="\t"):
+            fld = prow["canonical_field"]
+            ver = prow["version"]
+            vg = meta_by_ver[ver]["virus_group"]
+            if fld == "poliovirus_classification" and vg == "poliovirus":
+                cls_basis_counts[
+                    (prow["final_value"], prow["evidence_basis"], prow["manual_override"])
+                ] += 1
+            elif fld == "collection_date":
+                prec = meta_by_ver[ver]["collection_date_precision"]
+                date_basis_counts[(prec, prow["evidence_basis"], prow["manual_override"])] += 1
+            if vg == "non_polio_enterovirus" and prow["manual_override"] == "TRUE":
+                npev_manual_counts[fld] += 1
+                if fld == "virus_type" and not prow["final_value"]:
+                    npev_manual_type_declined += 1
+
+    rescue_basis = Counter(r["membership_basis"] for r in membership_rescue)
+    engineered_polio = sum(
+        1
+        for r in canonical
+        if r["virus_group"] == "poliovirus" and r["engineered_or_construct"] == "TRUE"
+    )
+    engineered_npev = sum(
+        1
+        for r in canonical
+        if r["virus_group"] == "non_polio_enterovirus" and r["engineered_or_construct"] == "TRUE"
+    )
+    polio_typed = sum(1 for r in canonical if r["virus_group"] == "poliovirus" and r["virus_type"])
+    direct_vdpv_accs = {
+        d["accession"]
+        for d in decisions
+        if d["status"] == "active" and d["field_name"] == "vdpv_lineage_group"
+    }
+    sibling_recs = [
+        r
+        for r in reconciliation
+        if r["vdpv_lineage_group"] and r["accession"] not in direct_vdpv_accs
+    ]
+    vdpv_sibling_zero_vp1 = sum(1 for r in sibling_recs if int(r["vp1_unambiguous_nt"] or 0) == 0)
+    vdpv_sibling_with_vp1 = len(sibling_recs) - vdpv_sibling_zero_vp1
+    vdpv_epi_over_vp1 = sum(
+        1
+        for r in reconciliation
+        if r["reconciliation_action"] == "epidemiology_overrides_vp1_topology"
+    )
+    rep_by_prefix: dict[str, list[str]] = defaultdict(list)
+    for r in reconciliation:
+        g = r.get("specimen_replicate_group", "")
+        if g:
+            pref = g.split("-", 1)[0]
+            rep_by_prefix[pref].append(g)
+    group_event_counts = Counter(g["event_type"] for g in groups if g["status"] == "active")
 
     polio_evc = sum(
         1 for r in canonical if r["virus_group"] == "poliovirus" and r["version"] in evc_ids
@@ -1300,6 +1372,30 @@ def collect_data_context(
     bib_dissertation_count = sum(1 for w in active_works if w["entry_type"] == "phdthesis")
     bib_report_count = sum(1 for w in active_works if w["entry_type"] in {"techreport", "misc"})
 
+    cls_text_sabin_like = cls_basis_counts[
+        ("Sabin-like", "text_classification_no_sequence_signal", "FALSE")
+    ]
+    cls_text_total = sum(
+        v
+        for (_, b, m), v in cls_basis_counts.items()
+        if b == "text_classification_no_sequence_signal" and m == "FALSE"
+    )
+    cls_isolate_linked = sum(
+        v
+        for (_, b, m), v in cls_basis_counts.items()
+        if b == "isolate_linked_inference" and m == "FALSE"
+    )
+    cls_text_refined = sum(
+        v
+        for (_, b, m), v in cls_basis_counts.items()
+        if b == "vdpv_refinement_in_record_text" and m == "FALSE"
+    )
+    cls_attested_over_sabin = sum(
+        v
+        for (_, b, m), v in cls_basis_counts.items()
+        if b == "transmission_or_host_attestation_over_sabin_like" and m == "FALSE"
+    )
+
     tokens: dict[str, str] = {
         "release_version": snapshot["release_version"],
         "schema_version": snapshot["schema_version"],
@@ -1392,6 +1488,69 @@ def collect_data_context(
         "bib_dissertation_count": f"{bib_dissertation_count:,}",
         "bib_report_count": f"{bib_report_count:,}",
         "active_decisions_with_supporting_bib_ref": f"{len(dec_sup):,}",
+        "active_groups_with_supporting_bib_ref": f"{len(grp_sup):,}",
+        "rescue_byte_identical": (
+            f"{rescue_basis['byte_identical_to_a_carved_enterovirus_record']:,}"
+        ),
+        "rescue_distance": f"{rescue_basis['capsid_aa_distance_below_rescue_threshold']:,}",
+        "excluded_membership": f"{active_dec_type_counts['membership_exclusion']:,}",
+        "excluded_carve": f"{active_dec_type_counts['carve_exclusion']:,}",
+        "engineered_polio_rows": f"{engineered_polio:,}",
+        "engineered_npev_rows": f"{engineered_npev:,}",
+        "polio_typed_rows": f"{polio_typed:,}",
+        "cls_vdpv_unrefined": (
+            f"{cls_basis_counts[('VDPV', 'vp1_divergence_in_vaccine_derived_band', 'FALSE')]:,}"
+        ),
+        "cls_wild_ref": (f"{cls_basis_counts[('wild', 'named_wild_reference_strain', 'FALSE')]:,}"),
+        "cls_text_wild": (
+            f"{cls_basis_counts[('wild', 'text_classification_no_sequence_signal', 'FALSE')]:,}"
+        ),
+        "cls_text_vdpv": (
+            f"{cls_basis_counts[('VDPV', 'text_classification_no_sequence_signal', 'FALSE')]:,}"
+        ),
+        "cls_text_sabin_like": f"{cls_text_sabin_like:,}",
+        "cls_text_total": f"{cls_text_total:,}",
+        "cls_isolate_linked": f"{cls_isolate_linked:,}",
+        "cls_text_refined": f"{cls_text_refined:,}",
+        "cls_attested_over_sabin": f"{cls_attested_over_sabin:,}",
+        "dates_year_deposited": f"{date_basis_counts[('year', 'deposited_year', 'FALSE')]:,}",
+        "dates_year_identifier": (
+            f"{date_basis_counts[('year', 'surveillance_identifier_year', 'FALSE')]:,}"
+        ),
+        "dates_year_curated": f"{date_basis_counts[('year', 'curated_year', 'TRUE')]:,}",
+        "dates_day_curated": f"{date_basis_counts[('day', 'curated_date', 'TRUE')]:,}",
+        "dates_month_curated": f"{date_basis_counts[('month', 'curated_date', 'TRUE')]:,}",
+        "npev_manual_partition": f"{npev_manual_counts['virus_group']:,}",
+        "npev_manual_type": f"{npev_manual_counts['virus_type']:,}",
+        "npev_manual_type_declined": f"{npev_manual_type_declined:,}",
+        "vdpv_sibling_zero_vp1": f"{vdpv_sibling_zero_vp1:,}",
+        "vdpv_sibling_with_vp1": f"{vdpv_sibling_with_vp1:,}",
+        "vdpv_epi_over_vp1": f"{vdpv_epi_over_vp1:,}",
+        "rep_iso_rows": f"{len(rep_by_prefix['ISO']):,}",
+        "rep_iso_groups": f"{len(set(rep_by_prefix['ISO'])):,}",
+        "rep_tech_rep_rows": (f"{len(rep_by_prefix['TECH']) + len(rep_by_prefix['REP']):,}"),
+        "rep_tech_rep_groups": (f"{len(set(rep_by_prefix['TECH']) | set(rep_by_prefix['REP'])):,}"),
+        "rep_clone_rows": f"{len(rep_by_prefix['CLONE']):,}",
+        "rep_clone_groups": f"{len(set(rep_by_prefix['CLONE'])):,}",
+        "ev_addon_rows": f"{alignments['EV_unified']['tiers'].get('addon', 0):,}",
+        "pv1_5ncr": f"{alignments['PV1_unified']['block_widths']['5ncr']:,}",
+        "pv1_cds": f"{alignments['PV1_unified']['block_widths']['cds']:,}",
+        "pv1_3ncr": f"{alignments['PV1_unified']['block_widths']['3ncr']:,}",
+        "pv2_5ncr": f"{alignments['PV2_unified']['block_widths']['5ncr']:,}",
+        "pv2_cds": f"{alignments['PV2_unified']['block_widths']['cds']:,}",
+        "pv2_3ncr": f"{alignments['PV2_unified']['block_widths']['3ncr']:,}",
+        "pv3_5ncr": f"{alignments['PV3_unified']['block_widths']['5ncr']:,}",
+        "pv3_cds": f"{alignments['PV3_unified']['block_widths']['cds']:,}",
+        "pv3_3ncr": f"{alignments['PV3_unified']['block_widths']['3ncr']:,}",
+        "groups_unclassified": f"{group_event_counts['unclassified_vdpv_cluster']:,}",
+        "groups_cvdpv": f"{group_event_counts['cVDPV_emergence']:,}",
+        "groups_ivdpv": f"{group_event_counts['iVDPV_patient']:,}",
+        "groups_cvdpv_n": f"{group_event_counts['cVDPV_n_emergence']:,}",
+        "groups_mixed": f"{group_event_counts['mixed_iVDPV_cVDPV']:,}",
+        "manifest_file_count": f"{len(inv_hashes):,}",
+        "transported_columns_md": ", ".join(
+            f"`{c}`" for c, v in col_cov.items() if v["source"] == "transported"
+        ),
     }
 
     return {
@@ -1450,15 +1609,18 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
         f"Snapshot: Release `{t['release_version']}` (Schema `{t['schema_version']}`, "
         f"commit `{t['dataset_commit_short']}`, NCBI GenBank query `{t['query_date']}`). "
         f"Archive records: `{t['source_records']}` (`{t['archive_evc_rows']}` explicitly "
-        f"labeled EV-C vs. `{t['retrospective_evc_benchmark']}` in retrospective NCBI search). "
+        f"labeled EV-C vs. `{t['retrospective_evc_benchmark']}` in retrospective NCBI search; "
+        "count comparison only, exact record-level overlap unverified). "
         f"Canonical records: `{t['canonical_rows']}` (`{t['vouched_records']}` `vouched` "
         f"poliovirus [`{t['polio_evc_rows']}` explicit EV-C, `{t['polio_non_evc_rows']}` "
         f"without]; `{t['provisional_records']}` `provisional` non-polio EV "
         f"[`{t['npev_evc_rows']}` explicit EV-C, `{t['npev_non_evc_rows']}` outside "
         f"EV-C/genus-only]; `{t['canonical_evc_rows']}` canonical EV-C). "
         f"Excluded: `{t['excluded_total']}` (`{t['excluded_non_ev']}` non-Enterovirus, "
-        f"`{t['excluded_ledger']}` ledger-excluded); capsid-AA rescued: "
-        f"`{t['membership_rescue_rows']}`.",
+        f"`{t['excluded_membership']}` `membership_exclusion`, `{t['excluded_carve']}` "
+        f"`carve_exclusion`); rescued within retained set: `{t['membership_rescue_rows']}` "
+        f"(`{t['rescue_byte_identical']}` byte-identical, `{t['rescue_distance']}` "
+        "capsid-AA distance).",
         "",
         "| Column | Class | Filled | Blank | Declined | Measured Immediate `input_dependencies` |",
         "|---|---|---:|---:|---:|---|",
@@ -1479,10 +1641,14 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
         f"(`{t['active_decisions']}` active, `{t['retired_decisions']}` retired, "
         f"`{t['superseded_decisions']}` superseded; `{t['decision_applications']}` "
         f"decision applications; `{t['decision_source_links']}` source links; "
-        f"`{t['decision_citation_pairs']}` citation pairs). Review register "
+        f"`{t['decision_citation_pairs']}` citation pairs). Verified scholarly support: "
+        f"`{t['active_decisions_with_supporting_bib_ref']}` active decisions and "
+        f"`{t['active_groups_with_supporting_bib_ref']}`/`{t['vdpv_groups']}` active "
+        f"lineage groups link to `{t['bib_entry_count']}` distinct bibliography entries "
+        "(86 unrelated-PMID links quarantined pending GitHub #18). Review register "
         f"(`registry/review_register.tsv.gz`): `{t['vouched_records']}` `vouched`, "
-        f"`{t['provisional_records']}` `provisional` (all `unchanged` in "
-        f"`{t['release_version']}`).",
+        f"`{t['provisional_records']}` `provisional` (all `unchanged` against the "
+        f"`{t['release_version']}` committed register).",
         "",
         "| Rule ID | Version | Target Field | Implementation |",
         "|---|---|---|---|",
@@ -1504,23 +1670,28 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
 
     # Table S3
     s3_lines = [
-        "### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, "
-        "and Replicate Hygiene",
+        "### Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Flags",
         "",
         "VP1-first / P1-capsid fallback divergence thresholds vs. Sabin 1-3 "
         "(`AY184219.1`, `AY184220.1`, `AY184221.1`): Sabin-like `<1.0%` (PV1/PV3) "
-        "and `<0.6%` (PV2); wild `>=15.0%`. "
-        "Offline VDPV reconciliation (`IQ-TREE2`, `GTR+G4`, `DEFAULT_THREADS=1`, "
-        "seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, `-B 1000 -nstop 50` "
-        "on PV1 primary VP1 and all PV3 trees; high support `SH-aLRT >= 80 OR UFBoot >= 90`; "
-        "gatekeeper VP1 codons PV1 `99, 106, 134`, PV2 `143`, PV3 `6, 54`): "
-        f"`{t['vdpv_resolved_rows']}`/`{t['vdpv_reconciled_rows']}` "
+        "and `<0.6%` (PV2); wild `>=15.0%`; unattested intermediate divergence emits "
+        f"`VDPV` (`{t['cls_vdpv_unrefined']}` rows). "
+        "Offline 12-tree VDPV sensitivity audit (4 trees per serotype: primary VP1, "
+        "gatekeeper-masked VP1, 3rd-codon-position VP1, P1 capsid; `IQ-TREE2`, `GTR+G4`, "
+        "`DEFAULT_THREADS=1`, seed `42`, `1,000` SH-aLRT, `--fast` on non-UFBoot trees, "
+        "`-B 1000 -nstop 50` on PV1 primary VP1 and all PV3 trees; high support "
+        "`SH-aLRT >= 80 OR UFBoot >= 90`; gatekeeper VP1 codons PV1 `99, 106, 134`, "
+        f"PV2 `143`, PV3 `6, 54`): `{t['vdpv_resolved_rows']}`/`{t['vdpv_reconciled_rows']}` "
         f"(`{t['vdpv_resolved_pct']}%`) assigned across `{t['vdpv_groups']}` active groups "
         f"(`{t['vdpv_grouped_rows']}` `grouped`, `{t['vdpv_singleton_rows']}` `singleton`, "
         f"`{t['vdpv_unresolved_rows']}` `unresolved`; `{t['vdpv_direct_rows']}` direct + "
-        f"`{t['vdpv_sibling_rows']}` same-isolate non-VP1 siblings). "
-        f"Replicate/clone hygiene (`vdpv_lineage_reconciliation.tsv.gz`): "
-        f"`{t['replicate_rows']}` records across `{t['replicate_groups']}` groups.",
+        f"`{t['vdpv_sibling_rows']}` same-isolate inferences [`{t['vdpv_sibling_zero_vp1']}` "
+        f"with zero VP1, `{t['vdpv_sibling_with_vp1']}` with unambiguous VP1]). "
+        f"Replicate flags (`vdpv_lineage_reconciliation.tsv.gz`): `{t['replicate_rows']}` "
+        f"records across `{t['replicate_groups']}` groups (`{t['rep_iso_rows']}` `ISO` in "
+        f"`{t['rep_iso_groups']}` groups, `{t['rep_tech_rep_rows']}` `TECH`/`REP` in "
+        f"`{t['rep_tech_rep_groups']}` groups, `{t['rep_clone_rows']}` `CLONE` in "
+        f"`{t['rep_clone_groups']}` groups).",
         "",
         "| Poliovirus Classification (`virus_group=poliovirus`) | Rows |",
         "|---|---:|",
@@ -1538,10 +1709,13 @@ def render_tables_by_id(ctx: Mapping[str, Any]) -> dict[str, str]:
         "and Pinned Toolchain",
         "",
         f"Pinned native tools (`registry/toolchain.json`): `MAFFT {t['mafft_version']}` "
-        f"and `Infernal {t['infernal_version']}` (`cmalign`, `--threads 8`). "
-        f"Release `{t['release_version']}` carries forward the verified `5.5.0` alignment "
-        "bytes (24 files); future from-scratch `evgc alignment-build` runs route all CDS "
-        "rows through the unified `--add` pass.",
+        f"and `Infernal {t['infernal_version']}` (`cmalign`, `--cpu` pinned to build "
+        "worker count, `8` in carried provenance). Unified alignments preserve insertions "
+        "in the coding block only; structural NCR `cmalign` retains model match columns "
+        f"and drops inserts. Release `{t['release_version']}` carries forward the verified "
+        f"`5.5.0` alignment bytes (24 files, retaining `{t['ev_addon_rows']}` historical "
+        "`addon` rows in `EV_unified`); future from-scratch `evgc alignment-build` runs "
+        "route all CDS rows through the unified `--add` pass.",
         "",
         "| Artifact | Stack | Rows | Width (nt) | Blocks (5'NCR / CDS / 3'NCR) "
         "| 5'NCR Window | 3'NCR Window | `unsequenced_nt` | `flung_codons` |",
@@ -1595,6 +1769,7 @@ def _node_nav_header(
     graph: Mapping[str, Any],
     node_id: str,
     included_nodes: set[str] | None = None,
+    link_prefix: str = "../",
 ) -> str:
     spec = graph["scale2_nodes"][node_id]
     supports = [
@@ -1617,13 +1792,13 @@ def _node_nav_header(
         omitted_refs = [r for r in refs if r not in included_nodes]
         if omitted_refs:
             links = ", ".join(
-                f"`{r}` (`docs/methods/{graph['scale2_nodes'][r]['output']}`)" for r in omitted_refs
+                f"[`{r}`]({link_prefix}{graph['scale2_nodes'][r]['output']})" for r in omitted_refs
             )
             lines.append(f"> *Omitted soft references (expand with `--closure full`):* {links}")
         if comp and comp not in included_nodes:
             lines.append(
-                f"> *Omitted companion curation protocol (include with `--with-curation`):* "
-                f"`{comp}` (`docs/methods/{graph['scale2_nodes'][comp]['output']}`)"
+                "> *Omitted companion curation protocol (include with `--with-curation`):* "
+                f"[`{comp}`]({link_prefix}{graph['scale2_nodes'][comp]['output']})"
             )
     return "\n".join(lines)
 
@@ -1659,7 +1834,7 @@ def build_all(
         ).strip()
         rendered_m_bodies[bid] = body
         roots = ", ".join(
-            f"`{nid}` (`../{graph['scale2_nodes'][nid]['output']}`)"
+            f"[`{nid}`](../{graph['scale2_nodes'][nid]['output']})"
             for nid in bspec["telescopes_to"]
         )
         standalone = (
@@ -1818,7 +1993,10 @@ def build_all(
     release_consulted = [
         "audit/build_manifest.json",
         "audit/decision_sources.tsv.gz",
+        "audit/membership_rescue.tsv",
+        "audit/projection_provenance.tsv.gz",
         "audit/review_outcomes.tsv.gz",
+        "audit/vdpv_lineage_reconciliation.tsv.gz",
         "canonical/sequence_metadata.tsv.gz",
         "dictionaries/canonical_data_dictionary.tsv",
         "source/normalized_tsv/records.tsv.gz",

@@ -1,20 +1,15 @@
 ### Fixed Sabin Reference Coordinate Projection
 
-`align/anchored.py` constructs the three per-serotype poliovirus alignments (`PV1_unified`: {{pv1_rows}} × {{pv1_width}} nt anchored on Sabin 1 `AY184219.1`; `PV2_unified`: {{pv2_rows}} × {{pv2_width}} nt on Sabin 2 `AY184220.1`; `PV3_unified`: {{pv3_rows}} × {{pv3_width}} nt on Sabin 3 `AY184221.1`) so every alignment column maps 1-to-1 to a Sabin reference nucleotide and mature-peptide coordinate (`T02`, `final/alignments/reference_region_coordinates.tsv`).
+`align/anchored.py` constructs the three per-serotype poliovirus alignments covering the `{{polio_typed_rows}}` typed poliovirus records (`PV1_unified`: {{pv1_rows}} × {{pv1_width}} nt on Sabin 1 `AY184219.1`; `PV2_unified`: {{pv2_rows}} × {{pv2_width}} nt on Sabin 2 `AY184220.1`; `PV3_unified`: {{pv3_rows}} × {{pv3_width}} nt on Sabin 3 `AY184221.1`). Every column maps 1-to-1 to a Sabin reference nucleotide coordinate; mature-peptide coordinates apply across the coding block, with `5UTR` and `3UTR` outside (`T02`, `final/alignments/reference_region_coordinates.tsv`).
 
-### Pairwise Dynamic-Programming Scoring and Projection
+### Coding-Block Assignment Routes and Scoring
 
-Each segmented record (`T07`) is aligned independently to its homologous Sabin reference:
+Coding spans (`T07`) are aligned pairwise to the homologous Sabin polyprotein using codon-aware protein dynamic programming (`BLOSUM62`, internal gap open `-11.0` / extend `-1.0`, free end gaps `0.0`, forward deterministic tie-break) with nucleotide dynamic programming (`+2.0` match / `-1.0` mismatch, internal gap open `-50.0` / extend `-10.0`, free end gaps `0.0`) as fallback or frameshift recovery. Shipped `*.provenance.json` (`anchored_audit.methods`) records six distinct coding assignment routes: `codon`, `codon_ref_inferred`, `recovered` (frameshift-recovered), `nt_fallback`, `nt_cds_fallback`, and `nt_better`. Separately, 5' and 3' NCR blocks aligned by structural `cmalign` (`T08`) are projected onto Sabin `5UTR` and `3UTR` coordinates and concatenated with the projected CDS block by `align/stitch.py`:
 
-| Block | Alphabet | Match / Substitution Scoring | Internal Gap Open / Extend | End Gaps | Tie-Break |
-|---|---|---|---|---|---|
-| Coding (`CDS`) | Protein (back-translated to codons) | `BLOSUM62` | `-11.0` / `-1.0` | `0.0` (free) | Forward deterministic order |
-| Nucleotide fallback / NCR projection | Nucleotide | `+2.0` match / `-1.0` mismatch | `-50.0` / `-10.0` | `0.0` (free) | Forward deterministic order |
-
-- **Insertion clipping:** Columns corresponding to insertions relative to the Sabin reference are clipped during projection to preserve fixed Sabin width (`{{pv1_width}}`, `{{pv2_width}}`, `{{pv3_width}}` nt). Clipped nucleotide counts are audited per row (e.g., {{pv1_sabin_clipping_nt}} nt clipped across {{pv1_sabin_clipping_rows}} full-length PV1 rows out of {{pv1_sabin_placed_residues}} placed residues) and reported in `*.coverage.tsv.gz` and `*.provenance.json`.
-- **Documented exception:** `OR538733` carries an explicit p-distance guard bypass preserved from upstream adjudication (`align/contract.py`).
-- **NCR projection and stitching:** Structural 5' and 3' NCR blocks (`T08`) are projected onto Sabin 5'UTR and 3'UTR reference columns and concatenated with the projected CDS block by `align/stitch.py` (`block_widths`: `PV1` 742/6,630/69 nt; `PV2` 747/6,621/71 nt; `PV3` 742/6,618/72 nt).
+- **Measured block widths (5'NCR / CDS / 3'NCR):** `PV1` `{{pv1_5ncr}}` / `{{pv1_cds}}` / `{{pv1_3ncr}}` nt; `PV2` `{{pv2_5ncr}}` / `{{pv2_cds}}` / `{{pv2_3ncr}}` nt; `PV3` `{{pv3_5ncr}}` / `{{pv3_cds}}` / `{{pv3_3ncr}}` nt (`Table S4`).
+- **Insertion clipping:** Columns representing insertions relative to Sabin are clipped to preserve fixed reference width. A historical audit benchmark (`align/anchored.py`, `docs/methods/sources/external_benchmarks.json`) measured `{{pv1_sabin_clipping_nt}}` clipped nucleotides across `{{pv1_sabin_clipping_rows}}` full-length PV1 rows out of `{{pv1_sabin_placed_residues}}` artifact-wide placed residues; shipped per-row coverage tables do not carry a separate clipped-insertion column.
+- **Documented exception:** `OR538733` retains an explicit p-distance guard bypass preserved from upstream adjudication (`align/contract.py`).
 
 ### Export and Validation
 
-`export/alignment.py` emits four files per artifact (`*_aln.fasta.gz`, `*.sto.gz` with Stockholm `#=GC RF` reference mask, `*.coverage.tsv.gz`, and `*.provenance.json`), verified by `validation/alignment.py` for exact Sabin width, 1-to-1 canonical row parity, codon-frame integrity, and SHA-256 manifest consistency. Note that `flung_clusters_gapped` applies only to the unified stack (`T10`) and is intentionally absent from anchored provenance files (`Table S4`).
+`export/alignment.py` emits four files per artifact (`*_aln.fasta.gz`, `*.sto.gz` with Stockholm `#=GC RF` mask, `*.coverage.tsv.gz`, and `*.provenance.json`), checked by `validation/alignment.py` for exact Sabin width, 1-to-1 canonical row parity, codon-frame integrity, and SHA-256 manifest consistency. `flung_clusters_gapped` applies only to the unified stack (`T10`) and is absent from anchored provenance files (`Table S4`).
