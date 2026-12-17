@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "release_version": "6.0.0",
+  "schema_version": "4.0.0",
+  "release_date": "2026-12-16",
+  "dataset_commit": "47e1e92851401491c04513c580784c125c673e06",
+  "tag_commit": "599b49cf558c934cb3b161b2300558b4fab01d78",
+  "tag_name": "v6.0.0",
+  "inventory_sha256": "496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099",
+  "query_date": "2026-05-07",
+  "input_sha256": {
+    "CITATION.cff": "b58700be7637fe2ed638ebd4d3fc417826b34278b65545990794ba95cbb36eeb",
+    "final/audit/build_manifest.json": "10795888d4611fd08643650362668c93e32fac6780441e190eeed25174ea3837",
+    "final/audit/release_file_manifest.tsv": "496e0b9f39efa6d5d9e09f05a956aba266639da5a082a77ccef8ce81a0718099",
+    "raw/genbank_query.md": "5243c4c8cb77aca454ecda50e138f04e362e03b0fa6d678f6a05fdb15cfb69b2",
+    "raw/raw_manifest.json": "fafa2da2f2b5e1778f98b76709ba0721ed36d6206557a45575d07b0ab47f96e3",
+    "registry/decisions.tsv": "b73feff10d5a0f54d78f8b35e462b51def416207db38d8e1b05659f67f8ca16a",
+    "registry/review_register.tsv.gz": "4ff9ed8aa5b132677fe9adcd7f94ddd4e87a2de2fabba79003121e37d17ac1c5",
+    "registry/rules.json": "0f775ccd3ddbf3d10d6ac4ef14663eef68cfac295f8f68217787f0ee4a006528",
+    "registry/toolchain.json": "38aac5fb88679e3ff61064c3d89eca9bb4f52c0e11204e7b77187606c8eb1c2c",
+    "registry/vdpv_lineage_groups.tsv": "5329e4c033e50034231164f73613b58a549714b3a6142b08c875bf942c8bd86b",
+    "registry/vdpv_lineage_reconciliation.tsv": "58cb01a810e6fa4be1322d0638396f641e2741d3b70345122c54c9ba9d8b5b42",
+    "scripts/vdpv_study_partitions.json": "5fdef52a9bcc0282edf2ae672aefeb7083254e05bbfc3639098250151570b3a8"
+  }
+}

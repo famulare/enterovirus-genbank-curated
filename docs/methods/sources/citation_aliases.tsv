@@ -1,0 +1,14 @@
+match_type	pattern	category	canonical_id	notes
+exact	http://www.ncbi.nlm.nih.gov/pubmed/11991962	scholarly	pmid:11991962	PubMed URL mapped to PMID:11991962.
+exact	Vollnberg 2008 dissertation (RKI)	scholarly	dissertation:Vollnberg2008_RKI	RKI PhD dissertation cited for DQ411554-DQ411569.
+exact	MMWR:mm6025a3	scholarly	pmid:21716199	MMWR 2011;60(25):846-850 VDPV update.
+exact	MMWR:mm6025a3 (medium confidence)	scholarly	pmid:21716199	MMWR 2011;60(25):846-850 VDPV update.
+exact	PMID: Twenty-eight years of poliovirus replication in an immunodeficient individual	scholarly	pmid:26313548	Dunn et al. 2015 PLoS Pathog (KR817053).
+exact	GenBank reference block: Twenty-eight years of poliovirus replication in an immunodeficient individual: impact on the global polio eradication initiative	scholarly	pmid:26313548	Dunn et al. 2015 PLoS Pathog (KR817054-KR817060).
+exact	GenBank MG571844-46 MAG annotation + Siqueira et al. (2017)	scholarly	pmid:30323210	Siqueira et al. 2018 Nat Commun (GenBank 2017 submission MG571844-MG571846).
+exact	paper 'A Sabin 3-derived poliovirus recombinant ... homologous with indigenous human enterovirus'; strain CAM2083; sibling AB206xxx typed Coxsackievirus A18	scholarly	pmid:16188967	Confirmed in GenBank references.tsv.gz for AB206350.1.
+exact	Cameroon EV-C 5'UTR-VP4 surveillance (PMID Sadeuh-Mba); isolate A92_feb2012_C12	scholarly	pmid:24634190	KJ561838.1 GenBank reference is Ayukekbong et al. 2014 J Med Virol (PMID:24634190).
+exact	WHO 43rd Polio IHR Emergency Committee statement (Nov 2025)	scholarly	report:WHO2025_IHR43	WHO 43rd Polio IHR Emergency Committee institutional statement.
+regex	^GenBank\b|^GenBank:|GenBank reference block: Detection of unidentified polio sequences|GenBank source|GenBank record|GenBank note|GenBank M37321|GenBank AB111812|GenBank AY320423|GenBank AY238473|GenBank HC025129|GenBank FJ492823|GenBank_metadata_self_declaration	genbank_record		Direct GenBank deposit metadata or unpublished GenBank reference block.
+regex	\bPatents?\b|\bpatent\b	patent		Patent filing reference (excluded from scholarly references.bib; retained in registry/decisions.tsv).
+regex	^releases/2\.4\.1/|^docs/|^c1_construct_reference_resolution\.md$|^metadata_review_decisions\.md|origin_unknown review pass|legacy WPV1 reconciliation|^Mike\b|final-review 2026-07-27|measured 4 nt/|Sabin [123] reference AY1842|PV[123] unified alignment vs AY1842|VP1 23\.7% from Sabin|VDPV PV1-lineage:|Cross-batch weak key V14|Leon strain literature|Cameroon EV(?:-C 5\'UTR-VP4)? surveillance; isolate|isolate 11C66-CMR_CVA13|enhanced EV surveillance	internal_audit		Internal curator audit, measurement, or surveillance isolate note without an external bibliographic identifier.

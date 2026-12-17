@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "benchmarks": {
+    "retrospective_evc_benchmark": {
+      "value": 16847,
+      "source": "https://github.com/famulare/enterovirus-genbank-curated/issues/13",
+      "date": "2026-12-15",
+      "method": "Retrospective NCBI Nucleotide query for Enterovirus C records published through 2026-05-07, compared by count against the 16,838 archive records explicitly labeled EV-C.",
+      "caveat": "Comparison is by record count; exact accession-by-accession overlap was not verified."
+    },
+    "pv1_sabin_clipping_nt": {
+      "value": 7245,
+      "source": "src/enterovirus_genbank_curated/align/anchored.py",
+      "date": "2026-08-15",
+      "method": "Measured on PV1_unified across all full-length rows by counting query bases outside Sabin 1 (AY184219, 7,441 nt) reference coordinates (~0.1% of 6,207,875 placed residues).",
+      "caveat": "Insertion loss is concentrated in insertion-bearing genomes rather than spread uniformly across rows."
+    },
+    "pv1_sabin_clipping_full_length_rows": {
+      "value": 118,
+      "source": "src/enterovirus_genbank_curated/align/anchored.py",
+      "date": "2026-08-15",
+      "method": "Count of full-length PV1_unified rows losing at least one insertion nucleotide under Sabin 1 reference-frame projection.",
+      "caveat": "Rows without insertions relative to Sabin 1 lose zero bases."
+    },
+    "pv1_sabin_placed_residues": {
+      "value": 6207875,
+      "source": "src/enterovirus_genbank_curated/align/anchored.py",
+      "date": "2026-08-15",
+      "method": "Total aligned query residues placed in PV1_unified at the time of the 2026-08-15 clipping measurement.",
+      "caveat": "Documentary denominator for the ~0.1% PV1 insertion-clipping share."
+    }
+  }
+}

@@ -1,0 +1,364 @@
+{
+  "schema": 1,
+  "canonical_order": [
+    "T01",
+    "C01",
+    "C02",
+    "T02",
+    "T03",
+    "C03",
+    "T04",
+    "C04",
+    "T05",
+    "C05",
+    "T07",
+    "T08",
+    "T09",
+    "T06",
+    "C06",
+    "T10",
+    "T11",
+    "T12",
+    "T13",
+    "C07",
+    "C08"
+  ],
+  "tables": {
+    "S1": "Table S1. Corpus Disposition, Enterovirus C Ascertainment, and Schema 4.0.0 Column Coverage",
+    "S2": "Table S2. Active Rule Catalog, Decision Ledger, and Review Register Summary",
+    "S3": "Table S3. Poliovirus Classification, VDPV 12-Tree Reconciliation, and Replicate Hygiene",
+    "S4": "Table S4. Reference Multiple-Sequence Alignments, NCR Acceptance Windows, and Pinned Toolchain"
+  },
+  "scale1_blocks": {
+    "M0": {
+      "title": "Corpus Acquisition, EV-C Scope, Provenance, and Release Verification",
+      "anchor": true,
+      "template": "main/M0-core-anchor.md.tmpl",
+      "output": "main/M0-core-anchor.md",
+      "telescopes_to": ["T01", "T03", "T11", "T12", "C01", "C02", "C03"],
+      "tables": ["S1", "S2"]
+    },
+    "M1": {
+      "title": "Poliovirus Serotype Typing, GPLN Classification, and Construct Adjudication",
+      "anchor": false,
+      "template": "main/M1-polio-classification.md.tmpl",
+      "output": "main/M1-polio-classification.md",
+      "telescopes_to": ["T04", "C04"],
+      "tables": ["S2", "S3"]
+    },
+    "M2": {
+      "title": "Temporal, Geographic, Epidemiologic, and Sequence-Scope Harmonization",
+      "anchor": false,
+      "template": "main/M2-epi-date-scope.md.tmpl",
+      "output": "main/M2-epi-date-scope.md",
+      "telescopes_to": ["T05", "C05"],
+      "tables": ["S1", "S2"]
+    },
+    "M3": {
+      "title": "VDPV Emergence and Longitudinal Patient Lineage Grouping and Replicate Hygiene",
+      "anchor": false,
+      "template": "main/M3-vdpv-lineages.md.tmpl",
+      "output": "main/M3-vdpv-lineages.md",
+      "telescopes_to": ["T06", "C06"],
+      "tables": ["S3"]
+    },
+    "M4a": {
+      "title": "Sabin-Anchored Per-Serotype Reference Alignments and Region Map",
+      "anchor": false,
+      "template": "main/M4a-sabin-alignments.md.tmpl",
+      "output": "main/M4a-sabin-alignments.md",
+      "telescopes_to": ["T09"],
+      "tables": ["S4"]
+    },
+    "M4b": {
+      "title": "Unified Insertion-Preserving Reference Alignments",
+      "anchor": false,
+      "template": "main/M4b-unified-alignments.md.tmpl",
+      "output": "main/M4b-unified-alignments.md",
+      "telescopes_to": ["T10"],
+      "tables": ["S4"]
+    },
+    "M5": {
+      "title": "Non-Polio Enterovirus Comparator Partition and Provisional Typing",
+      "anchor": false,
+      "template": "main/M5-npev-comparator.md.tmpl",
+      "output": "main/M5-npev-comparator.md",
+      "telescopes_to": ["C03", "T04", "T05", "C05"],
+      "tables": ["S1"]
+    },
+    "M6": {
+      "title": "Interactive Read-Only Browser Explorer",
+      "anchor": false,
+      "template": "main/M6-explorer.md.tmpl",
+      "output": "main/M6-explorer.md",
+      "telescopes_to": ["T13"],
+      "tables": ["S4"]
+    },
+    "M7": {
+      "title": "Human-AI Collaborative Curation, Engineering, and Governance Workflow",
+      "anchor": false,
+      "template": "main/M7-ai-collaboration.md.tmpl",
+      "output": "main/M7-ai-collaboration.md",
+      "telescopes_to": ["C07", "C08"],
+      "tables": ["S2"]
+    }
+  },
+  "scale2_nodes": {
+    "T01": {
+      "kind": "computational",
+      "title": "GenBank Acquisition, Archive Authentication, and Relational Normalization",
+      "template": "supplement/T01-genbank-acquisition-normalization.md.tmpl",
+      "output": "supplement/T01-genbank-acquisition-normalization.md",
+      "requires": [],
+      "references": [],
+      "tables": ["S1"],
+      "anchors": ["raw/genbank_query.md", "raw/raw_manifest.json", "src/enterovirus_genbank_curated/genbank/parse.py", "src/enterovirus_genbank_curated/export/source.py"]
+    },
+    "T02": {
+      "kind": "computational",
+      "title": "Sabin Reference Coordinate Frame and Ungapped k-mer Sequence Evidence Engine",
+      "template": "supplement/T02-sabin-frame-sequence-evidence.md.tmpl",
+      "output": "supplement/T02-sabin-frame-sequence-evidence.md",
+      "requires": ["T01"],
+      "references": [],
+      "tables": ["S3"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/regions.py", "src/enterovirus_genbank_curated/derive/evidence.py"]
+    },
+    "T03": {
+      "kind": "computational",
+      "title": "Canonical Inclusion (Carve), Partitioning, and Transported Columns",
+      "template": "supplement/T03-carve-partition-transport.md.tmpl",
+      "output": "supplement/T03-carve-partition-transport.md",
+      "requires": ["T01", "T02", "C01"],
+      "references": [],
+      "tables": ["S1"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/metadata.py", "src/enterovirus_genbank_curated/derive/partition.py", "src/enterovirus_genbank_curated/export/audit.py"]
+    },
+    "T04": {
+      "kind": "computational",
+      "title": "Enterovirus Typing, Poliovirus Classification, Isolate Linkage, and Construct Rules",
+      "template": "supplement/T04-typing-classification-linkage-construct.md.tmpl",
+      "output": "supplement/T04-typing-classification-linkage-construct.md",
+      "requires": ["T02", "T03", "C01"],
+      "references": [],
+      "companion_curation": "C04",
+      "tables": ["S2", "S3"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/typing.py", "src/enterovirus_genbank_curated/derive/classification.py", "src/enterovirus_genbank_curated/derive/isolate_linkage.py", "src/enterovirus_genbank_curated/derive/engineered.py"]
+    },
+    "T05": {
+      "kind": "computational",
+      "title": "Temporal, Geographic, Epidemiologic, and Sequence-Scope Derivation Rules",
+      "template": "supplement/T05-dates-geo-epi-scope.md.tmpl",
+      "output": "supplement/T05-dates-geo-epi-scope.md",
+      "requires": ["T03", "C01"],
+      "references": [],
+      "companion_curation": "C05",
+      "tables": ["S1", "S2"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/dates.py", "src/enterovirus_genbank_curated/derive/date_identifiers.py", "src/enterovirus_genbank_curated/derive/geo.py", "src/enterovirus_genbank_curated/derive/epi.py", "src/enterovirus_genbank_curated/derive/scope.py"]
+    },
+    "T06": {
+      "kind": "computational",
+      "title": "VDPV Lineage Projection, Offline 12-Tree Phylogenetic Audit, and Replicate Grouping",
+      "template": "supplement/T06-vdpv-lineage-phylo-replicates.md.tmpl",
+      "output": "supplement/T06-vdpv-lineage-phylo-replicates.md",
+      "requires": ["T02", "T04", "T05", "C01"],
+      "references": ["T09"],
+      "companion_curation": "C06",
+      "tables": ["S3"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/lineage.py", "scripts/reconcile_vdpv_lineages.py", "scripts/vdpv_study_partitions.json", "scripts/audit_note_claims.py"]
+    },
+    "T07": {
+      "kind": "computational",
+      "title": "Alignment Population Derivation and Homology-Guided Sequence Segmentation",
+      "template": "supplement/T07-alignment-population-segmentation.md.tmpl",
+      "output": "supplement/T07-alignment-population-segmentation.md",
+      "requires": ["T01", "T03", "T04"],
+      "references": [],
+      "tables": ["S4"],
+      "anchors": ["src/enterovirus_genbank_curated/align/contract.py", "src/enterovirus_genbank_curated/align/population.py", "src/enterovirus_genbank_curated/align/segment.py"]
+    },
+    "T08": {
+      "kind": "computational",
+      "title": "Structural Non-Coding Region (5'NCR and 3'NCR) Covariance-Model Alignment",
+      "template": "supplement/T08-structural-ncr-cmalign.md.tmpl",
+      "output": "supplement/T08-structural-ncr-cmalign.md",
+      "requires": ["T07"],
+      "references": [],
+      "tables": ["S4"],
+      "anchors": ["src/enterovirus_genbank_curated/align/structural.py", "src/enterovirus_genbank_curated/align/seeds.py", "src/enterovirus_genbank_curated/align/contract.py", "registry/toolchain.json"]
+    },
+    "T09": {
+      "kind": "computational",
+      "title": "Sabin-Anchored Pairwise Codon-Aware Alignment Stack (PV1, PV2, PV3)",
+      "template": "supplement/T09-sabin-anchored-alignments.md.tmpl",
+      "output": "supplement/T09-sabin-anchored-alignments.md",
+      "requires": ["T02", "T07", "T08"],
+      "references": [],
+      "tables": ["S4"],
+      "anchors": ["src/enterovirus_genbank_curated/align/anchored.py", "src/enterovirus_genbank_curated/align/stitch.py", "src/enterovirus_genbank_curated/export/alignment.py", "src/enterovirus_genbank_curated/validation/alignment.py"]
+    },
+    "T10": {
+      "kind": "computational",
+      "title": "Unified Insertion-Preserving Codon-Aware Alignment Stack (POLIO, NPEV, EV)",
+      "template": "supplement/T10-unified-codon-alignments.md.tmpl",
+      "output": "supplement/T10-unified-codon-alignments.md",
+      "requires": ["T07", "T08"],
+      "references": [],
+      "tables": ["S4"],
+      "anchors": ["src/enterovirus_genbank_curated/align/codon.py", "src/enterovirus_genbank_curated/align/exemplars.py", "src/enterovirus_genbank_curated/align/build.py", "src/enterovirus_genbank_curated/align/stitch.py", "src/enterovirus_genbank_curated/align/shape.py"]
+    },
+    "T11": {
+      "kind": "computational",
+      "title": "Typed Provenance, Cross-Column Invariants, Dictionaries, and Schema 4.0.0 Contract",
+      "template": "supplement/T11-provenance-invariants-dictionaries.md.tmpl",
+      "output": "supplement/T11-provenance-invariants-dictionaries.md",
+      "requires": ["T03", "C01", "C02"],
+      "references": [],
+      "tables": ["S1", "S2"],
+      "anchors": ["src/enterovirus_genbank_curated/derive/outcome.py", "src/enterovirus_genbank_curated/validation/invariants.py", "src/enterovirus_genbank_curated/export/dictionaries.py", "docs/data.md"]
+    },
+    "T12": {
+      "kind": "computational",
+      "title": "Deterministic Build Execution, Input Sandboxing, and External-Anchor Verification",
+      "template": "supplement/T12-build-sandbox-release-verification.md.tmpl",
+      "output": "supplement/T12-build-sandbox-release-verification.md",
+      "requires": ["T01", "T11"],
+      "references": [],
+      "tables": ["S1"],
+      "anchors": ["src/enterovirus_genbank_curated/build.py", "src/enterovirus_genbank_curated/sandbox.py", "src/enterovirus_genbank_curated/export/release.py", "src/enterovirus_genbank_curated/inventory.py", "scripts/stage_release.py", "scripts/install_release.py"]
+    },
+    "T13": {
+      "kind": "computational",
+      "title": "Browser Explorer Analytical Algorithms and Binary Raster Format",
+      "template": "supplement/T13-browser-explorer-algorithms.md.tmpl",
+      "output": "supplement/T13-browser-explorer-algorithms.md",
+      "requires": ["T11"],
+      "references": ["T09", "T10"],
+      "tables": ["S4"],
+      "anchors": ["site/pipeline/contract.py", "site/pipeline/frame.py", "site/pipeline/reference.py", "site/pipeline/divergence.py", "site/pipeline/distances.py", "site/pipeline/embed.py", "site/pipeline/trees.py", "site/pipeline/alignment.py"]
+    },
+    "C01": {
+      "kind": "curation",
+      "title": "Decision Ledger Contract, Rule Catalog Governance, and Queue Triage",
+      "template": "supplement/C01-ledger-rules-queue-governance.md.tmpl",
+      "output": "supplement/C01-ledger-rules-queue-governance.md",
+      "requires": [],
+      "references": [],
+      "tables": ["S2"],
+      "anchors": ["registry/README.md", "registry/decisions.tsv", "registry/rules.json", "src/enterovirus_genbank_curated/curate/apply.py", "src/enterovirus_genbank_curated/curate/queue.py", "src/enterovirus_genbank_curated/export/review.py"]
+    },
+    "C02": {
+      "kind": "curation",
+      "title": "Review Register and Batch-to-Record Sign-Off Governance",
+      "template": "supplement/C02-review-register-signoff.md.tmpl",
+      "output": "supplement/C02-review-register-signoff.md",
+      "requires": ["C01"],
+      "references": [],
+      "tables": ["S2"],
+      "anchors": ["registry/review_register.tsv.gz", "src/enterovirus_genbank_curated/export/review.py", "registry/README.md", "docs/data.md"]
+    },
+    "C03": {
+      "kind": "curation",
+      "title": "Corpus Scope Definition, EV-C Ascertainment Audit, and Membership Curation",
+      "template": "supplement/C03-scope-evc-ascertainment-membership.md.tmpl",
+      "output": "supplement/C03-scope-evc-ascertainment-membership.md",
+      "requires": ["T01", "T02", "C01"],
+      "references": [],
+      "tables": ["S1"],
+      "anchors": ["docs/data.md", "docs/history.md", "README.md"]
+    },
+    "C04": {
+      "kind": "curation",
+      "title": "Poliovirus Classification, Literature Triage, and Construct Adjudication Protocol",
+      "template": "supplement/C04-classification-literature-construct-curation.md.tmpl",
+      "output": "supplement/C04-classification-literature-construct-curation.md",
+      "requires": ["T04", "C01"],
+      "references": [],
+      "tables": ["S3"],
+      "anchors": ["docs/history.md", "docs/engineered-readjudication.md", "docs/engineered-full-population-readjudication.md", "docs/classification-migration-gap.md"]
+    },
+    "C05": {
+      "kind": "curation",
+      "title": "Temporal and Epidemiologic Metadata Curation Policy",
+      "template": "supplement/C05-temporal-epi-curation-policy.md.tmpl",
+      "output": "supplement/C05-temporal-epi-curation-policy.md",
+      "requires": ["T05", "C01"],
+      "references": [],
+      "tables": ["S1"],
+      "anchors": ["docs/data.md", "docs/history.md", "tests/test_curated_date_precision.py"]
+    },
+    "C06": {
+      "kind": "curation",
+      "title": "VDPV Emergence and Longitudinal Patient Lineage Curation and Note-Claim Auditing",
+      "template": "supplement/C06-vdpv-lineage-curation-note-audit.md.tmpl",
+      "output": "supplement/C06-vdpv-lineage-curation-note-audit.md",
+      "requires": ["T06", "C01"],
+      "references": [],
+      "tables": ["S3"],
+      "anchors": ["registry/vdpv_lineage_groups.tsv", "registry/vdpv_lineage_reconciliation.tsv", "scripts/vdpv_study_partitions.json", "docs/data.md", "docs/v6-note-claim-audit.tsv"]
+    },
+    "C07": {
+      "kind": "curation",
+      "title": "Historical Lineage (2015-2026) and Human-AI Collaborative Engineering Protocol",
+      "template": "supplement/C07-historical-lineage-human-ai-workflow.md.tmpl",
+      "output": "supplement/C07-historical-lineage-human-ai-workflow.md",
+      "requires": ["C01", "C02"],
+      "references": ["T12"],
+      "tables": ["S2"],
+      "anchors": ["docs/history.md", "docs/methods/sources/origin.md"]
+    },
+    "C08": {
+      "kind": "curation",
+      "title": "Legacy Provenance Retirement and Cross-Release Transition Accounting",
+      "template": "supplement/C08-legacy-retirement-release-transitions.md.tmpl",
+      "output": "supplement/C08-legacy-retirement-release-transitions.md",
+      "requires": ["C01"],
+      "references": ["T12"],
+      "tables": ["S2"],
+      "anchors": ["registry/legacy/README.md", "RELEASES.md", "CHANGELOG.md", "docs/reproducibility.md"]
+    }
+  },
+  "presets": {
+    "total-poliovirus": {
+      "main_template": "presets/total-poliovirus.md.tmpl",
+      "main_output": "presets/total-poliovirus.md",
+      "supplement_output": "presets/total-poliovirus-supplement.md",
+      "blocks": ["M0", "M1", "M2", "M3", "M4a", "M7"],
+      "closure": "standard",
+      "with_curation": false,
+      "with_tables": true
+    },
+    "total-enterovirus": {
+      "main_template": "presets/total-enterovirus.md.tmpl",
+      "main_output": "presets/total-enterovirus.md",
+      "supplement_output": "presets/total-enterovirus-supplement.md",
+      "blocks": ["M0", "M1", "M2", "M4b", "M5", "M7"],
+      "closure": "standard",
+      "with_curation": false,
+      "with_tables": true
+    },
+    "total-full-stack-supplement": {
+      "main_template": null,
+      "main_output": null,
+      "supplement_output": "presets/total-full-stack-supplement.md",
+      "blocks": ["M0", "M1", "M2", "M3", "M4a", "M4b", "M5", "M6", "M7"],
+      "closure": "full",
+      "with_curation": true,
+      "with_tables": true
+    }
+  },
+  "aux_templates": {
+    "readme": {
+      "template": "README.md.tmpl",
+      "output": "README.md"
+    },
+    "handoff": {
+      "template": "main/handoff-template.md.tmpl",
+      "output": "main/handoff-template.md"
+    },
+    "disclosures": {
+      "template": "main/data-availability-and-ai-disclosure.md.tmpl",
+      "output": "main/data-availability-and-ai-disclosure.md"
+    }
+  }
+}

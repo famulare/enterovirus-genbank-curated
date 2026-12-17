@@ -1,0 +1,7 @@
+# M1. Poliovirus Serotype Typing, GPLN Classification, and Construct Adjudication
+
+> *Snapshot:* `enterovirus-genbank-curated` v6.0.0 (Schema 4.0.0, commit `47e1e92`, GenBank query `2026-05-07`).
+
+Poliovirus serotype (`virus_type`: `PV1`, `PV2`, `PV3`; 44 untyped) and Global Polio Laboratory Network (GPLN) classification (`poliovirus_classification`) were assigned by combining deterministic sequence-evidence rules against Sabin 1–3 references (`AY184219.1`, `AY184220.1`, `AY184221.1`) with curated literature overrides in `registry/decisions.tsv`. Sequence-based classification evaluates VP1 nucleotide divergence first (`<1.0%` Sabin-like for PV1/PV3, `<0.6%` for PV2, `>=15.0%` wild), falling back to P1 capsid divergence when VP1 coverage is insufficient (`<50` nt) and refusing classification when divergence is implausible (`>=40.0%`), spatially heterogeneous across capsid chunks, or unattested in the intermediate VDPV zone (461 poliovirus records declined). Explicit primary-source attestation of `cVDPV` or `iVDPV` supersedes Sabin-like divergence thresholds without overriding `wild` assignments or `cVDPV-n` notation, while recombinant and non-canonical deposits are tracked separately from engineered constructs (`engineered_or_construct == TRUE` for 46 records adjudicated across the full corpus).
+
+**Telescopes to (Scale 2 roots):** `T04` (`../supplement/T04-typing-classification-linkage-construct.md`), `C04` (`../supplement/C04-classification-literature-construct-curation.md`)
