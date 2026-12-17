@@ -1,0 +1,14 @@
+### Legacy Provenance Retirement
+
+Early releases (v1.x–v3.x) inherited flat manual spreadsheets and pre-modular heuristics (`registry/legacy/README.md`). Across Releases 4.0.0–{{release_version}}, legacy artifacts were consolidated into verifiable primitives without erasing audit history:
+
+- **Unified decision ledger:** Separate legacy CSV override tables (`manual_review_overrides.csv`, `carve_exclusions_confirmed.csv`, `date_review_overrides.csv`, `isolate_linkage_manual_verified.csv`, etc.) were merged into `registry/decisions.tsv` (`C01`), retaining replaced entries under `retired` (`{{retired_decisions}}` rows) and `superseded` (`{{superseded_decisions}}` rows) statuses rather than deleting them.
+- **Retirement of legacy alignment tier heuristics:** In `align/population.py`, the legacy 2.4.1 `sequence_evidence.tsv.gz` backbone/addon heuristic was retired for future `evgc alignment-build` runs (`T07`, `T10`); the 24 alignment files carried forward from `5.5.0` in Release {{release_version}} retain their historical tier labels (including `{{ev_addon_rows}}` `addon` rows in `EV_unified`).
+- **Removal of implicit defaults:** Legacy defaults (`default_stool` for poliovirus specimens, the `\bPAT\b` construct shortcut, and silent fallback from malformed `/collection_date` to isolate-identifier year heuristics) were replaced by explicit rules and recorded blanks in `final/audit/projection_provenance.tsv.gz` (`T04`, `T05`, `T11`).
+
+### Cross-Release Transition Accounting
+
+Release records (`RELEASES.md`, `CHANGELOG.md`, `docs/reproducibility.md`) document byte-level and record-level transitions between versions:
+
+- **Built vs. carried-forward files:** `final/audit/release_file_manifest.tsv` records `{{manifest_file_count}}` `file_bytes` SHA-256 hashes (plus one self entry) with exact `origin` stamps (`build-source`, `build-metadata`, `carried@<commit>`, or `assembly`). Release {{release_version}} carries forward the verified `5.5.0` alignment bytes (24 files) and DuckDB archive while rebuilding canonical metadata, dictionaries, and audit tables via `evgc build-metadata` (`T12`).
+- **Pinning across revisions:** Manuscripts cite `release_version` (`{{release_version}}`), `schema_version` (`{{schema_version}}`), data commit `{{dataset_commit}}` (tag `{{tag_name}}` at `{{tag_commit}}`), and `inventory_sha256` (`{{inventory_sha256}}`) so the exact data snapshot remains retrievable independently of subsequent documentation commits.

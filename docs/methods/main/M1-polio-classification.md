@@ -1,0 +1,7 @@
+# M1. Poliovirus Serotype Typing, GPLN Classification, and Construct Adjudication
+
+> *Snapshot:* `enterovirus-genbank-curated` v6.0.0 (Schema 4.0.0, commit `47e1e92`, GenBank query `2026-05-07`).
+
+Poliovirus serotype and classification were assigned by repository rules combining sequence divergence from Sabin 1–3 with deposit text and curated entries in `registry/decisions.tsv`. Divergence from Sabin supports a `Sabin-like`, broad `VDPV`, or `wild` classification; 395 records carry the unrefined `VDPV` label from divergence alone. Establishing circulation (`cVDPV`) or infection in an immunodeficient host (`iVDPV`) requires additional epidemiologic or host evidence, so the label `VDPV` alone leaves both questions open. Distinct from unrefined `VDPV` calls, 461 retained poliovirus records have blank classifications, 567 were classified from deposit text and deposited reference titles without sequence signal, and 188 were inferred automatically from shared isolate identifiers. Across the full corpus, 46 records are flagged as engineered or constructs, comprising 41 poliovirus and 5 non-polio records; a negative flag alone does not establish natural infection. Because non-manual text refinements and isolate-linked inferences still depend on sequence or metadata chains, `manual_override=FALSE` does not guarantee analytical independence from sequence.
+
+**Telescopes to (Scale 2 roots):** [`T04`](../supplement/T04-typing-classification-linkage-construct.md), [`C04`](../supplement/C04-classification-literature-construct-curation.md)

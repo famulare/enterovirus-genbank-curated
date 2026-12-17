@@ -1,0 +1,18 @@
+### Canonical Inclusion (Carve) and Membership Rescue
+
+Starting from {{source_records}} normalized GenBank records (`T01`), `derive/partition.py` evaluates Enterovirus membership and active ledger exclusions (`C01`) to produce `final/audit/record_disposition.tsv.gz`:
+
+1. **Taxonomic inclusion:** Records whose NCBI lineage (`record_taxonomy.tsv.gz`) includes genus *Enterovirus* (or whose `organism_name` names an *Enterovirus* / *Poliovirus* taxon) enter the candidate enterovirus pool.
+2. **Membership rescue:** {{membership_rescue_rows}} records lacking an *Enterovirus* taxonomic label are retained inside the {{canonical_rows}} canonical set via `final/audit/membership_rescue.tsv`: {{rescue_byte_identical}} via `byte_identical_to_a_carved_enterovirus_record` and {{rescue_distance}} via `capsid_aa_distance_below_rescue_threshold`.
+3. **Exclusions:** {{excluded_non_ev}} non-Enterovirus records (out-of-genus hits pulled by free-text `"polio"` query terms) and {{excluded_ledger}} ledger-excluded records ({{excluded_membership}} `membership_exclusion` and {{excluded_carve}} `carve_exclusion` in `registry/decisions.tsv`) are removed from the canonical corpus (`{{excluded_total}}` total excluded), leaving {{canonical_rows}} canonical records. Ledger exclusions remove records from the corpus entirely, distinct from `membership_confirmation_not_polio` decisions that retain a record in the non-polio enterovirus partition.
+
+### Partitioning and Review-Status Assignment
+
+Canonical records split into two disjoint `virus_group` partitions (`derive/partition.py`):
+
+- **`poliovirus` ({{vouched_records}} rows, `curation_status = vouched`):** Evaluated in strict precedence order: (1) explicit partition decision (`curated_partition`: `{{vg_polio_curated_partition}}` rows); (2) entailed by a curated poliovirus classification decision (`entailed_by_classification_decision`: `{{vg_polio_entailed_cls}}` rows); (3) NCBI `organism_name` (`{{vg_polio_organism}}` rows); (4) capsid amino-acid membership band fallback for uninformative organism names (`{{vg_polio_capsid_band}}` rows). The definition line can inform typing elsewhere (`T04`) but is absent from partition membership. For `{{vg_polio_entailed_cls}}` records, the curators' classification also established that the record belonged in the poliovirus set; membership provides no independent corroboration of those classifications (`T11`). Across the `{{vouched_records}}` poliovirus rows, `{{polio_evc_rows}}` carry an explicit *Enterovirus C* label in GenBank and `{{polio_non_evc_rows}}` do not.
+- **`non_polio_enterovirus` ({{provisional_records}} rows, `curation_status = provisional`):** All remaining canonical enterovirus records (`{{npev_evc_rows}}` explicitly labeled *Enterovirus C*; `{{npev_non_evc_rows}}` outside EV-C or genus-only), including records assigned to non-polio enterovirus by `membership_confirmation_not_polio`.
+
+### Transported vs. Projected Schema Columns
+
+`derive/metadata.py` writes the 28-column `final/canonical/sequence_metadata.tsv.gz` table (`Table S1`): 12 **transported** columns drawn directly from source tables or light parsing (e.g., `country` and `admin1` split from `/geo_loc_name`): {{transported_columns_md}}; and 16 **projected** columns derived by versioned rules and decision-ledger overrides (`T04`, `T05`, `T06`, `T11`). Canonical sequences ship in matching order in `final/canonical/sequences.fasta.gz`.

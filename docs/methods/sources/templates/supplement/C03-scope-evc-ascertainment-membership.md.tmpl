@@ -1,0 +1,18 @@
+### Scope Origin and EV-C Ascertainment
+
+The {{query_date}} GenBank search was submitted for poliovirus; NCBI's query translation expanded the search to include *Enterovirus C* (`raw/genbank_query.md`, `docs/history.md`), and the curators retained the resulting non-polio enteroviruses as a comparator partition. Exact *Enterovirus C* ascertainment (`record_taxonomy.tsv.gz` `taxon_name` or `records.tsv.gz` `organism_name` in `{"Enterovirus C", "Enterovirus coxsackiepol"}`, excluding *Rhinovirus C* `"Enterovirus cerhino"`) yields `{{archive_evc_rows}}` labeled EV-C records in the `{{source_records}}`-record archive and `{{canonical_evc_rows}}` canonical EV-C records (`{{polio_evc_rows}}` poliovirus + `{{npev_evc_rows}}` non-polio), compared with `{{retrospective_evc_benchmark}}` records returned by a retrospective NCBI Nucleotide EV-C search. The counts are similar; the overlap in accessions remains unverified. An additional `{{polio_non_evc_rows}}` poliovirus records lack an explicit EV-C label in GenBank, and `{{npev_non_evc_rows}}` non-polio records lie outside EV-C or are genus-only (`Table S1`). Coverage outside EV-C is incomplete by construction, and GenBank is not a surveillance denominator.
+
+### Operational Membership Curation Instructions
+
+Follow these six steps when auditing corpus inclusion and partition boundaries:
+
+1. **Acquire evidence:** Screen archive records for non-Enterovirus taxonomy hits (`{{excluded_non_ev}}` excluded automatically), rescued records lacking an *Enterovirus* label (`{{membership_rescue_rows}}` in `final/audit/membership_rescue.tsv`: `{{rescue_byte_identical}}` byte-identical to a carved enterovirus and `{{rescue_distance}}` below the capsid-AA distance threshold, all already inside the `{{canonical_rows}}` retained rows), and records whose organism/definition conflicts with sequence evidence (`T02`).
+2. **Link records:** Inspect GenBank features, linked publications (`references.tsv.gz`), and capsid homology profiles to distinguish polioviruses, non-polio enteroviruses, and non-viral constructs or contaminants.
+3. **Adjudicate:** Exclude non-viral contaminants/vectors from the corpus (`membership_exclusion`: `{{excluded_membership}}` active; `carve_exclusion`: `{{excluded_carve}}` active; `{{excluded_ledger}}` total), confirm mislabeled polioviruses (`membership_confirmation_polio` / `polio_recovery_confirmation`), or retain confirmed non-polio records in the comparator partition (`membership_confirmation_not_polio`).
+4. **Record fields:** Append rows to `registry/decisions.tsv` (`C01`) documenting `decision_type`, `new_value`, `reason`, and `evidence_reference`.
+5. **Validate candidate:** Follow the scratch-build sequence in `C02` (`registry/README.md`) and verify `<scratch>/audit/record_disposition.tsv.gz`, `<scratch>/audit/membership_rescue.tsv`, and partition totals (`{{vouched_records}}` poliovirus + `{{provisional_records}}` non-polio = `{{canonical_rows}}` canonical).
+6. **Refresh review register and stage:** Complete explicit sign-off, commit `registry/`, and stage per `C02`.
+
+### Historical Case Studies
+
+Across Releases 5.0.0–5.4.0, membership audits excluded three non-enterovirus `FV5370xx` patent deposits, moved `M30213` and `M30219` into `poliovirus` (5.3.0), and retired 14 placeholder `confirmed_serotype = unknown` CAVA patent overrides while restoring 324 poliovirus serotypes via capsid-AA homology (5.4.0).

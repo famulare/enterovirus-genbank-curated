@@ -1,0 +1,22 @@
+### Enterovirus Typing (`virus_type`)
+
+`derive/typing.py` normalizes enterovirus types into an open canonical nomenclature (`PV1`–`PV3`, `CVA`/`CVB`, `E`, `EV-`, `RV-`). Typing follows: (1) active `registry/decisions.tsv` override; (2) NCBI `organism_name` or depositor `definition` parse (a name can supply `virus_type` on its own without requiring sequence corroboration); (3) capsid amino-acid serotype evidence (`T02`) for poliovirus records lacking a typed name. Unresolvable records decline (`{{polio_untyped_rows}}` poliovirus and `{{npev_untyped_rows}}` non-polio records blank; `{{declined_virus_type}}` total).
+
+### Poliovirus Classification (`poliovirus_classification`)
+
+`derive/classification.py` implements repository-defined classification rules (informed by, rather than strictly prescribed by, GPLN thresholds) for `virus_group == "poliovirus"` (blank for non-polio records) in strict precedence order:
+
+| Precedence | Branch | Condition / Rule | Outcome |
+|---:|---|---|---|
+| 1 | Ledger override | Active curated classification override in `registry/decisions.tsv` | Curated tier (`manual_override=TRUE`) |
+| 2 | Named wild reference | `/strain` or `/isolate` matches declared `wild_reference_strains` | `wild` (`{{cls_wild_ref}}` rows) |
+| 3 | Serotype gate | Requires usable serotype from `organism_name` or sequence evidence | Blank classification, `unresolved` evidence basis if absent |
+| 4 | Text fallback (no measurement) | When VP1/P1 divergence is absent, parses deposit text and deposited `references.tsv.gz` titles | Emits only `wild` (`{{cls_text_wild}}`), `VDPV` (`{{cls_text_vdpv}}`), or `Sabin-like` (`{{cls_text_sabin_like}}`); `{{cls_text_total}}` total; otherwise declines |
+| 5 | Sequence divergence (`T02`) | Exact `Decimal` comparison on VP1 (or P1 fallback): `<1.0%` (PV1/PV3) or `<0.6%` (PV2) vs. `>=15.0%` | `<` ceiling: `cVDPV`/`iVDPV` if attested (`ATTESTED_OVER_SABIN_LIKE`, `{{cls_attested_over_sabin}}` rows), else `Sabin-like`. `>=15.0%`: `wild`. Intermediate band: refined to `cVDPV`/`iVDPV` by record text (`{{cls_text_refined}}` rows), otherwise emits broad `VDPV` (`{{cls_vdpv_unrefined}}` rows) |
+| 6 | Automatic isolate linkage | `derive/isolate_linkage.py` propagates an unambiguous non-generic isolate/strain classification to unmeasured siblings | `isolate_linked_inference` (`{{cls_isolate_linked}}` rows; distinct from `{{vdpv_sibling_rows}}` lineage inferences and from explicit `isolate_linkage_approval` overrides) |
+
+Distinct from the `{{cls_vdpv_unrefined}}` unrefined `VDPV` calls, `{{declined_classification}}` poliovirus records are declined (`final_value = ""`).
+
+### Engineered Constructs (`engineered_or_construct`)
+
+`derive/engineered.py` evaluates construct status across all `{{canonical_rows}}` canonical records in order: (1) active curated ledger adjudication; (2) an `ADJUDICATION_OPEN` fallback branch (`LY501105`, `LZ216100`) that declines if no ledger ruling exists (superseded in Release {{release_version}} by active ledger rulings shipping both records as `FALSE` with `curated_adjudication`, leaving zero blank construct flags); (3) structural signal (`division == "SYN"` or `organism_name == "synthetic construct"`), promoted across byte-identical sequence deposits. No patent-division (`PAT`) shortcut is used (that legacy heuristic was retired; see `docs/history.md`). Across Release {{release_version}}, `{{engineered_true_rows}}` records ship `TRUE` (`{{engineered_polio_rows}}` poliovirus, `{{engineered_npev_rows}}` non-polio); `FALSE` can reflect either an explicit curator ruling or absence of a positive construct signal and does not alone establish natural infection.
